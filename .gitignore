@@ -5,3 +5,4 @@ __pycache__/
 data/*.db
 data/audio/
 .pytest_cache/
+data/*.log
