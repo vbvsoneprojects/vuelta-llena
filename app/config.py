@@ -1,0 +1,52 @@
+"""Configuración leída desde .env. Todo lo externo es opcional: sin claves, todo corre en modo mock."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+
+
+def _bool(name: str, default: bool = True) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "si", "sí")
+
+
+def _str(name: str, default: str = "") -> str:
+    return os.getenv(name, default).strip()
+
+
+class Settings:
+    MOCK_LLM = _bool("MOCK_LLM")
+    MOCK_VOICE = _bool("MOCK_VOICE")
+    MOCK_CALLS = _bool("MOCK_CALLS")
+
+    LLM_BASE_URL = _str("LLM_BASE_URL", "https://api.mistral.ai/v1")
+    LLM_API_KEY = _str("LLM_API_KEY")
+    LLM_MODEL = _str("LLM_MODEL", "mistral-small-latest")
+    LLM_VISION_MODEL = _str("LLM_VISION_MODEL")
+
+    ELEVENLABS_API_KEY = _str("ELEVENLABS_API_KEY")
+    ELEVENLABS_VOICE_ID = _str("ELEVENLABS_VOICE_ID")
+    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v1")
+    ELEVENLABS_TTS_MODEL = _str("ELEVENLABS_TTS_MODEL", "eleven_multilingual_v2")
+    ELEVENLABS_AGENT_ID = _str("ELEVENLABS_AGENT_ID")
+    ELEVENLABS_AGENT_PHONE_NUMBER_ID = _str("ELEVENLABS_AGENT_PHONE_NUMBER_ID")
+    ELEVENLABS_WEBHOOK_SECRET = _str("ELEVENLABS_WEBHOOK_SECRET")
+
+    TWILIO_ACCOUNT_SID = _str("TWILIO_ACCOUNT_SID")
+    TWILIO_AUTH_TOKEN = _str("TWILIO_AUTH_TOKEN")
+    TWILIO_WHATSAPP_FROM = _str("TWILIO_WHATSAPP_FROM")
+    TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
+    TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
+    PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")
+
+    PORT = int(_str("PORT", "8000"))
+    PLAYER_INTERVAL_S = float(_str("PLAYER_INTERVAL_S", "1.2"))
+    NEGOTIATION_STEP_S = float(_str("NEGOTIATION_STEP_S", "2.2"))
+    MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
+    CO2_KG_POR_KM = float(_str("CO2_KG_POR_KM", "0.8"))
+    DB_PATH = ROOT / _str("DB_PATH", "data/vuelta_llena.db")
+
+
+settings = Settings()

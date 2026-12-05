@@ -1,0 +1,562 @@
+[
+ {
+  "id": 1,
+  "autor": "Pato fletes",
+  "texto": "buenas tardes grupo, bendiciones pa todos en la ruta",
+  "hora": "13:39",
+  "es_audio": false
+ },
+ {
+  "id": 2,
+  "autor": "Logística Centro",
+  "texto": "se necesita camion rampla seca stgo a talca 22 pallets abarrotes 520 lucas mañana 8am",
+  "hora": "13:40",
+  "es_audio": false
+ },
+ {
+  "id": 3,
+  "autor": "Frutícola Sur",
+  "texto": "cerezas curico a sn antonio 20 pallets reefer 450 mil hoy 19:00",
+  "hora": "13:42",
+  "es_audio": false
+ },
+ {
+  "id": 4,
+  "autor": "Coordinador Puerto",
+  "texto": "alguien con cama baja pa excavadora quilicura a rancagua? pago bien",
+  "hora": "13:43",
+  "es_audio": false
+ },
+ {
+  "id": 5,
+  "autor": "+56 9 5555 0101",
+  "texto": "VENDO NEUMATICOS 295/80 R22.5 nuevos precio conversable",
+  "hora": "13:44",
+  "es_audio": false
+ },
+ {
+  "id": 6,
+  "autor": "Áridos R.",
+  "texto": "alguien pa rancagua-talca cemento 28 ton",
+  "hora": "13:46",
+  "es_audio": false
+ },
+ {
+  "id": 7,
+  "autor": "Fletes Don Lucho",
+  "texto": "camion disponible en los andes mañana temprano, avisen",
+  "hora": "13:47",
+  "es_audio": false
+ },
+ {
+  "id": 8,
+  "autor": "Distrib. Maipo",
+  "texto": "abarrotes pudahuel a valpo 12 pallets 360 lucas hoy tarde",
+  "hora": "13:48",
+  "es_audio": false
+ },
+ {
+  "id": 9,
+  "autor": "Agrícola Los Aromos",
+  "texto": "uva de mesa paine a valparaiso 18 pall refrigerado 410 lucas hoy 18:00",
+  "hora": "13:50",
+  "es_audio": false
+ },
+ {
+  "id": 10,
+  "autor": "Javi transportes",
+  "texto": "jajaja buena esa",
+  "hora": "13:51",
+  "es_audio": false
+ },
+ {
+  "id": 11,
+  "autor": "Maderas del Maule",
+  "texto": "madera talca a sn antonio 30 ton cama baja 650 lucas",
+  "hora": "13:52",
+  "es_audio": false
+ },
+ {
+  "id": 12,
+  "autor": "Despacho viña",
+  "texto": "nesesito camion stgo-sn antonio 18 pallets vino urgte pago 400 lucas carga quilicura 16:30",
+  "hora": "13:54",
+  "es_audio": false
+ },
+ {
+  "id": 13,
+  "autor": "Coordinador Puerto",
+  "texto": "contenedor de 40 vacio sn antonio a stgo, retiro hoy, 280 lucas",
+  "hora": "13:55",
+  "es_audio": false
+ },
+ {
+  "id": 14,
+  "autor": "+56 9 5555 0102",
+  "texto": "Curso de grua horquilla certificado, inscripciones abiertas link en mi perfil",
+  "hora": "13:56",
+  "es_audio": false
+ },
+ {
+  "id": 15,
+  "autor": "Fletes Don Lucho",
+  "texto": "ya consegui gracias",
+  "hora": "13:58",
+  "es_audio": false
+ },
+ {
+  "id": 16,
+  "autor": "Bodega Lampa",
+  "texto": "lampa a los andes 24 pallets bebidas 390 lucas mañana",
+  "hora": "13:59",
+  "es_audio": false
+ },
+ {
+  "id": 17,
+  "autor": "Frutícola Sur",
+  "texto": "arandanos rancagua a sn antonio 16 pallets reefer 420 mil hoy 21:00",
+  "hora": "14:00",
+  "es_audio": false
+ },
+ {
+  "id": 18,
+  "autor": "Logística Centro",
+  "texto": "alguien con termo pa congelados renca a concepcion 20 pallets? 1,2 palos",
+  "hora": "14:02",
+  "es_audio": false
+ },
+ {
+  "id": 19,
+  "autor": "Pato fletes",
+  "texto": "cuidado en la 68 hay control en el tunel",
+  "hora": "14:03",
+  "es_audio": false
+ },
+ {
+  "id": 20,
+  "autor": "Distrib. Norte",
+  "texto": "quillota a stgo cajas paltas 14 pallets 300 lucas hoy 17:00",
+  "hora": "14:04",
+  "es_audio": false
+ },
+ {
+  "id": 21,
+  "autor": "Cementos C.",
+  "texto": "cemento en sacos la calera a melipilla 26 ton 420 lucas mañana",
+  "hora": "14:06",
+  "es_audio": false
+ },
+ {
+  "id": 22,
+  "autor": "Agrícola Los Aromos",
+  "texto": "audio transcrito: oye necesito un camion con frio para mañana, de buin a valparaiso, son como 20 pallets de cerezas",
+  "hora": "14:07",
+  "es_audio": true
+ },
+ {
+  "id": 23,
+  "autor": "Maderas del Maule",
+  "texto": "buenas, alguien sabe si esta abierta la 5 sur en curico?",
+  "hora": "14:08",
+  "es_audio": false
+ },
+ {
+  "id": 24,
+  "autor": "Transp. Cordillera",
+  "texto": "busco carga de vuelta los andes a stgo cualquier cosa seca",
+  "hora": "14:10",
+  "es_audio": false
+ },
+ {
+  "id": 25,
+  "autor": "Distrib. Maipo",
+  "texto": "maipu a sn antonio cajas 10 pallets 330 lucas hoy 18:00 urgente",
+  "hora": "14:11",
+  "es_audio": false
+ },
+ {
+  "id": 26,
+  "autor": "+56 9 5555 0103",
+  "texto": "Credito para camioneros sin aval, escribeme al interno",
+  "hora": "14:12",
+  "es_audio": false
+ },
+ {
+  "id": 27,
+  "autor": "Logística Centro",
+  "texto": "stgo a curico abarrotes 20 pallets 450 lucas hoy 19:00",
+  "hora": "14:14",
+  "es_audio": false
+ },
+ {
+  "id": 28,
+  "autor": "Bodega Lampa",
+  "texto": "listo cubierto lo de lampa",
+  "hora": "14:15",
+  "es_audio": false
+ },
+ {
+  "id": 29,
+  "autor": "Frutícola Sur",
+  "texto": "fruta san fernando a valpo 22 pallets reefer 480 lucas mañana 7:00",
+  "hora": "14:16",
+  "es_audio": false
+ },
+ {
+  "id": 30,
+  "autor": "Coordinador Puerto",
+  "texto": "harina sn antonio a rancagua 25 ton 380 lucas hoy",
+  "hora": "14:18",
+  "es_audio": false
+ },
+ {
+  "id": 31,
+  "autor": "Agrícola Los Aromos",
+  "texto": "uva san bernardo a sn antonio 20 pallets refrigerado 370 lucas carga 16:00 hoy",
+  "hora": "14:19",
+  "es_audio": false
+ },
+ {
+  "id": 32,
+  "autor": "Pato fletes",
+  "texto": "alguien que me preste una gata de 20 ton en pudahuel?",
+  "hora": "14:20",
+  "es_audio": false
+ },
+ {
+  "id": 33,
+  "autor": "Fierros Industriales",
+  "texto": "fierro cerrillos a quillota 24 ton 400 lucas hoy 17:00",
+  "hora": "14:22",
+  "es_audio": false
+ },
+ {
+  "id": 34,
+  "autor": "Javi transportes",
+  "texto": "quien tiene el numero del de las cerezas",
+  "hora": "14:23",
+  "es_audio": false
+ },
+ {
+  "id": 35,
+  "autor": "Despacho Sur",
+  "texto": "celulosa talca a sn antonio 28 ton 550 lucas mañana",
+  "hora": "14:24",
+  "es_audio": false
+ },
+ {
+  "id": 36,
+  "autor": "+56 9 5555 0104",
+  "texto": "SEGURO PARA CAMIONES 30% DCTO solo esta semana",
+  "hora": "14:26",
+  "es_audio": false
+ },
+ {
+  "id": 37,
+  "autor": "Distrib. Norte",
+  "texto": "los andes a valpo 18 pallets bebidas 350 lucas hoy 20:00",
+  "hora": "14:27",
+  "es_audio": false
+ },
+ {
+  "id": 38,
+  "autor": "Frutícola Sur",
+  "texto": "cerezas buin a sn antonio 22 pall reefer 380 mil hoy 17:00",
+  "hora": "14:28",
+  "es_audio": false
+ },
+ {
+  "id": 39,
+  "autor": "Logística Centro",
+  "texto": "buenas tardes a todos",
+  "hora": "14:30",
+  "es_audio": false
+ },
+ {
+  "id": 40,
+  "autor": "Despacho viña",
+  "texto": "nesesito camion stgo-sn antonio 18 pallets vino urgte pago 400 lucas carga quilicura 16:30",
+  "hora": "14:31",
+  "es_audio": false
+ },
+ {
+  "id": 41,
+  "autor": "Cementos C.",
+  "texto": "rancagua a curico cemento 27 ton 450 lucas hoy",
+  "hora": "14:32",
+  "es_audio": false
+ },
+ {
+  "id": 42,
+  "autor": "Transp. Cordillera",
+  "texto": "san felipe a stgo uva 16 pallets refrigerado 320 lucas hoy 18:30",
+  "hora": "14:34",
+  "es_audio": false
+ },
+ {
+  "id": 43,
+  "autor": "Coordinador Puerto",
+  "texto": "maquinaria sn antonio a talca cama baja 1,5 palos",
+  "hora": "14:35",
+  "es_audio": false
+ },
+ {
+  "id": 44,
+  "autor": "Fletes Don Lucho",
+  "texto": "vendo rampla 2012 buen estado conversable",
+  "hora": "14:36",
+  "es_audio": false
+ },
+ {
+  "id": 45,
+  "autor": "Bodega Lampa",
+  "texto": "colina a valpo abarrotes 20 pallets 400 lucas mañana 9:00",
+  "hora": "14:38",
+  "es_audio": false
+ },
+ {
+  "id": 46,
+  "autor": "Agrícola Los Aromos",
+  "texto": "kiwis molina a stgo 18 pallets reefer 500 lucas mañana",
+  "hora": "14:39",
+  "es_audio": false
+ },
+ {
+  "id": 47,
+  "autor": "Distrib. Maipo",
+  "texto": "ojo que el de quilicura paga al dia, buen cliente",
+  "hora": "14:40",
+  "es_audio": false
+ },
+ {
+  "id": 48,
+  "autor": "Despacho Sur",
+  "texto": "papel talca a stgo 24 pallets 600 lucas hoy 15:00",
+  "hora": "14:42",
+  "es_audio": false
+ },
+ {
+  "id": 49,
+  "autor": "Pato fletes",
+  "texto": "alguien en el puerto? que tal la fila",
+  "hora": "14:43",
+  "es_audio": false
+ },
+ {
+  "id": 50,
+  "autor": "Frutícola Sur",
+  "texto": "fruta curico a valparaiso 20 pallets reefer 520 lucas hoy 20:00",
+  "hora": "14:44",
+  "es_audio": false
+ },
+ {
+  "id": 51,
+  "autor": "+56 9 5555 0105",
+  "texto": "gana dinero desde tu celular http://ejemplo.invalid",
+  "hora": "14:46",
+  "es_audio": false
+ },
+ {
+  "id": 52,
+  "autor": "Logística Centro",
+  "texto": "pudahuel a rancagua 15 pallets abarrotes 280 lucas hoy 17:30",
+  "hora": "14:47",
+  "es_audio": false
+ },
+ {
+  "id": 53,
+  "autor": "Fierros Industriales",
+  "texto": "fierro sn antonio a lampa 26 ton 420 lucas mañana",
+  "hora": "14:48",
+  "es_audio": false
+ },
+ {
+  "id": 54,
+  "autor": "Javi transportes",
+  "texto": "gracias por el dato del control",
+  "hora": "14:50",
+  "es_audio": false
+ },
+ {
+  "id": 55,
+  "autor": "Distrib. Norte",
+  "texto": "quillota a sn antonio paltas 16 pallets refrigerado 360 lucas hoy 17:00",
+  "hora": "14:51",
+  "es_audio": false
+ },
+ {
+  "id": 56,
+  "autor": "Cementos C.",
+  "texto": "cemento talagante a melipilla 25 ton 250 lucas hoy",
+  "hora": "14:52",
+  "es_audio": false
+ },
+ {
+  "id": 57,
+  "autor": "Agrícola Los Aromos",
+  "texto": "manzanas rengo a sn antonio 22 pallets reefer 430 lucas mañana 6:00",
+  "hora": "14:54",
+  "es_audio": false
+ },
+ {
+  "id": 58,
+  "autor": "Coordinador Puerto",
+  "texto": "cuidado que en sn antonio hay paro portuario parcial, revisen antes",
+  "hora": "14:55",
+  "es_audio": false
+ },
+ {
+  "id": 59,
+  "autor": "Bodega Lampa",
+  "texto": "stgo a melipilla 8 pallets bebidas 180 lucas hoy 16:00",
+  "hora": "14:56",
+  "es_audio": false
+ },
+ {
+  "id": 60,
+  "autor": "Despacho Sur",
+  "texto": "audio transcrito: necesito rampla seca de linares a santiago, 20 pallets de arroz, pago 700",
+  "hora": "14:58",
+  "es_audio": true
+ },
+ {
+  "id": 61,
+  "autor": "Pato fletes",
+  "texto": "feliz fin de semana cabros",
+  "hora": "14:59",
+  "es_audio": false
+ },
+ {
+  "id": 62,
+  "autor": "Frutícola Sur",
+  "texto": "cerezas paine a sn antonio 24 pallets reefer 300 lucas hoy 16:30",
+  "hora": "15:00",
+  "es_audio": false
+ },
+ {
+  "id": 63,
+  "autor": "Logística Centro",
+  "texto": "abarrotes stgo a los andes 20 pallets 380 lucas hoy 18:00",
+  "hora": "15:02",
+  "es_audio": false
+ },
+ {
+  "id": 64,
+  "autor": "Fletes Don Lucho",
+  "texto": "alguien sabe de un mecanico en lo espejo?",
+  "hora": "15:03",
+  "es_audio": false
+ },
+ {
+  "id": 65,
+  "autor": "Distrib. Maipo",
+  "texto": "pudahuel a casablanca 10 pallets 220 lucas hoy",
+  "hora": "15:04",
+  "es_audio": false
+ },
+ {
+  "id": 66,
+  "autor": "Maderas del Maule",
+  "texto": "madera curico a sn antonio 29 ton 600 lucas mañana",
+  "hora": "15:06",
+  "es_audio": false
+ },
+ {
+  "id": 67,
+  "autor": "+56 9 5555 0106",
+  "texto": "compro camiones chocados pago al contado",
+  "hora": "15:07",
+  "es_audio": false
+ },
+ {
+  "id": 68,
+  "autor": "Agrícola Los Aromos",
+  "texto": "uva paine a valpo 18 pallets refrigerado 410 lucas hoy 18:00",
+  "hora": "15:08",
+  "es_audio": false
+ },
+ {
+  "id": 69,
+  "autor": "Coordinador Puerto",
+  "texto": "contenedor reefer sn antonio a rancagua 20 pallets 390 lucas hoy 19:00",
+  "hora": "15:10",
+  "es_audio": false
+ },
+ {
+  "id": 70,
+  "autor": "Javi transportes",
+  "texto": "jaja ese ya lo publicaron",
+  "hora": "15:11",
+  "es_audio": false
+ },
+ {
+  "id": 71,
+  "autor": "Cementos C.",
+  "texto": "cemento la calera a stgo 28 ton 380 lucas mañana",
+  "hora": "15:12",
+  "es_audio": false
+ },
+ {
+  "id": 72,
+  "autor": "Distrib. Norte",
+  "texto": "valpo a stgo bebidas 22 pallets 330 lucas hoy 18:00",
+  "hora": "15:14",
+  "es_audio": false
+ },
+ {
+  "id": 73,
+  "autor": "Despacho Sur",
+  "texto": "harina chillan a stgo 27 ton 800 lucas mañana",
+  "hora": "15:15",
+  "es_audio": false
+ },
+ {
+  "id": 74,
+  "autor": "Frutícola Sur",
+  "texto": "cerezas rancagua a valpo 18 pallets reefer 440 lucas hoy 20:30",
+  "hora": "15:16",
+  "es_audio": false
+ },
+ {
+  "id": 75,
+  "autor": "Bodega Lampa",
+  "texto": "lampa a quillota 12 pallets 260 lucas hoy 17:00",
+  "hora": "15:18",
+  "es_audio": false
+ },
+ {
+  "id": 76,
+  "autor": "Pato fletes",
+  "texto": "alguien va pa la costa hoy? voy vacio de vuelta de sn antonio",
+  "hora": "15:19",
+  "es_audio": false
+ },
+ {
+  "id": 77,
+  "autor": "Logística Centro",
+  "texto": "stgo a rancagua 16 pallets abarrotes 300 lucas hoy 19:00",
+  "hora": "15:20",
+  "es_audio": false
+ },
+ {
+  "id": 78,
+  "autor": "Fierros Industriales",
+  "texto": "fierro maipu a sn antonio 20 ton cama baja 520 lucas hoy",
+  "hora": "15:22",
+  "es_audio": false
+ },
+ {
+  "id": 79,
+  "autor": "Agrícola Los Aromos",
+  "texto": "gracias grupo, ya salió lo de la uva",
+  "hora": "15:23",
+  "es_audio": false
+ },
+ {
+  "id": 80,
+  "autor": "Distrib. Maipo",
+  "texto": "padre hurtado a cartagena 14 pallets abarrotes 340 lucas hoy 18:00",
+  "hora": "15:24",
+  "es_audio": false
+ }
+]

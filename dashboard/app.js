@@ -1,0 +1,258 @@
+// Dashboard Vuelta Llena: escucha /api/eventos (SSE) y pinta las 3 columnas.
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clp = (n) => "$" + Math.round(n || 0).toLocaleString("es-CL");
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+
+const ORDEN = ["escuchando", "leyendo", "matching", "llamando", "negociando", "esperando_confirmacion", "confirmado"];
+const S = { mensajes: new Map(), cargas: new Map(), coords: {}, perfil: null, ranking: [], negCargaId: null, reproductor: {}, contadores: {} };
+
+// ---------- mapa ----------
+let map = null, capa = null;
+try {
+  map = L.map("map", { zoomControl: false, attributionControl: true }).setView([-33.55, -71.1], 8);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap", maxZoom: 14,
+  }).addTo(map);
+  capa = L.layerGroup().addTo(map);
+} catch (e) { $("map").innerHTML = '<p class="empty">Mapa no disponible sin internet.</p>'; }
+
+const pin = (ll, txt, cls) => L.marker(ll, { icon: L.divIcon({ className: "", html: `<div class="pin ${cls}">${esc(txt)}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) });
+
+function dibujarMapa() {
+  if (!map) return;
+  capa.clearLayers();
+  const p = S.perfil, C = S.coords, pts = [];
+  if (p && C[p.origen] && C[p.destino]) {
+    L.polyline([C[p.origen], C[p.destino]], { color: "#93a39c", weight: 3, dashArray: "6 8" }).addTo(capa);
+    pin(C[p.origen], "C", "me").bindTooltip("Chofer: " + p.origen).addTo(capa);
+    pin(C[p.destino], "⌂", "home").bindTooltip("Vuelta: " + p.destino).addTo(capa);
+    pts.push(C[p.origen], C[p.destino]);
+  }
+  const validas = S.ranking.filter((m) => !m.descartada).slice(0, 6);
+  validas.forEach((m, i) => {
+    const c = m.carga, a = C[c.origen], b = C[c.destino];
+    if (!a || !b) return;
+    const sel = c.id === S.negCargaId;
+    if (sel && p && C[p.origen]) {
+      L.polyline([C[p.origen], a, b], { color: "#ff5a1f", weight: 6, opacity: .95 }).addTo(capa);
+    } else {
+      L.polyline([a, b], { color: "#ff8a5c", weight: 2, opacity: .5 }).addTo(capa);
+    }
+    pin(a, i + 1, "").bindTooltip(`${i + 1}. ${c.tipo_carga} · ${c.origen} → ${c.destino}`).addTo(capa);
+    pts.push(a, b);
+  });
+  if (!p) {  // sin chofer: muestra los orígenes de las cargas detectadas
+    for (const c of S.cargas.values()) {
+      if (c.duplicada_de || !C[c.origen]) continue;
+      L.circleMarker(C[c.origen], { radius: 5, color: "#ff5a1f", weight: 1, fillOpacity: .6 }).addTo(capa);
+      pts.push(C[c.origen]);
+    }
+  }
+  if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 10 });
+}
+
+// ---------- grupo ----------
+function resumenCarga(c) {
+  const vol = c.pallets ? `${c.pallets} pallets` : c.toneladas ? `${c.toneladas} ton` : "";
+  return [c.tipo_carga, `${c.origen ?? "?"} → ${c.destino ?? "?"}`, vol, c.hora, c.precio ? clp(c.precio) : "sin precio"].filter(Boolean).join(" · ");
+}
+
+function htmlMensaje(it) {
+  const m = it.mensaje, c = it.carga_id ? S.cargas.get(it.carga_id) : null;
+  const tipo = it.duplicada ? "dup" : it.tipo;
+  let tags = "";
+  if (it.tipo === "pendiente") tags = '<span class="tag">leyendo…</span>';
+  else if (it.duplicada) tags = '<span class="tag">duplicado</span>';
+  else if (it.tipo === "carga") tags = '<span class="tag c">carga detectada</span>' + (c?.requiere_frio ? '<span class="tag f">frío</span>' : "") + (c?.requiere_cama_baja ? '<span class="tag">cama baja</span>' : "");
+  else tags = `<span class="tag">${esc(it.tipo)}</span>`;
+  if (m.es_audio) tags += '<span class="tag">audio</span>';
+  return `<div class="msg ${esc(tipo)}" id="m-${esc(m.id)}">
+    <div class="a">${esc(m.autor)}<i>${esc(m.hora)}</i></div>
+    <div class="t">${esc(m.texto)}</div>
+    <div class="tags">${tags}</div>
+    ${c && !it.duplicada ? `<div class="ext">${esc(resumenCarga(c))}</div>` : ""}
+  </div>`;
+}
+
+function pintarMensaje(it, nuevo) {
+  S.mensajes.set(it.mensaje.id, it);
+  const prev = document.getElementById("m-" + it.mensaje.id);
+  if (prev) prev.outerHTML = htmlMensaje(it);
+  else $("feed").insertAdjacentHTML("beforeend", htmlMensaje(it));
+  if (nuevo) $("feed").scrollTop = $("feed").scrollHeight;
+  statsGrupo();
+}
+
+function statsGrupo() {
+  let cargas = 0, ruido = 0, dup = 0;
+  for (const it of S.mensajes.values()) {
+    if (it.duplicada) dup++; else if (it.tipo === "carga") cargas++; else if (it.tipo !== "pendiente") ruido++;
+  }
+  const r = S.reproductor;
+  $("g-stats").textContent = `${S.mensajes.size}${r.total ? "/" + r.total : ""} mensajes · ${cargas} cargas · ${dup} dup · ${ruido} ruido`;
+}
+
+// ---------- ranking ----------
+function pintarRanking() {
+  const v = S.ranking.filter((m) => !m.descartada), x = S.ranking.filter((m) => m.descartada);
+  $("r-stats").textContent = S.ranking.length ? `${v.length} calzan · ${x.length} descartadas` : "";
+  if (!S.ranking.length) return;
+  const fila = (m, i) => `<div class="rk ${m.carga.id === S.negCargaId ? "sel" : ""}">
+      <span class="n">${i + 1}</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}</span>
+      <span class="sc">${m.puntaje}</span><span class="m"><b style="width:${m.puntaje}%"></b></span>
+      <span class="e">${esc(m.explicacion.join(", "))}${m.carga.precio ? " · ofrece " + clp(m.carga.precio) : ""}</span></div>`;
+  const desc = (m) => `<div class="rk x"><span class="n">–</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}</span><span class="e">Descartada: ${esc(m.motivo)}</span></div>`;
+  $("rank").innerHTML = (v.length ? v.map(fila).join("") : '<p class="empty">Ninguna carga calza todavía.</p>')
+    + (x.length ? `<details class="desc"><summary>Ver ${x.length} descartadas y por qué</summary>${x.map(desc).join("")}</details>` : "");
+}
+
+// ---------- agente ----------
+function pintarEstado(estado, detalle) {
+  const idx = ORDEN.indexOf(estado === "esperando_cargas" ? "matching" : estado);
+  [...$("steps").children].forEach((li, i) => {
+    li.className = estado === "confirmado" ? "done" : i < idx ? "done" : i === idx ? "now" : "";
+  });
+  const txt = { idle: "Esperando al chofer", error: "Error: revisa la consola del servidor" }[estado];
+  $("detalle").textContent = detalle || txt || "";
+  $("yn").hidden = estado !== "esperando_confirmacion";
+}
+
+function burbuja(item) {
+  const quien = item.rol === "chofer" ? "Chofer" : "Vuelta Llena";
+  const audio = item.audio ? `<audio controls src="${esc(item.audio)}"></audio>` : "";
+  $("chat").insertAdjacentHTML("beforeend", `<div class="b ${esc(item.rol)}"><small>${quien}</small>${esc(item.texto)}${audio}</div>`);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  if (item.audio && item.rol === "agente") { try { new Audio(item.audio).play().catch(() => {}); } catch (e) {} }
+}
+
+function lineaNeg(l) {
+  const quien = l.rol === "agente" ? "Agente Vuelta Llena" : "Dueño de la carga";
+  const neg = $("neg");
+  neg.querySelector(".empty")?.remove();
+  neg.insertAdjacentHTML("beforeend", `<div class="b ${esc(l.rol)}"><small>${quien}</small>${esc(l.texto)}</div>`);
+  neg.scrollTop = neg.scrollHeight;
+}
+
+function resultadoNeg(r) {
+  if (!r) return;
+  const html = r.acuerdo
+    ? `<div class="res">Acuerdo: ${clp(r.precio_final)} · carga ${esc(r.hora_carga)} · ${esc(r.direccion)}</div>`
+    : '<div class="res no">Sin acuerdo: busco la siguiente carga</div>';
+  $("neg").insertAdjacentHTML("beforeend", html);
+  $("neg").scrollTop = $("neg").scrollHeight;
+}
+
+// ---------- contadores ----------
+const animar = (el, hasta, fmt) => {
+  const desde = +(el.dataset.v || 0), t0 = performance.now();
+  el.dataset.v = hasta;
+  const paso = (t) => { const p = Math.min(1, (t - t0) / 1200), e = 1 - (1 - p) ** 3; el.textContent = fmt(desde + (hasta - desde) * e); if (p < 1) requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+};
+function pintarContadores(c) {
+  S.contadores = c;
+  animar($("k-km"), c.km_evitados || 0, (v) => Math.round(v).toLocaleString("es-CL"));
+  animar($("k-plata"), c.plata || 0, clp);
+  animar($("k-co2"), c.co2_kg || 0, (v) => Math.round(v) + " kg");
+}
+
+function pintarReproductor(r) {
+  S.reproductor = r;
+  $("b-play").textContent = r.corriendo ? "Pausar grupo" : r.pos >= r.total ? "Grupo leído" : r.pos ? "Seguir grupo" : "Iniciar grupo";
+  statsGrupo();
+}
+
+// ---------- snapshot y eventos ----------
+function snapshot(s) {
+  S.mensajes.clear(); S.cargas.clear();
+  S.coords = s.coords || {}; S.perfil = s.perfil; S.ranking = s.ranking || [];
+  S.negCargaId = s.negociacion?.carga_id || null;
+  for (const c of s.cargas || []) S.cargas.set(c.id, c);
+  $("feed").innerHTML = ""; $("chat").innerHTML = "";
+  $("neg").innerHTML = '<p class="empty">El agente llama al dueño de la mejor carga y negocia sin bajar del mínimo.</p>';
+  $("rank").innerHTML = '<p class="empty">Cuando el chofer hable, aquí aparecen las cargas que calzan con su viaje.</p>';
+  for (const it of s.mensajes || []) pintarMensaje(it, false);
+  $("feed").scrollTop = $("feed").scrollHeight;
+  for (const it of s.chat_chofer || []) burbuja({ ...it, audio: null });
+  for (const l of s.negociacion?.transcript || []) lineaNeg(l);
+  resultadoNeg(s.negociacion?.resultado);
+  pintarRanking(); pintarEstado(s.estado); pintarContadores(s.contadores || {}); pintarReproductor(s.reproductor || {});
+  const md = s.modos || {};
+  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"]]
+    .map(([k, n]) => `<span class="${md[k] ? "real" : ""}">${n}: ${md[k] ? "real" : "simulado"}</span>`).join("");
+  dibujarMapa();
+}
+
+const H = {
+  snapshot,
+  mensaje: (d) => pintarMensaje(d, true),
+  clasificacion: (d) => {
+    if (d.carga) S.cargas.set(d.carga.id, d.carga);
+    if (d.coords) Object.assign(S.coords, d.coords);
+    pintarMensaje(d, false);
+    if (!S.perfil && d.carga) dibujarMapa();
+  },
+  reproductor: pintarReproductor,
+  estado: (d) => pintarEstado(d.estado, d.detalle),
+  perfil: (d) => { S.perfil = d.perfil; Object.assign(S.coords, d.coords || {}); S.negCargaId = null; $("neg").innerHTML = ""; dibujarMapa(); },
+  ranking: (d) => { S.ranking = d; pintarRanking(); dibujarMapa(); },
+  chat_chofer: burbuja,
+  negociacion_inicio: (d) => { S.negCargaId = d.carga_id; $("neg").innerHTML = ""; $("neg-h").textContent = "Negociación con " + d.contacto; pintarRanking(); dibujarMapa(); },
+  transcript: lineaNeg,
+  negociacion_fin: resultadoNeg,
+  confirmado: (d) => pintarContadores(d.contadores),
+};
+
+function conectar() {
+  const es = new EventSource("/api/eventos");
+  es.onmessage = (e) => { const ev = JSON.parse(e.data); try { H[ev.tipo]?.(ev.data); } catch (err) { console.error(ev.tipo, err); } };
+  es.onerror = () => { $("detalle").textContent = "Reconectando con el servidor…"; };
+}
+conectar();
+
+// ---------- controles ----------
+$("b-play").addEventListener("click", () => post(S.reproductor.corriendo ? "/api/simulador/pausar" : "/api/simulador/iniciar"));
+$("s-vel").addEventListener("change", (e) => post("/api/simulador/velocidad", { intervalo: +e.target.value }));
+$("b-reset").addEventListener("click", () => post("/api/simulador/reiniciar"));
+$("f-inject").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const t = $("i-inject").value.trim();
+  if (t) { post("/api/grupo/mensaje", { autor: "Jurado", texto: t }); $("i-inject").value = ""; }
+});
+const enviarChofer = (texto) => post("/api/chofer/texto", { texto });
+$("f-chofer").addEventListener("submit", (e) => { e.preventDefault(); const t = $("i-chofer").value.trim(); if (t) enviarChofer(t); });
+$("yn").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) enviarChofer(b.dataset.r); });
+
+// Botón grande: graba con el micrófono y manda a /api/chofer/audio. Si la voz está en mock, usa el texto del campo.
+let rec = null, trozos = [];
+$("b-rec").addEventListener("click", async () => {
+  const btn = $("b-rec"), label = $("rec-l");
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  const cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+  if (!cfg.stt_activo || !navigator.mediaDevices) {
+    btn.classList.add("on"); label.textContent = "Escuchando…";
+    setTimeout(() => {
+      btn.classList.remove("on"); label.textContent = "Grabar audio del chofer";
+      const respuesta = S.reproductor && S.perfil && document.querySelector("#yn:not([hidden])") ? "Sí, dale" : $("i-chofer").value;
+      enviarChofer(respuesta);
+    }, 1800);
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec = new MediaRecorder(stream); trozos = [];
+    rec.ondataavailable = (e) => trozos.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      btn.classList.remove("on"); label.textContent = "Transcribiendo…";
+      const fd = new FormData(); fd.append("audio", new Blob(trozos, { type: rec.mimeType }), "chofer.webm");
+      const r = await fetch("/api/chofer/audio", { method: "POST", body: fd });
+      label.textContent = r.ok ? "Grabar audio del chofer" : "No se pudo transcribir";
+      setTimeout(() => (label.textContent = "Grabar audio del chofer"), 2500);
+    };
+    rec.start(); btn.classList.add("on"); label.textContent = "Grabando… toca para terminar";
+  } catch (e) { label.textContent = "Sin acceso al micrófono"; }
+});
+}
