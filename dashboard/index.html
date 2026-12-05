@@ -25,14 +25,23 @@
     <select id="s-vel" class="btn" aria-label="Velocidad del grupo">
       <option value="2.5">Lento</option><option value="1.2" selected>Normal</option><option value="0.5">Rápido</option>
     </select>
-    <button id="b-reset" class="btn ghost">Reiniciar demo</button>
+    <button id="b-reset" class="btn">Reiniciar demo</button>
   </div>
 </header>
+
+<ol class="pipe" id="steps">
+  <li data-p="0"><b>1</b>El chofer habla</li>
+  <li data-p="1"><b>2</b>El agente lee el grupo</li>
+  <li data-p="2"><b>3</b>Matching de cargas</li>
+  <li data-p="3"><b>4</b>Llama y negocia</li>
+  <li data-p="4"><b>5</b>El chofer confirma</li>
+</ol>
 
 <main class="grid">
   <!-- IZQUIERDA: grupo -->
   <section class="col">
-    <div class="colh"><h2>Grupo "Cargas Zona Central"</h2><span id="g-stats" class="muted"></span></div>
+    <div class="colh"><h2>Grupo de WhatsApp "Cargas Zona Central"</h2></div>
+    <div class="sub muted" id="g-stats">Pulsa "Iniciar grupo" para que lleguen mensajes</div>
     <div class="feed" id="feed"></div>
     <form class="inject" id="f-inject">
       <input id="i-inject" placeholder="Publica una carga en el grupo…" autocomplete="off">
@@ -40,46 +49,47 @@
     </form>
   </section>
 
-  <!-- CENTRO: mapa + ranking -->
+  <!-- CENTRO: mapa + ranking + llamada -->
   <section class="col mid">
     <div id="map"></div>
-    <div class="colh"><h2>Ranking para la vuelta</h2><span id="r-stats" class="muted"></span></div>
-    <div class="rank" id="rank"><p class="empty">Cuando el chofer hable, aquí aparecen las cargas que calzan con su viaje.</p></div>
+    <div class="split">
+      <div class="half">
+        <div class="colh"><h2>Cargas que calzan</h2><span id="r-stats" class="muted"></span></div>
+        <div class="rank" id="rank"><p class="empty">Cuando el chofer hable, aquí aparecen las cargas ordenadas para su vuelta.</p></div>
+      </div>
+      <div class="half">
+        <div class="colh"><h2 id="neg-h">Llamada del agente</h2><span class="muted" id="detalle"></span></div>
+        <div class="chat neg" id="neg"><p class="empty">El agente llama al dueño de la mejor carga y negocia. Nunca baja del mínimo del chofer.</p></div>
+      </div>
+    </div>
   </section>
 
-  <!-- DERECHA: chofer + agente -->
+  <!-- DERECHA: celular del chofer -->
   <section class="col right">
-    <div class="rec">
-      <button id="b-rec" class="recbtn"><span class="dot"></span><span id="rec-l">Grabar audio del chofer</span></button>
-      <form id="f-chofer" class="chofer-in">
-        <input id="i-chofer" autocomplete="off" value="Descargo en Santiago a las 15:00, tengo rampla refrigerada de 24 pallets, quiero volver a San Antonio, mínimo 350 lucas">
-        <button class="btn">Enviar</button>
-      </form>
-    </div>
-    <ol class="steps" id="steps">
-      <li data-s="escuchando">Escuchando al chofer</li>
-      <li data-s="leyendo">Leyendo cargas</li>
-      <li data-s="matching">Matching</li>
-      <li data-s="llamando">Llamando</li>
-      <li data-s="negociando">Negociando</li>
-      <li data-s="esperando_confirmacion">Esperando el sí</li>
-      <li data-s="confirmado">Confirmado</li>
-    </ol>
-    <div class="detalle" id="detalle">Esperando al chofer</div>
-    <div class="panes">
-      <div class="pane">
-        <h3>Conversación con el chofer</h3>
-        <div class="chat" id="chat"></div>
+    <div class="colh"><h2>Celular del chofer</h2><span class="muted">solo voz, va manejando</span></div>
+    <div class="phone">
+      <div class="scr">
+        <div class="ph-top"><span class="av">VL</span><div><b>Vuelta Llena</b><small id="ph-st">tu despachador · en línea</small></div></div>
+        <div class="ph-chat" id="chat">
+          <p class="hint">El chofer manda un audio diciendo dónde descarga, qué camión tiene y adónde quiere volver. El agente hace el resto y le responde por voz.</p>
+        </div>
         <div class="yn" id="yn" hidden>
-          <button class="btn ok" data-r="Sí, dale">Chofer: "Sí"</button>
-          <button class="btn ghost" data-r="No, busca otra">Chofer: "No"</button>
+          <button class="qr ok" data-r="Sí, dale">"Sí, dale"</button>
+          <button class="qr" data-r="No, busca otra">"No, busca otra"</button>
+        </div>
+        <div class="ph-bar">
+          <span class="ph-hold" id="rec-l">Toca el micrófono para hablar</span>
+          <button id="b-rec" class="mic" aria-label="Grabar audio del chofer"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z"/></svg></button>
         </div>
       </div>
-      <div class="pane">
-        <h3 id="neg-h">Negociación</h3>
-        <div class="chat neg" id="neg"><p class="empty">El agente llama al dueño de la mejor carga y negocia sin bajar del mínimo.</p></div>
-      </div>
     </div>
+    <form id="f-chofer" class="chofer-in">
+      <label for="i-chofer" class="muted">Lo que dice el chofer en el audio (demo):</label>
+      <div class="row">
+        <input id="i-chofer" autocomplete="off" value="Descargo en Santiago a las 15:00, tengo rampla refrigerada de 24 pallets, quiero volver a San Antonio, mínimo 350 lucas">
+        <button class="btn">Enviar</button>
+      </div>
+    </form>
   </section>
 </main>
 

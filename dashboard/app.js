@@ -5,7 +5,6 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const clp = (n) => "$" + Math.round(n || 0).toLocaleString("es-CL");
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
 
-const ORDEN = ["escuchando", "leyendo", "matching", "llamando", "negociando", "esperando_confirmacion", "confirmado"];
 const S = { mensajes: new Map(), cargas: new Map(), coords: {}, perfil: null, ranking: [], negCargaId: null, reproductor: {}, contadores: {} };
 
 // ---------- mapa ----------
@@ -109,20 +108,28 @@ function pintarRanking() {
 }
 
 // ---------- agente ----------
+// estado del agente -> paso de la franja (1 chofer habla … 5 chofer confirma)
+const PASO = { escuchando: 0, leyendo: 1, matching: 2, esperando_cargas: 2, llamando: 3, negociando: 3, esperando_confirmacion: 4, confirmado: 5 };
+const ESTADO_TEL = {
+  idle: "tu despachador · en línea", escuchando: "escuchando tu audio…", leyendo: "revisando el grupo de cargas…",
+  matching: "buscando la mejor carga…", esperando_cargas: "atento a nuevas cargas…", llamando: "llamando al dueño de la carga…",
+  negociando: "negociando el precio…", esperando_confirmacion: "esperando tu respuesta", confirmado: "carga confirmada",
+};
 function pintarEstado(estado, detalle) {
-  const idx = ORDEN.indexOf(estado === "esperando_cargas" ? "matching" : estado);
-  [...$("steps").children].forEach((li, i) => {
-    li.className = estado === "confirmado" ? "done" : i < idx ? "done" : i === idx ? "now" : "";
-  });
-  const txt = { idle: "Esperando al chofer", error: "Error: revisa la consola del servidor" }[estado];
-  $("detalle").textContent = detalle || txt || "";
+  const idx = PASO[estado] ?? -1;
+  [...$("steps").children].forEach((li, i) => { li.className = i < idx ? "done" : i === idx ? "now" : ""; });
+  $("detalle").textContent = estado === "llamando" || estado === "negociando" ? "en curso…" : "";
+  $("ph-st").textContent = estado === "error" ? "error: revisa el servidor" : ESTADO_TEL[estado] || "";
   $("yn").hidden = estado !== "esperando_confirmacion";
 }
 
 function burbuja(item) {
-  const quien = item.rol === "chofer" ? "Chofer" : "Vuelta Llena";
+  $("chat").querySelector(".hint")?.remove();
+  const seg = Math.max(2, Math.round((item.texto || "").length / 14));
   const audio = item.audio ? `<audio controls src="${esc(item.audio)}"></audio>` : "";
-  $("chat").insertAdjacentHTML("beforeend", `<div class="b ${esc(item.rol)}"><small>${quien}</small>${esc(item.texto)}${audio}</div>`);
+  $("chat").insertAdjacentHTML("beforeend", `<div class="vn ${esc(item.rol)}">
+    <div class="w"><span class="pl"></span><span class="bars"></span><span class="d">0:${String(seg).padStart(2, "0")}</span></div>
+    ${audio}<div class="tx">${esc(item.texto)}</div></div>`);
   $("chat").scrollTop = $("chat").scrollHeight;
   if (item.audio && item.rol === "agente") { try { new Audio(item.audio).play().catch(() => {}); } catch (e) {} }
 }
@@ -170,9 +177,9 @@ function snapshot(s) {
   S.coords = s.coords || {}; S.perfil = s.perfil; S.ranking = s.ranking || [];
   S.negCargaId = s.negociacion?.carga_id || null;
   for (const c of s.cargas || []) S.cargas.set(c.id, c);
-  $("feed").innerHTML = ""; $("chat").innerHTML = "";
-  $("neg").innerHTML = '<p class="empty">El agente llama al dueño de la mejor carga y negocia sin bajar del mínimo.</p>';
-  $("rank").innerHTML = '<p class="empty">Cuando el chofer hable, aquí aparecen las cargas que calzan con su viaje.</p>';
+  $("feed").innerHTML = ""; $("chat").innerHTML = '<p class="hint">El chofer manda un audio diciendo dónde descarga, qué camión tiene y adónde quiere volver. El agente hace el resto y le responde por voz.</p>'; $("neg-h").textContent = "Llamada del agente";
+  $("neg").innerHTML = '<p class="empty">El agente llama al dueño de la mejor carga y negocia. Nunca baja del mínimo del chofer.</p>';
+  $("rank").innerHTML = '<p class="empty">Cuando el chofer hable, aquí aparecen las cargas ordenadas para su vuelta.</p>';
   for (const it of s.mensajes || []) pintarMensaje(it, false);
   $("feed").scrollTop = $("feed").scrollHeight;
   for (const it of s.chat_chofer || []) burbuja({ ...it, audio: null });
@@ -199,7 +206,7 @@ const H = {
   perfil: (d) => { S.perfil = d.perfil; Object.assign(S.coords, d.coords || {}); S.negCargaId = null; $("neg").innerHTML = ""; dibujarMapa(); },
   ranking: (d) => { S.ranking = d; pintarRanking(); dibujarMapa(); },
   chat_chofer: burbuja,
-  negociacion_inicio: (d) => { S.negCargaId = d.carga_id; $("neg").innerHTML = ""; $("neg-h").textContent = "Negociación con " + d.contacto; pintarRanking(); dibujarMapa(); },
+  negociacion_inicio: (d) => { S.negCargaId = d.carga_id; $("neg").innerHTML = ""; $("neg-h").textContent = "Llamada con " + d.contacto; pintarRanking(); dibujarMapa(); },
   transcript: lineaNeg,
   negociacion_fin: resultadoNeg,
   confirmado: (d) => pintarContadores(d.contadores),
@@ -208,7 +215,7 @@ const H = {
 function conectar() {
   const es = new EventSource("/api/eventos");
   es.onmessage = (e) => { const ev = JSON.parse(e.data); try { H[ev.tipo]?.(ev.data); } catch (err) { console.error(ev.tipo, err); } };
-  es.onerror = () => { $("detalle").textContent = "Reconectando con el servidor…"; };
+  es.onerror = () => { $("ph-st").textContent = "reconectando con el servidor…"; };
 }
 conectar();
 
@@ -232,10 +239,10 @@ $("b-rec").addEventListener("click", async () => {
   if (rec && rec.state === "recording") { rec.stop(); return; }
   const cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
   if (!cfg.stt_activo || !navigator.mediaDevices) {
-    btn.classList.add("on"); label.textContent = "Escuchando…";
+    btn.classList.add("on"); label.textContent = "Grabando audio…";
     setTimeout(() => {
-      btn.classList.remove("on"); label.textContent = "Grabar audio del chofer";
-      const respuesta = S.reproductor && S.perfil && document.querySelector("#yn:not([hidden])") ? "Sí, dale" : $("i-chofer").value;
+      btn.classList.remove("on"); label.textContent = "Toca el micrófono para hablar";
+      const respuesta = $("yn").hidden ? $("i-chofer").value : "Sí, dale";
       enviarChofer(respuesta);
     }, 1800);
     return;
@@ -249,8 +256,8 @@ $("b-rec").addEventListener("click", async () => {
       btn.classList.remove("on"); label.textContent = "Transcribiendo…";
       const fd = new FormData(); fd.append("audio", new Blob(trozos, { type: rec.mimeType }), "chofer.webm");
       const r = await fetch("/api/chofer/audio", { method: "POST", body: fd });
-      label.textContent = r.ok ? "Grabar audio del chofer" : "No se pudo transcribir";
-      setTimeout(() => (label.textContent = "Grabar audio del chofer"), 2500);
+      label.textContent = r.ok ? "Toca el micrófono para hablar" : "No se pudo transcribir";
+      setTimeout(() => (label.textContent = "Toca el micrófono para hablar"), 2500);
     };
     rec.start(); btn.classList.add("on"); label.textContent = "Grabando… toca para terminar";
   } catch (e) { label.textContent = "Sin acceso al micrófono"; }
