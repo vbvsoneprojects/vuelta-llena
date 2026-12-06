@@ -33,7 +33,7 @@ def guion(perfil: PerfilViaje, carga: Carga) -> tuple[list[LineaConversacion], R
     def ag(t): L.append(LineaConversacion(rol="agente", texto=t))
     def ct(t): L.append(LineaConversacion(rol="contraparte", texto=t))
 
-    ag(f"Hola, buenas tardes. Le llamo por la carga de {tipo} de {carga.origen} a {carga.destino}. "
+    ag(f"Hola, buenas tardes. Le llamo por la carga {('de ' + tipo + ' ') if tipo != 'carga' else ''}de {carga.origen} a {carga.destino}. "
        f"Tengo {CAMION[perfil.tipo_camion]} disponible desde las {perfil.hora_disponible}.")
     if carga.precio:
         ct(f"Ah, perfecto. Habla {nombre}. Son {_volumen(carga)}, cargamos a las {hora_carga}. Pagamos {lucas(carga.precio)}.")

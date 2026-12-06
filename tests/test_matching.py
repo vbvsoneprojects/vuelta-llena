@@ -75,3 +75,14 @@ def test_entiende_ciudades_del_norte():
     from extraction.mock_parser import extraer_perfil
     p = extraer_perfil("De La Serena a Santiago, refrigerado 24 pallets")
     assert (p.origen, p.destino) == ("La Serena", "Santiago")
+
+
+def test_carga_parcial_se_cobra_proporcional():
+    from app.models import Mensaje
+    from extraction.mock_parser import extraer_carga, extraer_perfil
+    from matching.engine import rankear
+    p = extraer_perfil("Quedo libre en La Serena a las 15:00, vuelvo a Santiago, refrigerado 24 pallets")
+    poca = extraer_carga(Mensaje(id=1, autor="F", texto="Coquimbo a Santiago 4 pallets hoy 18:00", hora="13:00", fuente="grupo")).carga
+    mucha = extraer_carga(Mensaje(id=2, autor="F", texto="Coquimbo a Santiago 20 pallets hoy 18:00", hora="13:00", fuente="grupo")).carga
+    a, b = rankear(p, [poca])[0], rankear(p, [mucha])[0]
+    assert a.precio_objetivo < b.precio_objetivo / 2

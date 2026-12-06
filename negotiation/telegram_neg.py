@@ -41,6 +41,12 @@ def _leer_precio(texto: str) -> Optional[int]:
     return int(m.group(1)) * 1000 if m else None
 
 
+def _cantidad(carga) -> str:
+    if carga.pallets:
+        return f" ({carga.pallets} pallets)"
+    return f" ({carga.toneladas:g} toneladas)" if carga.toneladas else ""
+
+
 async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConversacion | ResultadoNegociacion]:
     chat_id, msg_id, user_id = _ref(carga)
     lim = limites(perfil, carga)
@@ -64,8 +70,8 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
 
     yield await agente(
         f"Hola {nombre}, soy Vuelta Llena, despachador de un chofer con {CAMION[perfil.tipo_camion]} libre en "
-        f"{perfil.origen} a las {perfil.hora_disponible}, rumbo a {carga.destino}. Le tomo su carga de "
-        f"{carga.tipo_carga or 'carga'}: le cotizo {lucas(lim.objetivo)} por el flete, con petróleo y peajes incluidos. "
+        f"{perfil.origen} a las {perfil.hora_disponible}, rumbo a {carga.destino}. Le tomo su carga"
+        f"{(' de ' + carga.tipo_carga) if carga.tipo_carga else ''}{_cantidad(carga)}: le cotizo {lucas(lim.objetivo)} por el flete, con petróleo y peajes incluidos. "
         "¿Le parece? Respóndame aquí mismo.", citar=msg_id)
 
     # Regateo: hasta 3 rondas. Baja de a poco hacia el mínimo del chofer, nunca más abajo.

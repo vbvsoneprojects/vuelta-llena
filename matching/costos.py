@@ -17,6 +17,15 @@ def _redondear(n: float, paso: int = 5000) -> int:
     return int(math.ceil(n / paso) * paso)
 
 
+def _ocupacion(perfil: PerfilViaje, carga: Carga) -> float | None:
+    """Qué parte del camión usa la carga (0 a 1). None si no se sabe."""
+    if carga.pallets and perfil.capacidad_pallets:
+        return min(1.0, carga.pallets / perfil.capacidad_pallets)
+    if carga.toneladas and perfil.capacidad_ton:
+        return min(1.0, carga.toneladas / perfil.capacidad_ton)
+    return None
+
+
 def cotizar(perfil: PerfilViaje, carga: Carga) -> dict | None:
     """Costo de hacer este flete con el camión del chofer y precio sugerido. None si no se conoce la ruta."""
     origen, destino = canonico(carga.origen), canonico(carga.destino)
@@ -35,11 +44,17 @@ def cotizar(perfil: PerfilViaje, carga: Carga) -> dict | None:
     costo = petroleo + peajes + desgaste + tiempo
     if perfil.tipo_camion == "refrigerado":
         costo *= s.FACTOR_FRIO                     # el equipo de frío consume petróleo extra
+    # Carga parcial: el chofer vuelve igual, así que bajo media carga se cobra proporcional al espacio que usa
+    # (con un piso del 25 %). Desde media carga se cobra el viaje completo.
+    ocupacion = _ocupacion(perfil, carga)
+    factor = min(1.0, max(0.25, ocupacion * 2)) if ocupacion is not None else 1.0
+    costo_viaje = costo
+    costo *= factor
     sugerido = _redondear(costo * (1 + s.MARGEN))
     return {
         "km": round(km), "km_a_cargar": round(a_cargar), "km_cargado": round(cargado),
         "petroleo": round(petroleo), "peajes": round(peajes), "desgaste": round(desgaste), "tiempo": round(tiempo),
-        "costo": round(costo), "sugerido": sugerido,
+        "costo": round(costo), "sugerido": sugerido, "costo_viaje": round(costo_viaje), "factor_carga": round(factor, 2),
         "peajes_detalle": pj["detalle"] if pj else [f"promedio {s.TAG_CLP_KM:g} $/km"],
         "minimo_efectivo": max(perfil.precio_minimo or 0, _redondear(costo * 1.05)),
     }
@@ -48,5 +63,7 @@ def cotizar(perfil: PerfilViaje, carga: Carga) -> dict | None:
 def resumen(c: dict) -> str:
     def k(n): return f"${round(n / 1000)} mil"
     plazas = ", ".join(c.get("peajes_detalle") or []) or "sin plazas troncales"
+    parcial = (f" · carga parcial: cobro el {round(c['factor_carga'] * 100)} % del viaje"
+               if c.get("factor_carga", 1) < 1 else "")
     return (f"{c['km']} km · petróleo {k(c['petroleo'])} · peajes {k(c['peajes'])} ({plazas}) · "
-            f"desgaste {k(c['desgaste'])} · tiempo {k(c['tiempo'])}")
+            f"desgaste {k(c['desgaste'])} · tiempo {k(c['tiempo'])}" + parcial)
