@@ -1,0 +1,89 @@
+"""Negociación REAL por Telegram con el dueño de una carga publicada en el grupo.
+
+El agente responde al aviso dentro del grupo (citándolo y mencionando al dueño), espera su respuesta
+y aplica la misma política que la versión simulada: abre pidiendo el precio objetivo y acepta
+cualquier contraoferta que llegue al mínimo del chofer. Nunca baja del mínimo.
+"""
+import asyncio
+import re
+from typing import AsyncIterator, Optional
+
+from app.models import Carga, LineaConversacion, PerfilViaje, ResultadoNegociacion
+from channels import telegram
+from extraction.mock_parser import _precio
+from negotiation.policy import limites, lucas, responder_contraoferta
+
+ESPERA_S = 150          # cuánto espera la respuesta del dueño antes de pasar a la siguiente carga
+CAMION = {"refrigerado": "rampla refrigerada", "seco": "rampla seca", "cama_baja": "cama baja"}
+SI = re.compile(r"\b(si|sí|dale|ok|okey|trato|acepto|listo|hecho|de acuerdo|perfecto|ya)\b", re.I)
+NO = re.compile(r"\b(no|nop|imposible|muy caro|caro|paso)\b", re.I)
+
+
+def es_de_telegram(carga: Carga) -> bool:
+    return bool(carga.ref and carga.ref.startswith("tg:"))
+
+
+def _ref(carga: Carga) -> tuple[str, int, str]:
+    _, chat_id, msg_id, user_id = carga.ref.split(":", 3)
+    return chat_id, int(msg_id), user_id
+
+
+def _leer_precio(texto: str) -> Optional[int]:
+    p = _precio(texto.lower())
+    if p:
+        return p
+    m = re.search(r"\b(\d{3})\b", texto)          # "480" a secas en una negociación = 480 lucas
+    return int(m.group(1)) * 1000 if m else None
+
+
+async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConversacion | ResultadoNegociacion]:
+    chat_id, msg_id, user_id = _ref(carga)
+    lim = limites(perfil, carga)
+    nombre = carga.contacto or "dueño"
+    L: list[LineaConversacion] = []
+
+    async def agente(texto: str, citar: Optional[int] = None):
+        await telegram.enviar(chat_id, texto, responder_a=citar)
+        linea = LineaConversacion(rol="agente", texto=texto)
+        L.append(linea)
+        return linea
+
+    def dueno(texto: str):
+        linea = LineaConversacion(rol="contraparte", texto=texto)
+        L.append(linea)
+        return linea
+
+    def fin(acuerdo: bool, precio: Optional[int] = None, hora: Optional[str] = None, direccion: Optional[str] = None):
+        return ResultadoNegociacion(carga_id=carga.id, acuerdo=acuerdo, precio_final=precio, hora_carga=hora,
+                                    direccion=direccion, transcript=L, modo="telegram")
+
+    yield await agente(
+        f"Hola {nombre}, soy Vuelta Llena, despachador de un chofer con {CAMION[perfil.tipo_camion]} libre en "
+        f"{perfil.origen} a las {perfil.hora_disponible}, rumbo a {carga.destino}. Le tomo su carga de "
+        f"{carga.tipo_carga or 'carga'}: ¿lo dejamos en {lucas(lim.objetivo)}? Respóndame aquí mismo.", citar=msg_id)
+
+    respuesta = await telegram.esperar_respuesta(chat_id, user_id, ESPERA_S)
+    if respuesta is None:
+        yield await agente(f"Sin respuesta de {nombre}; sigo con otra carga. Si le interesa, escríbame.")
+        yield fin(False)
+        return
+    yield dueno(respuesta)
+
+    precio = _leer_precio(respuesta)
+    if precio is None and SI.search(respuesta) and not NO.search(respuesta):
+        precio = lim.objetivo
+    if precio is None or responder_contraoferta(precio, lim) == "rechazar":
+        yield await agente(f"Gracias {nombre}. Con menos de {lucas(lim.minimo)} no le conviene al chofer. "
+                           "Si cambia algo, me avisa.")
+        yield fin(False)
+        return
+
+    yield await agente(f"Trato, {lucas(precio)}. ¿Me confirma la dirección exacta y la hora de carga?")
+    detalle = await telegram.esperar_respuesta(chat_id, user_id, ESPERA_S)
+    if detalle:
+        yield dueno(detalle)
+    from extraction.mock_parser import _hora
+    hora = (_hora(detalle.lower()) if detalle else None) or carga.hora or "por confirmar"
+    direccion = detalle or f"{carga.origen} (dirección por confirmar)"
+    yield await agente("Perfecto, le confirmo con el chofer en un minuto.")
+    yield fin(True, precio, hora, direccion)

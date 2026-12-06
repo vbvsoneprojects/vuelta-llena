@@ -51,10 +51,11 @@ def qr():
 async def _arrancar_canales():
     async def al_recibir(chat_id: str, nombre: str, texto: str):
         await agente.mensaje_chofer(texto, canal="telegram", numero=chat_id, nombre=nombre)
-    if settings.AUTOPLAY:
+    if settings.AUTOPLAY and not agente.modo_real:
         agente.reproductor.iniciar()
     app.state.telegram = asyncio.create_task(
-        telegram.escuchar(al_recibir, stt.transcribir if stt.disponible() else None))
+        telegram.escuchar(al_recibir, stt.transcribir if stt.disponible() else None,
+                          al_recibir_grupo=agente.mensaje_grupo_telegram))
 
 
 @app.get("/")
@@ -148,6 +149,19 @@ async def simulador(accion: str, body: Velocidad | None = None):
     else:
         raise HTTPException(404, "Acción desconocida")
     return r.estado()
+
+
+class Modo(BaseModel):
+    real: bool
+
+
+@app.post("/api/modo", dependencies=[Depends(admin)])
+def cambiar_modo(body: Modo):
+    """Real: solo el grupo de Telegram y negociación real. Simulado: los 80 mensajes de ejemplo."""
+    agente.set_modo_real(body.real)
+    if not body.real and settings.AUTOPLAY:
+        agente.reproductor.iniciar()
+    return {"modo_real": agente.modo_real}
 
 
 @app.get("/api/config")

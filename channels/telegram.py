@@ -26,12 +26,40 @@ def _url(metodo: str) -> str:
     return f"{API}/bot{settings.TELEGRAM_BOT_TOKEN}/{metodo}"
 
 
-async def enviar(chat_id: str, texto: str) -> None:
+# Respuestas que la negociación está esperando: (chat_id, user_id) -> Future con el texto
+_esperando: dict[tuple[str, str], asyncio.Future] = {}
+
+
+async def esperar_respuesta(chat_id: str, user_id: str, timeout: float) -> Optional[str]:
+    """Espera el próximo mensaje de ese usuario en ese chat (o por privado). None si no responde a tiempo."""
+    fut = asyncio.get_running_loop().create_future()
+    _esperando[(str(chat_id), str(user_id))] = fut
+    try:
+        return await asyncio.wait_for(fut, timeout)
+    except asyncio.TimeoutError:
+        return None
+    finally:
+        _esperando.pop((str(chat_id), str(user_id)), None)
+
+
+def _entregar(chat_id: str, user_id: str, texto: str) -> bool:
+    for clave in ((chat_id, user_id), *[k for k in _esperando if k[1] == user_id]):   # en el grupo o por privado
+        fut = _esperando.get(clave)
+        if fut and not fut.done():
+            fut.set_result(texto)
+            return True
+    return False
+
+
+async def enviar(chat_id: str, texto: str, responder_a: Optional[int] = None) -> None:
     if not disponible() or not chat_id:
         return
+    cuerpo = {"chat_id": chat_id, "text": texto}
+    if responder_a:
+        cuerpo["reply_parameters"] = {"message_id": responder_a, "allow_sending_without_reply": True}
     try:
         async with httpx.AsyncClient(timeout=20) as c:
-            r = await c.post(_url("sendMessage"), json={"chat_id": chat_id, "text": texto})
+            r = await c.post(_url("sendMessage"), json=cuerpo)
             if r.status_code != 200:
                 log.warning("sendMessage falló: %s %s", r.status_code, r.text[:200])
     except Exception as e:
@@ -47,9 +75,11 @@ async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
 
 
 Manejador = Callable[[str, str, str], Awaitable[None]]   # (chat_id, nombre, texto)
+ManejadorGrupo = Callable[[dict], Awaitable[None]]       # {chat_id, grupo, autor, user_id, message_id, texto}
 
 
-async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes, str], Awaitable[Optional[str]]]] = None):
+async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes, str], Awaitable[Optional[str]]]] = None,
+                   al_recibir_grupo: Optional[ManejadorGrupo] = None):
     """Bucle de long polling. Corre mientras viva el servidor."""
     if not disponible():
         return
@@ -64,9 +94,22 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                 for upd in r.json().get("result", []):
                     offset = upd["update_id"] + 1
                     msg = upd.get("message") or {}
-                    chat_id = str(msg.get("chat", {}).get("id", ""))
-                    nombre = (msg.get("from") or {}).get("first_name", "chofer")
-                    texto = (msg.get("text") or "").strip()
+                    chat = msg.get("chat", {})
+                    chat_id = str(chat.get("id", ""))
+                    autor = msg.get("from") or {}
+                    user_id = str(autor.get("id", ""))
+                    nombre = autor.get("first_name", "chofer")
+                    texto = (msg.get("text") or msg.get("caption") or "").strip()
+                    if autor.get("is_bot"):
+                        continue
+                    if texto and _entregar(chat_id, user_id, texto):     # respuesta a una negociación en curso
+                        continue
+                    if chat.get("type") in ("group", "supergroup"):
+                        if texto and not texto.startswith("/") and al_recibir_grupo:
+                            asyncio.create_task(al_recibir_grupo({
+                                "chat_id": chat_id, "grupo": chat.get("title", "grupo"), "autor": nombre,
+                                "user_id": user_id, "message_id": msg.get("message_id"), "texto": texto}))
+                        continue
                     voz = msg.get("voice") or msg.get("audio")
                     if texto.startswith("/start"):
                         await enviar(chat_id, BIENVENIDA)

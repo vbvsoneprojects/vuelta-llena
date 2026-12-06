@@ -24,6 +24,7 @@ from verification import croma
 from voice import tts
 from whatsapp import twilio_wa
 from channels import telegram
+from negotiation import telegram_neg
 
 log = logging.getLogger("agente")
 
@@ -67,6 +68,8 @@ class Agente:
         self.chofer_wa: Optional[str] = getattr(self, "chofer_wa", None)   # se mantiene entre reinicios
         self.chofer_tg: Optional[str] = getattr(self, "chofer_tg", None)
         self.canal_label: Optional[str] = getattr(self, "canal_label", None)
+        # Modo real: sin grupo simulado; las cargas llegan de un grupo real de Telegram y se negocia ahí mismo
+        self.modo_real: bool = getattr(self, "modo_real", settings.MODO_REAL)
         self.contadores = {"km_evitados": 0.0, "plata": 0, "co2_kg": 0.0, "viajes": 0}
         self.reproductor.reiniciar()
         if publicar:
@@ -78,7 +81,7 @@ class Agente:
             "cargas": list(self.cargas.values()), "ranking": self.ranking, "negociacion": self.negociacion,
             "propuesta": self.propuesta, "chat_chofer": self.chat_chofer, "contadores": self.contadores,
             "reproductor": self.reproductor.estado(), "coords": self._coords(), "comprobante": self.comprobante,
-            "whatsapp": self.canal_label,
+            "whatsapp": self.canal_label, "modo_real": self.modo_real,
             "modos": {"llm": not settings.MOCK_LLM, "voz": not settings.MOCK_VOICE, "llamadas": not settings.MOCK_CALLS,
                       "whatsapp": twilio_wa.disponible(), "telegram": telegram.disponible(), "croma": croma.disponible(),
                       "web": web.disponible()},
@@ -115,12 +118,22 @@ class Agente:
         self._pendientes.add(t)
         t.add_done_callback(self._pendientes.discard)
 
+    async def mensaje_grupo_telegram(self, d: dict) -> None:
+        """Un mensaje real escrito en el grupo de Telegram donde está el bot."""
+        msg = Mensaje(id=30_000 + len(self.mensajes), autor=d["autor"], texto=d["texto"], hora=time.strftime("%H:%M"),
+                      fuente="grupo", ref=f"tg:{d['chat_id']}:{d['message_id']}:{d['user_id']}")
+        await self.recibir_mensaje(msg)
+
+    def set_modo_real(self, real: bool) -> None:
+        self.modo_real = real
+        self.reset()
+
     async def _clasificar(self, item: dict, msg: Mensaje) -> None:
         clasif, fuente = await ext_cargas.extraer(msg)
         item["tipo"], item["fuente"] = clasif.tipo, fuente
         carga = clasif.carga
         if carga:
-            carga.fuente, carga.url = msg.fuente, msg.url
+            carga.fuente, carga.url, carga.ref = msg.fuente, msg.url, msg.ref
             if carga.id in self.cargas:
                 carga.duplicada_de = carga.id
                 item["duplicada"] = True
@@ -154,7 +167,8 @@ class Agente:
         bus.publish("ranking", self.ranking)
 
     def _mejor(self) -> Optional[Match]:
-        return next((m for m in self.ranking if not m.descartada and m.carga.id not in self.intentadas), None)
+        return next((m for m in self.ranking if not m.descartada and m.carga.id not in self.intentadas
+                     and (not self.modo_real or telegram_neg.es_de_telegram(m.carga))), None)
 
     def _lanzar(self, coro) -> None:
         if self._flujo and not self._flujo.done():
@@ -209,7 +223,7 @@ class Agente:
                 f"mínimo {clp(p.precio_minimo)}. Reviso el grupo de cargas.")
 
             self._set_estado("leyendo", "Leyendo el grupo de cargas")
-            if self.reproductor.pos < len(self.reproductor.mensajes):
+            if not self.modo_real and self.reproductor.pos < len(self.reproductor.mensajes):
                 self.reproductor.acelerar()
                 try:
                     await asyncio.wait_for(self.reproductor.terminado.wait(), timeout=25)
@@ -252,19 +266,24 @@ class Agente:
         carga = mejor.carga
         self.intentadas.add(carga.id)
         self.negociacion = {"carga_id": carga.id, "contacto": carga.contacto, "match": mejor, "transcript": [], "resultado": None}
-        self._set_estado("llamando", f"Llamando a {carga.contacto}")
+        real = telegram_neg.es_de_telegram(carga)
+        self.negociacion["canal"] = "telegram" if real else "simulada"
+        self._set_estado("llamando", f"Escribiendo a {carga.contacto} en el grupo" if real else f"Llamando a {carga.contacto}")
         bus.publish("negociacion_inicio", self.negociacion)
-        await asyncio.sleep(settings.NEGOTIATION_STEP_S)
-        self._set_estado("negociando", f"Negociando con {carga.contacto}")
+        if not real:
+            await asyncio.sleep(settings.NEGOTIATION_STEP_S)
+        self._set_estado("negociando", f"Negociando con {carga.contacto}" + (" por Telegram" if real else ""))
 
         resultado: Optional[ResultadoNegociacion] = None
-        async for paso in neg_mock.negociar(self.perfil, carga):
+        pasos = telegram_neg.negociar(self.perfil, carga) if real else neg_mock.negociar(self.perfil, carga)
+        async for paso in pasos:
             if isinstance(paso, ResultadoNegociacion):
                 resultado = paso
                 break
             self.negociacion["transcript"].append(paso.model_dump())
             bus.publish("transcript", paso)
-            await asyncio.sleep(settings.NEGOTIATION_STEP_S)
+            if not real:
+                await asyncio.sleep(settings.NEGOTIATION_STEP_S)
 
         self.negociacion["resultado"] = resultado
         bus.publish("negociacion_fin", resultado)
@@ -290,11 +309,17 @@ class Agente:
         db.guardar_viaje(p, carga, r, km, co2)
         # Paso 7: el agente le confirma al dueño de la carga y deja la tarifa pactada por escrito
         self._set_estado("confirmando_cliente", f"Confirmando con {carga.contacto}")
-        for rol, texto in [
-            ("agente", f"Le confirmo: el camión llega a las {r.hora_carga} a {r.direccion}. Tarifa pactada "
-                       f"{clp(r.precio_final)}, pago a 30 días desde la factura. Le mando el comprobante por WhatsApp."),
+        real = telegram_neg.es_de_telegram(carga)
+        confirmacion = (f"Le confirmo: el camión llega a las {r.hora_carga} a {r.direccion}. Tarifa pactada "
+                        f"{clp(r.precio_final)}, pago a 30 días desde la factura.")
+        if real:
+            chat_id, msg_id, _ = telegram_neg._ref(carga)
+            await telegram.enviar(chat_id, f"{carga.contacto}: {confirmacion} El comprobante va enseguida.", responder_a=msg_id)
+        lineas = [("agente", confirmacion)] if real else [
+            ("agente", confirmacion + " Le mando el comprobante por WhatsApp."),
             ("contraparte", "Perfecto, lo esperamos. Gracias."),
-        ]:
+        ]
+        for rol, texto in lineas:
             linea = {"rol": rol, "texto": texto}
             self.negociacion.setdefault("transcript", []).append(linea)
             bus.publish("transcript", linea)
@@ -308,6 +333,11 @@ class Agente:
             "espera_incluida": "60 min; después se registra como tiempo de espera",
         }
         bus.publish("comprobante", self.comprobante)
+        if real:
+            c = self.comprobante
+            await telegram.enviar(chat_id, f"Comprobante {c['folio']} · {c['carga']} · {c['ruta']} · retiro {c['retiro']} · "
+                                           f"tarifa pactada {clp(c['tarifa_pactada'])} · pago {c['plazo_pago']} · "
+                                           f"espera incluida {c['espera_incluida']}.")
         self._set_estado("confirmado", "Carga confirmada")
         bus.publish("confirmado", {"resultado": r, "carga": carga, "contadores": self.contadores})
         c = self.comprobante
