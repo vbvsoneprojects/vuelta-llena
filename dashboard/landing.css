@@ -296,3 +296,20 @@ dialog > a { display: inline-block; font-size: .8rem; margin-top: .5rem; }
   .audio-toggle { margin-top: .6rem; }
   #demo-caption { min-height: 5.3rem; margin-bottom: .7rem; }
 }
+.demo-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+.demo-tabs button { border: 1px solid #557367; background: #15281f; color: #cfdcd6; border-radius: 10px; padding: .6rem .8rem; cursor: pointer; font-size: .85rem; }
+.demo-tabs button.active { background: #0b6e4f; color: white; border-color: #67d8ac; }
+.demo-tabs button:focus-visible { outline: 2px solid var(--orange2); outline-offset: 3px; }
+.personal-button { width: 100%; color: white; cursor: pointer; font: inherit; }
+.video-backup video { width: 100%; max-height: 40vh; display: block; margin-top: 1rem; }
+.traction { margin-top: 1.3rem; }
+.team-footer { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.team-footer span, .team-footer small { color: var(--mute); font-size: .75rem; }
+.team-footer p { margin: .5rem 0; font-size: .95rem; }
+.last h2 em { color: var(--orange2); font-style: normal; }
+#pitch-title { min-width: 10rem; }
+@media (min-width: 861px) {
+  #demo .intelligence { margin-block: 1rem; gap: .3rem; }
+  #demo .intelligence span { padding-block: .45rem; }
+  #demo .scope { margin-top: .8rem; }
+}

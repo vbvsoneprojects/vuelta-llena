@@ -10,6 +10,20 @@ const stages = [
 ];
 let index = 0;
 const synth = window.speechSynthesis;
+function showConversation(show) {
+  el('registration-copy').hidden = show;
+  el('registration-preview').hidden = show;
+  el('conversation-copy').hidden = !show;
+  el('phone').hidden = !show;
+  el('show-conversation').classList.toggle('active', show);
+  el('show-onboarding').classList.toggle('active', !show);
+  el('show-conversation').setAttribute('aria-pressed', String(show));
+  el('show-onboarding').setAttribute('aria-pressed', String(!show));
+  synth?.cancel();
+}
+el('show-conversation').addEventListener('click', () => showConversation(true));
+el('receive-button').addEventListener('click', () => showConversation(true));
+el('show-onboarding').addEventListener('click', () => showConversation(false));
 function render(narrate = false) {
   const s = stages[index];
   el('voice-status').textContent = s.status;

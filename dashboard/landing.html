@@ -1,85 +1,62 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vuelta Llena · Que el regreso rinda.</title>
-<meta name="description" content="El asistente de voz del transportista independiente. Encuentra cargas para tu regreso, evalúa costos y coordina la confirmación.">
-<meta name="theme-color" content="#0b1412">
-<link rel="stylesheet" href="/static/landing.css">
+<meta name="description" content="Vuelta Llena en cuatro minutos: problema, asistente de voz, tecnología, piloto y equipo.">
+<meta name="theme-color" content="#0b1412"><link rel="stylesheet" href="/static/landing.css">
 </head>
 <body>
-<canvas id="gl" aria-hidden="true"></canvas>
-<div class="veil" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas><div class="veil" aria-hidden="true"></div>
 <header class="nav">
   <a class="brand" href="#inicio">Vuelta Llena<span class="brand-tag">Que el regreso rinda.</span></a>
-  <nav aria-label="Secciones">
-    <a href="#problema">La historia</a><a href="#demo">Demostración</a><a href="#confianza">Confianza</a>
-    <button class="btn small" id="present">Presentar · 4 min</button>
-  </nav>
+  <nav aria-label="Secciones"><a href="#demo">Demo · 2 min</a><a href="#dificil">La parte difícil</a><a href="#sigue">Qué sigue</a><button class="btn small" id="present">Presentar · 4 min</button></nav>
 </header>
 <nav class="dots" id="dots" aria-label="Progreso de la presentación"></nav>
 <main>
-  <section id="inicio" class="sec hero" data-i="0" data-time="20" data-title="La oportunidad">
+  <section id="inicio" class="sec hero" data-scene="0" data-time="30" data-title="Problema">
     <div class="wrap">
-      <p class="eyebrow">El asistente de voz del transportista independiente</p>
+      <p class="eyebrow">01 · Problema · 0:00–0:30</p>
       <h1>¿Y si tu regreso<br>también te <em>pagara?</em></h1>
-      <p class="lead">Entregaste la carga. Ahora vuelves vacío, pero el combustible y los peajes siguen corriendo.</p>
-      <div class="cta"><a class="btn" href="#problema">Conoce la historia ↓</a><a class="btn ghost" href="#demo">Ver la demostración</a></div>
-      <p class="note">Vuelta Llena: habla con tu asistente y encuentra una carga para volver.</p>
+      <p class="lead">Pedro entrega en Santiago y vuelve a San Antonio vacío. El combustible, los peajes y su tiempo se siguen pagando.</p>
+      <div class="pain-points"><span>Regreso sin ingreso</span><span>Cargas entre mensajes</span><span>Tiempo coordinando</span></div>
+      <p class="note">Pedro es un personaje ilustrativo. Nuestra apuesta: encontrar cargas que convengan en el regreso del transportista independiente.</p>
+      <div class="cta"><a class="btn" href="#demo">Veamos cómo lo resuelve →</a></div>
     </div>
   </section>
 
-  <section id="problema" class="sec split" data-i="1" data-time="50" data-title="El problema">
+  <section id="demo" class="sec split" data-scene="4" data-time="120" data-title="Demo">
     <div class="wrap">
-      <p class="eyebrow">Impacto · El costo de volver vacío</p>
-      <h2>La entrega termina.<br>Los gastos siguen.</h2>
-      <p class="lead">Combustible, peajes y tiempo: el regreso tiene un costo aunque no lleves carga. Encontrar un flete entre mensajes y llamadas agrega otra tarea al día.</p>
-      <div class="pain-points"><span>Dinero que sale</span><span>Capacidad sin usar</span><span>Tiempo coordinando</span></div>
-      <p class="note">Nuestro punto de partida: el retorno Santiago → San Antonio.</p>
+      <p class="eyebrow">02 · Demo · 0:30–2:30</p>
+      <h2>Un registro.<br>Un botón. Tu voz.</h2>
+      <div class="demo-tabs" aria-label="Pasos de la demostración">
+        <button id="show-onboarding" class="active" aria-pressed="true">1 · Telegram · 25 s</button>
+        <button id="show-conversation" aria-pressed="false">2 · Conversación · 95 s</button>
+      </div>
+      <div id="registration-copy">
+        <ol class="onboarding"><li><b>1</b><span>Te registras en Telegram.<small>Datos del chofer y del camión.</small></span></li><li><b>2</b><span>El bot revisa los datos.<small>RUT y compatibilidad de licencia declarada.</small></span></li><li><b>3</b><span>Recibes tu botón personal.<small>Lo agregas a tu celular y hablas.</small></span></li></ol>
+        <p class="note">La revisión del registro no equivale a una certificación documental externa.</p>
+      </div>
+      <div id="conversation-copy" hidden>
+        <p class="lead" id="demo-caption">Pedro abre el botón que recibió por Telegram.</p>
+        <div class="intelligence" aria-label="Lo que hace el asistente"><span data-job="0">Entiende tu regreso</span><span data-job="1">Descarta lo que no cabe</span><span data-job="2">Calcula y negocia</span><span data-job="3">Pide tu confirmación</span></div>
+        <div class="cta"><button class="btn ghost" id="replay-demo">Reiniciar ejemplo</button><button class="btn ghost" id="open-demo">Usar mi botón real</button></div>
+        <p class="note">Recorrido guiado ficticio. Para comprobar el agente real, usa tu enlace personal con el vehículo detenido.</p>
+      </div>
+      <details class="scope video-backup"><summary>Video del equipo · respaldo opcional de 43 s</summary>
+        <p class="note">Úsalo en lugar de una parte de la demo, sin añadir tiempo al pitch.</p>
+        <video id="pitch-video" controls playsinline preload="metadata" aria-label="Video explicativo del equipo"><source src="/static/media/vuelta-llena-pitch.mp4" type="video/mp4">Tu navegador no admite video.</video>
+        <p id="video-error" hidden>No se pudo cargar el video. Continúa con la demo guiada.</p>
+      </details>
     </div>
-    <figure class="video-card">
-      <figcaption><span class="badge">Video del equipo · 43 s</span><strong>Así presentamos Vuelta Llena</strong></figcaption>
-      <video id="pitch-video" controls playsinline preload="metadata" aria-label="Video explicativo del equipo Vuelta Llena">
-        <source src="/static/media/vuelta-llena-pitch.mp4" type="video/mp4">
-        Tu navegador no admite video. <a href="/static/media/vuelta-llena-pitch.mp4">Abrir el video</a>.
-      </video>
-      <p id="video-error" class="note" hidden>No se pudo cargar el video. Puedes continuar con la demostración siguiente.</p>
-      <a class="video-next" href="#grupo">Ahora, cómo lo resolvemos →</a>
-    </figure>
-  </section>
-
-  <section id="grupo" class="sec" data-i="2" data-time="25" data-title="Mercado y diferencial">
-    <div class="wrap">
-      <p class="eyebrow">Mercado y diferenciación</p>
-      <h2>Una gran oportunidad.<br>Un comienzo concreto.</h2>
-      <div class="market-number"><b>314.569</b><span>vehículos de carga inscritos en Chile · 2024</span></div>
-      <p class="note">Incluye furgones y otros vehículos: es contexto del sector, no nuestro número de clientes. <a href="https://biblio.hacienda.cl/perfil-logistico-chile/analisis-del-sistema-logistico" target="_blank" rel="noopener">Fuente: Hacienda / Observatorio Logístico</a>.</p>
-      <div class="two"><article><h3>Empezamos aquí</h3><p>Independientes y pequeñas flotas. Regresos Santiago → San Antonio.</p></article><article><h3>Nuestra apuesta</h3><p>Retorno + voz + costos explicados. El chofer recibe una decisión sencilla.</p></article></div>
-      <p class="note">Ya existen bolsas de carga. Apostamos por coordinar desde la conversación. ¿Por qué ahora? El prototipo ya conecta mensajería, voz y reglas de negocio en una experiencia accesible.</p>
+    <div class="telegram-preview" id="registration-preview" aria-label="Registro ficticio en Telegram">
+      <div class="tg-heading">↗ Telegram <span>Ejemplo ficticio</span></div>
+      <p class="tg-message own">Hola, soy Pedro. Quiero registrar mi camión.</p>
+      <p class="tg-message">Datos registrados y licencia declarada compatible. Aquí tienes tu botón personal.</p>
+      <button class="personal-button" id="receive-button"><span>🎙</span><b>Mi asistente Vuelta Llena</b><small>Abrir mi botón de ejemplo →</small></button>
+      <p class="note">El bot real envía un enlace distinto a cada chofer. Aquí recorremos un ejemplo.</p>
     </div>
-  </section>
-
-  <section id="como" class="sec split" data-i="3" data-time="25" data-title="De Telegram a tu botón">
-    <div class="wrap">
-      <p class="eyebrow">La solución · Un registro, tu propio botón</p>
-      <h2>Telegram te conoce.<br>Tu botón te escucha.</h2>
-      <ol class="onboarding"><li><b>1</b><span>Te registras en Telegram.<small>Datos del chofer y del camión.</small></span></li><li><b>2</b><span>El bot revisa los datos.<small>RUT y compatibilidad de licencia declarada.</small></span></li><li><b>3</b><span>Recibes tu enlace personal.<small>Lo agregas a la pantalla de inicio y hablas.</small></span></li></ol>
-      <p class="note">El enlace se entrega tras completar el registro compatible; no supone una certificación documental externa.</p>
-    </div>
-    <div class="telegram-preview" aria-label="Ejemplo ficticio del registro en Telegram"><div class="tg-heading">↗ Telegram <span>Ejemplo ficticio</span></div><p class="tg-message own">Hola, soy Pedro. Quiero registrar mi camión.</p><p class="tg-message">Datos registrados y licencia declarada compatible. Aquí tienes tu botón personal.</p><a href="#demo" class="personal-button"><span>🎙</span><b>Mi asistente Vuelta Llena</b><small>Tocar para ver el ejemplo →</small></a><p class="note">El botón real lo envía el bot a cada chofer. Este acceso muestra la demostración.</p></div>
-  </section>
-
-  <section id="demo" class="sec split" data-i="4" data-time="55" data-title="La demostración">
-    <div class="wrap">
-      <p class="eyebrow">Demostración · Así de simple para Pedro</p>
-      <h2>Un botón.<br>Una conversación.</h2>
-      <p class="lead" id="demo-caption">Toca el micrófono para recorrer un ejemplo de regreso.</p>
-      <div class="intelligence" aria-label="Lo que hace el asistente"><span data-job="0">Entiende tu regreso</span><span data-job="1">Descarta lo que no cabe</span><span data-job="2">Calcula y negocia</span><span data-job="3">Pide tu confirmación</span></div>
-      <p class="note">Ejemplo interactivo con respuestas y cifras ficticias. No envía cargas ni cierra acuerdos reales.</p>
-      <div class="cta"><button class="btn ghost" id="replay-demo">Reiniciar ejemplo</button><button class="btn ghost" id="open-demo">Usar mi botón real</button></div>
-    </div>
-    <div class="voice-device" id="phone">
+    <div class="voice-device" id="phone" hidden>
       <div class="device-top"><b>Vuelta Llena</b><span>Demo guiada · ficticia</span></div>
       <p id="voice-status" role="status" aria-live="polite">Tu asistente está listo</p>
       <button id="voice-orb" aria-label="Iniciar ejemplo de conversación"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z"/></svg><span id="orb-label">Toca para comenzar</span></button>
@@ -91,60 +68,51 @@
     </div>
   </section>
 
-  <section id="confianza" class="sec" data-i="5" data-time="25" data-title="La confianza">
+  <section id="dificil" class="sec" data-scene="5" data-time="45" data-title="La parte difícil">
     <div class="wrap">
-      <p class="eyebrow">Confianza · Condiciones claras</p>
-      <h2>Antes del “sí”,<br>las condiciones claras.</h2>
-      <ul class="checks">
-        <li><span class="dot g"></span><div><b>Identidad y condiciones</b><p>Validación del dígito del RUT y datos declarados. Un RUT válido no acredita solvencia.</p></div></li>
-        <li><span class="dot g"></span><div><b>Registro operativo</b><p>El módulo de pedidos contempla estados, evidencia de entrega y acuse. Una foto no sustituye un seguro.</p></div></li>
-      </ul>
-      <div class="payment-card"><span class="badge pending">Propuesta de piloto · aún sin pagos integrados</span>
-        <h3>Anticipo + saldo al entregar</h3><p>Condiciones aceptadas por ambas partes antes del viaje. El anticipo reduce la exposición; el saldo pendiente sigue teniendo riesgo.</p>
-        <p class="note">Próxima etapa: evaluar reserva del flete con un tercero de pagos y reglas de disputa. Hoy la plataforma no retiene ni garantiza fondos.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="canal" class="sec" data-i="6" data-time="20" data-title="Avances y equipo">
-    <div class="wrap">
-      <p class="eyebrow">Tracción y equipo · Etapa de prototipo</p>
-      <h2>Ya construimos.<br>Ahora toca validar.</h2>
-      <div class="traction"><b>Registro → botón → agente</b><span>Flujo implementado. Voz, filtros, negociación y persistencia en el repositorio.</span></div>
+      <p class="eyebrow">03 · La parte difícil · 2:30–3:15</p>
+      <h2>Hablar es fácil.<br>Elegir bien exige reglas.</h2>
       <div class="engine-grid">
-        <article><span>Escenario ficticio, no tracción real</span><h3>10 choferes · 3 cargadores</h3><p>Un ejemplo pequeño para explicar cómo validaríamos la solución.</p></article>
-        <article><span>Equipo ilustrativo · roles por confirmar</span><h3>Producto + IA + desarrollo</h3><p>Ana entiende la operación; Pedro conecta el agente; Sofía construye la experiencia. Personajes ficticios.</p></article>
+        <article><span>Compatibilidad</span><h3>¿Cabe y va en mi ruta?</h3><p>El sistema filtra peso, volumen y recorrido antes de ofrecer.</p></article>
+        <article><span>Rentabilidad</span><h3>¿Me conviene?</h3><p>Calcula costos y aplica un piso de negociación por código.</p></article>
+        <article><span>Control</span><h3>¿Quién decide?</h3><p>El chofer confirma. El módulo operativo conserva estados y evidencia.</p></article>
+        <article><span>Pendiente de integrar</span><h3>¿Cómo cobro?</h3><p>Anticipo y saldo son una propuesta de piloto. Hoy no retenemos ni garantizamos fondos.</p></article>
       </div>
-      <details class="scope"><summary>Ver qué hay detrás del botón</summary><p>Lenguaje y voz → restricciones de capacidad y ruta → cálculo de costos → negociación → confirmación. El módulo operativo agrega estados, evidencia con fecha y hash, y persistencia. Unificar voz hasta entrega y pago está pendiente.</p></details>
-      <p class="note">No presentamos ventas, usuarios activos ni crecimiento verificados. El equipo real y la tracción comercial están por documentar.</p>
+      <p class="note">Diferencial: retorno + voz + costos explicados. El asistente y el módulo operativo existen; unir voz hasta entrega y pago sigue pendiente.</p>
     </div>
   </section>
 
-  <section id="probar" class="sec last" data-i="7" data-time="20" data-title="El impacto">
+  <section id="sigue" class="sec" data-scene="6" data-time="30" data-title="Qué sigue">
     <div class="wrap">
-      <p class="eyebrow">Impacto · Un piloto que podamos medir</p>
-      <h2>Buscamos un aliado.<br>Probemos 20 vueltas.</h2>
-      <div class="kms" id="kms"><div><small>Antes</small><b>111</b><span>km vacíos</span></div><div class="arrow">→</div><div class="after"><small>Ejemplo</small><b>40</b><span>km vacíos</span></div></div>
-      <p class="note">Escenario ilustrativo: 71 km menos en vacío. No representa resultados de un piloto ni una reducción equivalente del recorrido total.</p>
-      <div class="pilot-strip"><b>Invitación: un gremio o cargador para un piloto de 20 viajes.</b><span>Siguiente paso: acordar una ruta, reclutar choferes y comparar kilómetros vacíos, margen y tiempo hasta cobrar.</span></div>
-      <p class="closing-line">Vuelta Llena. <em>Que el regreso rinda.</em></p>
-      <div class="cta"><a class="btn" href="#como">Conocer el registro</a><a class="btn ghost" id="bot-link" href="/qr.svg" hidden>Abrir el bot de Telegram</a><button class="btn ghost" id="open-demo-end">Usar mi botón real</button></div>
-      <details class="scope"><summary>Alcance y próximos pasos</summary><p>Inicio con transportistas independientes y carga general en un corredor. Validar demanda, costos de operación y disposición a pagar antes de fijar comisiones. Luego: integración de pagos, voz hasta entrega, WhatsApp Business y adaptación por país. La demo usa datos ficticios.</p></details>
+      <p class="eyebrow">04 · Qué sigue · 3:15–3:45</p>
+      <h2>Un aliado.<br>Una ruta. 20 viajes.</h2>
+      <p class="lead">Buscamos un gremio o cargador para probar el corredor Santiago → San Antonio.</p>
+      <div class="journey"><span>Menos km vacíos</span><span>Mejor margen</span><span>Menos tiempo para cobrar</span></div>
+      <div class="traction"><b>Hoy: prototipo implementado.</b><span>Registro, botón, agente y reglas. Próximo paso: medir resultados con usuarios reales.</span></div>
+      <details class="scope"><summary>Mercado, modelo y expansión</summary><p>Chile registraba 314.569 vehículos de carga en 2024, incluidos furgones y otros vehículos: contexto del sector, no clientes potenciales confirmados. <a href="https://biblio.hacienda.cl/perfil-logistico-chile/analisis-del-sistema-logistico" target="_blank" rel="noopener">Fuente: Hacienda / Observatorio Logístico</a>.</p><p>Empezamos por independientes y pequeñas flotas. Validaremos disposición a pagar antes de fijar comisiones; después, pagos, WhatsApp Business y adaptación por país. La oportunidad actual es probar voz y coordinación con el prototipo disponible.</p></details>
+      <details class="scope"><summary>Escenario ilustrativo del piloto</summary><p>10 choferes, 3 cargadores, 20 viajes por realizar. Son cifras de ejemplo, no usuarios activos ni ventas verificadas.</p></details>
+    </div>
+  </section>
+
+  <section id="probar" class="sec last" data-scene="7" data-time="15" data-title="Tu frase otra vez">
+    <div class="wrap">
+      <p class="eyebrow">05 · Tu frase otra vez · 3:45–4:00</p>
+      <h2>Vuelta Llena.<br><em>Que el regreso rinda.</em></h2>
+      <p class="lead">Tu próximo regreso puede ser nuestro primer viaje juntos.</p>
+      <div class="cta"><a class="btn" href="#sigue">Sumarse al piloto: conversemos</a><a class="btn ghost" id="bot-link" href="/qr.svg" hidden>Abrir Telegram</a><button class="btn ghost" id="open-demo-end">Usar mi botón real</button></div>
+      <div class="team-footer"><span>Equipo ilustrativo · reemplazar antes de competir</span><p>Ana · Producto &nbsp; / &nbsp; Pedro · IA &nbsp; / &nbsp; Sofía · Desarrollo</p><small>Personajes ficticios. Equipo real y tracción comercial por documentar.</small></div>
     </div>
   </section>
 </main>
 <div id="pitch-controls" class="pitch-controls" hidden>
-  <button id="prev-section" aria-label="Sección anterior">←</button>
-  <span id="pitch-position">1 / 8</span><span id="pitch-title">La oportunidad</span>
-  <span id="pitch-clock" aria-label="Tiempo de presentación">0:00 / 4:00</span>
-  <button id="pause-pitch">Pausar</button><button id="next-section" aria-label="Sección siguiente">→</button><button id="exit-pitch">Salir</button>
+  <button id="prev-section" aria-label="Sección anterior">←</button><span id="pitch-position">1 / 5</span><span id="pitch-title">Problema · 30 s</span>
+  <span id="pitch-clock" aria-label="Tiempo de presentación">0:00 / 4:00</span><button id="pause-pitch">Pausar</button><button id="next-section" aria-label="Sección siguiente">→</button><button id="exit-pitch">Salir</button>
 </div>
 <dialog id="demo-dialog" aria-labelledby="demo-title">
   <div class="dialog-head"><div><h2 id="demo-title">Tu botón personal</h2><p id="runtime-mode">Consultando disponibilidad de voz y servicios…</p></div><button id="close-demo" class="btn small">Volver al pitch</button></div>
   <form id="personal-link-form"><label for="personal-link">Pega el enlace /boton o /asistente recibido en Telegram</label><input id="personal-link" type="text" autocomplete="off" spellcheck="false" placeholder="https://tu-servidor/boton?t=…" required><button class="btn" type="submit">Abrir mi asistente</button><p class="note">Usa un enlace emitido por este servidor. No se guarda en el navegador.</p><p id="personal-link-error" role="alert"></p></form>
   <iframe id="live-app" title="Botón de voz personal del camionero" allow="microphone" hidden></iframe>
 </dialog>
-<script type="module" src="/static/landing.js"></script>
-<script type="module" src="/static/pitch-voice.js"></script>
+<script type="module" src="/static/landing.js"></script><script type="module" src="/static/pitch-voice.js"></script>
 </body>
 </html>

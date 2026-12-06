@@ -79,7 +79,7 @@ function updatePitchPosition(k) {
   const position = document.getElementById('pitch-position');
   if (!position) return;
   position.textContent = (k + 1) + ' / ' + secs.length;
-  document.getElementById('pitch-title').textContent = secs[k].dataset.title;
+  document.getElementById('pitch-title').textContent = secs[k].dataset.title + ' · ' + secs[k].dataset.time + ' s';
   document.getElementById('prev-section').disabled = k === 0;
   document.getElementById('next-section').disabled = k === secs.length - 1;
 }
@@ -486,7 +486,7 @@ function initScene(T) {
     time += dt;
     const p = progress();
     const i = Math.min(Math.floor(p), N - 2), f = p - i, t = sstep(.12, .88, f);
-    const A = S[i], B = S[i + 1], PA = PAL[A.tone], PB = PAL[B.tone], k = reduce ? 6 : 3.2;
+    const A = S[Number(secs[i].dataset.scene)], B = S[Number(secs[i + 1].dataset.scene)], PA = PAL[A.tone], PB = PAL[B.tone], k = reduce ? 6 : 3.2;
 
     tgt.cam.set(...A.cam).lerp(tgt.a.set(...B.cam), t);
     tgt.look.set(...A.look).lerp(tgt.b.set(...B.look), t);
