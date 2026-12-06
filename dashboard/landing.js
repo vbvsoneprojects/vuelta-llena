@@ -38,6 +38,8 @@ const dotEls = $$('a', dots);
 function paintDots() {
   const k = Math.round(progress());
   dotEls.forEach((d, i) => d.classList.toggle('on', i === k));
+  dotEls.forEach((d, i) => i === k ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current'));
+  updatePitchPosition(k);
 }
 addEventListener('scroll', () => requestAnimationFrame(paintDots), { passive: true });
 addEventListener('resize', paintDots);
@@ -81,10 +83,87 @@ function playChat() {
 function stopChat() { timers.forEach(clearTimeout); timers = []; msgs.forEach(m => m.classList.remove('show')); }
 new IntersectionObserver((es) => es.forEach(e => e.isIntersecting ? playChat() : stopChat()), { threshold: 0.45 }).observe($('#phone'));
 
+$('#replay-demo').addEventListener('click', playChat);
+
+// El cronómetro incluye el video y la demostración; el avance es manual.
+let presenting = false, clockPaused = false, elapsed = 0, clockStarted = 0;
+const controls = $('#pitch-controls'), clockEl = $('#pitch-clock');
+const video = $('#pitch-video'), dialog = $('#demo-dialog');
+function updatePitchPosition(k) {
+  const position = document.getElementById('pitch-position');
+  if (!position) return;
+  position.textContent = (k + 1) + ' / ' + secs.length;
+  document.getElementById('pitch-title').textContent = secs[k].dataset.title;
+  document.getElementById('prev-section').disabled = k === 0;
+  document.getElementById('next-section').disabled = k === secs.length - 1;
+}
+function navigate(delta) {
+  const k = clamp(Math.round(progress()) + delta, 0, secs.length - 1);
+  secs[k].scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
+}
+function paintClock() {
+  const ms = elapsed + (presenting && !clockPaused ? performance.now() - clockStarted : 0);
+  const seconds = Math.floor(ms / 1000);
+  clockEl.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' / 4:00';
+  clockEl.classList.toggle('overtime', seconds >= 240);
+}
+function endPitch() {
+  presenting = false; controls.hidden = true;
+  document.body.classList.remove('presenting');
+  $('#present').textContent = 'Presentar · 4 min';
+  video.pause();
+}
+$('#present').addEventListener('click', () => {
+  if (presenting) { endPitch(); return; }
+  presenting = true; clockPaused = false; elapsed = 0; clockStarted = performance.now();
+  controls.hidden = false; document.body.classList.add('presenting');
+  $('#present').textContent = 'Salir de presentación';
+  $('#pause-pitch').textContent = 'Pausar';
+  secs[0].scrollIntoView({ behavior: 'instant' }); paintClock(); updatePitchPosition(0);
+});
+$('#prev-section').addEventListener('click', () => navigate(-1));
+$('#next-section').addEventListener('click', () => navigate(1));
+$('#exit-pitch').addEventListener('click', endPitch);
+$('#pause-pitch').addEventListener('click', () => {
+  if (!clockPaused) elapsed += performance.now() - clockStarted;
+  else clockStarted = performance.now();
+  clockPaused = !clockPaused;
+  $('#pause-pitch').textContent = clockPaused ? 'Continuar' : 'Pausar';
+  paintClock();
+});
+setInterval(() => { if (presenting) paintClock(); }, 250);
+addEventListener('keydown', e => {
+  if (!presenting || dialog.open || e.altKey || e.ctrlKey || e.metaKey ||
+      e.target.closest('input, textarea, select, video, button, a, [contenteditable]')) return;
+  if (['ArrowRight', 'PageDown', 'ArrowLeft', 'PageUp'].includes(e.key)) {
+    e.preventDefault(); navigate(['ArrowRight', 'PageDown'].includes(e.key) ? 1 : -1);
+  } else if (e.key === 'Escape') endPitch();
+});
+new IntersectionObserver(es => {
+  if (!es[0].isIntersecting) video.pause();
+}).observe(video);
+video.addEventListener('error', () => { $('#video-error').hidden = false; });
+video.querySelector('source').addEventListener('error', () => { $('#video-error').hidden = false; });
+function openLiveApp() {
+  video.pause();
+  if (!$('#live-app').getAttribute('src')) $('#live-app').src = '/';
+  dialog.showModal();
+}
+$('#open-demo').addEventListener('click', openLiveApp);
+$('#open-demo-end').addEventListener('click', openLiveApp);
+$('#close-demo').addEventListener('click', () => dialog.close());
+
 // Enlace al bot de Telegram si el servidor lo tiene activo
 fetch('/api/config').then(r => r.json()).then(c => {
+  const modes = [
+    c.llm_activo ? 'IA conectada' : 'Interpretación local / simulada',
+    c.stt_activo ? 'Transcripción disponible' : 'Usa texto: transcripción no disponible',
+    c.mock_calls ? 'Llamadas simuladas' : 'Llamadas según configuración'
+  ];
+  if (c.admin_requerido && !localStorage.getItem('vl_admin')) modes.push('Vista pública: controles requieren sesión del equipo');
+  $('#runtime-mode').textContent = modes.join(' · ');
   if (c && c.bot) { const a = $('#bot-link'); a.href = 'https://t.me/' + c.bot; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false; }
-}).catch(() => {});
+}).catch(() => { $('#runtime-mode').textContent = 'No se pudo consultar la configuración. Verifica el servidor antes de la demo.'; });
 
 /* ───────────── Escena 3D ───────────── */
 

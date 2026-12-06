@@ -3,173 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vuelta Llena · Que tu camión no vuelva vacío</title>
-<meta name="description" content="Despachador con IA para camioneros independientes: te registras una vez, le hablas a un botón y el agente busca la carga, verifica al cliente, cotiza con costos reales y negocia por ti.">
+<title>Vuelta Llena · Que el regreso rinda.</title>
+<meta name="description" content="El asistente de voz del transportista independiente. Encuentra cargas para tu regreso, evalúa costos y coordina la confirmación.">
 <meta name="theme-color" content="#0b1412">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/landing.css">
 </head>
 <body>
-
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="veil" aria-hidden="true"></div>
-
 <header class="nav">
-  <a class="brand" href="#inicio" aria-label="Vuelta Llena, ir al inicio">Vuelta Llena</a>
+  <a class="brand" href="#inicio">Vuelta Llena<span class="brand-tag">Que el regreso rinda.</span></a>
   <nav aria-label="Secciones">
-    <a href="#problema">El problema</a>
-    <a href="#como">Cómo funciona</a>
-    <a href="#confianza">Confianza</a>
-    <a href="#probar" class="btn small">Probar el bot</a>
+    <a href="#problema">La historia</a><a href="#demo">Demostración</a><a href="#confianza">Confianza</a>
+    <button class="btn small" id="present">Presentar · 4 min</button>
   </nav>
 </header>
-
-<nav class="dots" id="dots" aria-label="Progreso de la página"></nav>
-
+<nav class="dots" id="dots" aria-label="Progreso de la presentación"></nav>
 <main>
-
-  <!-- 0 · Inicio -->
-  <section id="inicio" class="sec hero" data-i="0">
+  <section id="inicio" class="sec hero" data-i="0" data-time="20" data-title="La oportunidad">
     <div class="wrap">
-      <p class="eyebrow">Despachador con IA para camioneros independientes</p>
-      <h1>Que tu camión<br>no vuelva <em>vacío</em>.</h1>
-      <p class="lead">Te registras una vez, tocas un botón y dices adónde vuelves. Vuelta Llena busca la carga, verifica al cliente, cotiza con tus costos reales, negocia por ti y solo te pregunta «¿confirmo?».</p>
-      <div class="cta">
-        <a class="btn" href="#probar">Probar el bot</a>
-        <a class="btn ghost" href="#como">Ver cómo funciona</a>
-      </div>
-    </div>
-    <a class="scrollcue" href="#problema" aria-label="Bajar a la siguiente sección"><span></span>Desliza</a>
-  </section>
-
-  <!-- 1 · Problema -->
-  <section id="problema" class="sec" data-i="1">
-    <div class="wrap">
-      <p class="eyebrow">El problema</p>
-      <h2>El camión descarga y vuelve vacío</h2>
-      <p class="lead">Las cargas de retorno existen, pero están perdidas en grupos de chat con cientos de mensajes. Quien va manejando no puede leerlos, comparar rutas ni regatear.</p>
-      <div class="stats">
-        <div class="stat"><b data-count="92" data-suf="%">92%</b><span>de la carga nacional se mueve en camión <i>(DF, nov. 2026)</i></span></div>
-        <div class="stat"><b>30–40%</b><span>de los viajes de independientes vuelve sin carga <i>(según Carga.cl)</i></span></div>
-        <div class="stat"><b>$45.000–$160.000</b><span>se pierden en cada viaje de vuelta vacío <i>(según Carga.cl)</i></span></div>
-        <div class="stat"><b data-count="53.5" data-dec="1" data-pre="+" data-suf="%">+53,5%</b><span>acumulan los combustibles en lo que va de 2026, a octubre <i>(INE)</i></span></div>
-      </div>
+      <p class="eyebrow">El asistente de voz del transportista independiente</p>
+      <h1>Tu camión vuelve.<br>Que vuelva con <em>ganancia.</em></h1>
+      <p class="lead">Dinos adónde regresas. Encontramos cargas compatibles, calculamos si convienen y coordinamos el trato contigo.</p>
+      <div class="cta"><a class="btn" href="#problema">Conoce la historia ↓</a><a class="btn ghost" href="#demo">Ver la demostración</a></div>
+      <p class="note">Un regreso. Una carga compatible. Una decisión informada.</p>
     </div>
   </section>
 
-  <!-- 2 · Grupo -->
-  <section id="grupo" class="sec" data-i="2">
+  <section id="problema" class="sec split" data-i="1" data-time="50" data-title="El problema">
     <div class="wrap">
-      <p class="eyebrow">Los grupos de cargas</p>
-      <h2>El agente lee el grupo y pide lo que falta</h2>
-      <p class="lead">Separa las cargas reales de los saludos, el spam y los avisos repetidos. Si un aviso viene incompleto, le responde al cliente en el mismo grupo pidiendo el dato: ruta, volumen, hora o empresa y RUT.</p>
-      <ul class="legend">
-        <li><i class="k carga"></i>Carga útil</li>
-        <li><i class="k dup"></i>Duplicado</li>
-        <li><i class="k spam"></i>Spam y saludos</li>
-      </ul>
-      <p class="note">Entiende cómo se escribe de verdad: «sn antonio», «hoy 17:00», «Constructoraspa».</p>
+      <p class="eyebrow">Impacto · El costo de volver vacío</p>
+      <h2>La entrega termina.<br>Los gastos siguen.</h2>
+      <p class="lead">Combustible, peajes y tiempo: el regreso tiene un costo aunque no lleves carga. Encontrar un flete entre mensajes y llamadas agrega otra tarea al día.</p>
+      <div class="pain-points"><span>Dinero que sale</span><span>Capacidad sin usar</span><span>Tiempo coordinando</span></div>
+      <p class="note">Nuestro punto de partida: el retorno Santiago → San Antonio.</p>
     </div>
+    <figure class="video-card">
+      <figcaption><span class="badge">Video del equipo · 43 s</span><strong>Así presentamos Vuelta Llena</strong></figcaption>
+      <video id="pitch-video" controls playsinline preload="metadata" aria-label="Video explicativo del equipo Vuelta Llena">
+        <source src="/static/media/vuelta-llena-pitch.mp4" type="video/mp4">
+        Tu navegador no admite video. <a href="/static/media/vuelta-llena-pitch.mp4">Abrir el video</a>.
+      </video>
+      <p id="video-error" class="note" hidden>No se pudo cargar el video. Puedes continuar con la demostración siguiente.</p>
+      <a class="video-next" href="#grupo">Ahora, cómo lo resolvemos →</a>
+    </figure>
   </section>
 
-  <!-- 3 · Cómo funciona -->
-  <section id="como" class="sec" data-i="3">
+  <section id="grupo" class="sec" data-i="2" data-time="25" data-title="El diferencial">
     <div class="wrap">
-      <p class="eyebrow">Cómo funciona</p>
-      <h2>Hablas tú, trabaja el agente</h2>
+      <p class="eyebrow">Creatividad · Primero tu regreso</p>
+      <h2>Tu ruta es el<br>punto de partida.</h2>
+      <p class="lead">El agente parte de adónde quieres volver y de lo que puede llevar tu camión. Busca una oportunidad que tenga sentido para ti.</p>
       <ol class="steps">
-        <li><b>1</b><div><h3>Te registras una vez</h3><p>Por el chat, hablando: RUT, licencia profesional, patente, tipo de camión, capacidad y rendimiento. Al terminar recibes tu botón de voz.</p></div></li>
-        <li><b>2</b><div><h3>Le hablas al botón</h3><p>Desde la pantalla de inicio de tu celular: «Quedo libre en Santiago a las tres y vuelvo a San Antonio». Nada más.</p></div></li>
-        <li><b>3</b><div><h3>Busca, verifica y cotiza</h3><p>Puntúa cada carga de 0 a 100 y explica las descartadas. Verifica al cliente y calcula el flete con petróleo, peajes, desgaste y tu tiempo.</p></div></li>
-        <li><b>4</b><div><h3>Negocia y te confirma</h3><p>Regatea con el cliente sin bajar nunca de tus costos. Te pregunta «¿confirmo?», tú dices «sí» y queda el comprobante.</p></div></li>
+        <li><b>1</b><div><h3>De mensajes a oportunidades</h3><p>Extrae cargas de grupos autorizados y pide los datos que faltan.</p></div></li>
+        <li><b>2</b><div><h3>De precio a conveniencia</h3><p>Filtra capacidad y ruta; calcula costos antes de proponer una oferta.</p></div></li>
+        <li><b>3</b><div><h3>De buscar a decidir</h3><p>Negocia dentro de tus límites. La confirmación final es tuya.</p></div></li>
       </ol>
+      <p class="note">Las bolsas de carga ya existen. Nuestra apuesta combina retorno, voz y evaluación económica para el independiente.</p>
     </div>
   </section>
 
-  <!-- 4 · Demo -->
-  <section id="demo" class="sec split" data-i="4">
+  <section id="como" class="sec" data-i="3" data-time="25" data-title="La experiencia">
     <div class="wrap">
-      <p class="eyebrow">En acción</p>
-      <h2>De 111 km en vacío a 40</h2>
-      <p class="lead">Un chofer descarga en Santiago y vuelve a San Antonio. En vez de volver vacío, carga cerezas en Buin, a 40 km, y llega lleno.</p>
-      <div class="kms" id="kms">
-        <div><small>Antes</small><b data-count="111">111</b><span>km en vacío</span></div>
-        <div class="arrow" aria-hidden="true">→</div>
-        <div class="after"><small>Después</small><b data-count="40" data-from="111">40</b><span>km en vacío</span></div>
+      <p class="eyebrow">Funcionalidad · Dos personas, un mismo viaje</p>
+      <h2>Hablas tú.<br>Coordina el agente.</h2>
+      <blockquote class="voice-quote">“Quedo libre en Santiago a las tres y vuelvo a San Antonio.”</blockquote>
+      <div class="two">
+        <article><h3>El camionero</h3><p>Registra su vehículo una vez. Declara el regreso, recibe una oferta y acepta o negocia.</p></article>
+        <article><h3>Quien tiene la carga</h3><p>Publica ruta, peso, volumen y horario. Recibe la propuesta y confirma las condiciones.</p></article>
       </div>
-      <p class="note">Ejemplo de la demo, con empresa y RUT ficticios.</p>
+      <p class="note">Demo mediante web y Telegram. WhatsApp Business es una integración futura. Usa los controles con el vehículo detenido.</p>
+    </div>
+  </section>
+
+  <section id="demo" class="sec split" data-i="4" data-time="55" data-title="La demostración">
+    <div class="wrap">
+      <p class="eyebrow">Funcionalidad · Del mensaje a la confirmación</p>
+      <h2>Mira cómo se<br>arma la vuelta.</h2>
+      <p class="lead">Ruta, capacidad, costos y confirmación: cada paso debe tener una respuesta antes de cerrar el trato.</p>
+      <div class="cta"><button class="btn" id="open-demo">Abrir aplicación en vivo</button><button class="btn ghost" id="replay-demo">Repetir ejemplo</button></div>
+      <p class="note">La conversación de esta pantalla es ilustrativa. El botón abre la aplicación real dentro de la presentación; sus servicios pueden operar en modo simulado según la configuración.</p>
+      <div class="journey"><span>Solicitud</span><span>Compatibilidad</span><span>Costos</span><span>Confirmación</span></div>
     </div>
     <div class="phone-wrap">
-      <div class="phone" id="phone" aria-label="Ejemplo de conversación con el agente">
-        <div class="phone-top"><span class="av">VL</span><div><b>Vuelta Llena</b><small>despachador</small></div></div>
+      <div class="phone" id="phone" aria-label="Conversación ilustrativa, no una ejecución en vivo">
+        <div class="phone-top"><span class="av">VL</span><div><b>Vuelta Llena</b><small>Ejemplo ilustrativo</small></div></div>
         <div class="chat" id="chat">
-          <div class="m me voice" data-d="0"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><small>0:06</small><p>Quedo libre en Santiago a las tres y vuelvo a San Antonio.</p></div>
-          <div class="m bot" data-d="1"><p>Anotado: rampla refrigerada, 24 pallets, patente HJKL-23. Reviso los grupos.</p></div>
-          <div class="m bot card" data-d="2"><b>Cerezas · Buin → San Antonio</b><p>20 pallets · hoy 17:00 · 40 km en vacío</p><div class="sem"><span class="dot g"></span>Puntaje 64/100 · RUT válido · sin fallos judiciales</div></div>
-          <div class="m bot" data-d="3"><p>Le coticé $385.000 al cliente: petróleo, peajes, desgaste y tu tiempo.</p></div>
-          <div class="m bot" data-d="4"><p>Pidió rebaja dos veces. Cerramos en $325.000, que cubre tus costos.</p></div>
-          <div class="m bot" data-d="5"><p>¿Confirmo la carga?</p></div>
-          <div class="m me" data-d="6"><p>sí</p></div>
-          <div class="m bot ok" data-d="7"><p>Confirmado. Te esperan en Bodega 5, Buin, a las 17:00. Comprobante emitido.</p></div>
+          <div class="m me"><p>Quedo libre en Santiago a las tres y vuelvo a San Antonio.</p></div>
+          <div class="m bot"><p>Busco cargas compatibles con tu ruta y la capacidad registrada.</p></div>
+          <div class="m bot card"><b>Buin → San Antonio</b><p>Carga compatible con el vehículo del ejemplo.</p></div>
+          <div class="m bot"><p>Una segunda carga supera tu capacidad. Queda descartada.</p></div>
+          <div class="m bot"><p>Reviso combustible, peajes, operación y tu mínimo antes de negociar.</p></div>
+          <div class="m bot"><p>Propuesta: $325.000. Revisa costos y condiciones. ¿Confirmo?</p></div>
+          <div class="m me"><p>Sí, confirmo.</p></div>
+          <div class="m bot ok"><p>Trato registrado. El comprobante del acuerdo no acredita un pago.</p></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 5 · Confianza -->
-  <section id="confianza" class="sec" data-i="5">
+  <section id="confianza" class="sec" data-i="5" data-time="25" data-title="La confianza">
     <div class="wrap">
-      <p class="eyebrow">Confianza</p>
-      <h2>Verificamos a los dos lados</h2>
-      <p class="lead">Antes de negociar, el agente revisa al cliente. Antes de ofrecer un chofer, revisa que su licencia le permita manejar ese camión.</p>
+      <p class="eyebrow">Confianza · Condiciones claras</p>
+      <h2>El regreso debe rendir.<br>Y el cobro debe quedar claro.</h2>
       <ul class="checks">
-        <li><span class="dot g"></span><div><b>RUT validado de chofer y cliente</b><p>Se comprueba el dígito verificador; si está mal, se vuelve a pedir.</p></div></li>
-        <li><span class="dot g"></span><div><b>Antecedentes judiciales y tributarios</b><p>Fallos civiles, de cobranza laboral y del SII que mencionen a la empresa, vía Croma.</p></div></li>
-        <li><span class="dot y"></span><div><b>Licencia según la Ley de Tránsito</b><p>Una rampla exige clase A5. La licencia es declarada: no hay API pública del Registro Civil.</p></div></li>
-        <li><span class="dot g"></span><div><b>Un piso de precio que no se negocia</b><p>Petróleo al precio de la CNE y peajes de la Ruta 78. El mínimo lo hace cumplir el código, no el modelo de lenguaje.</p></div></li>
+        <li><span class="dot g"></span><div><b>Identidad y condiciones</b><p>Validación del dígito del RUT y datos declarados. Un RUT válido no acredita solvencia.</p></div></li>
+        <li><span class="dot g"></span><div><b>Registro operativo</b><p>El módulo de pedidos contempla estados, evidencia de entrega y acuse. Una foto no sustituye un seguro.</p></div></li>
       </ul>
+      <div class="payment-card"><span class="badge pending">Propuesta de piloto · aún sin pagos integrados</span>
+        <h3>Anticipo + saldo al entregar</h3><p>Condiciones aceptadas por ambas partes antes del viaje. El anticipo reduce la exposición; el saldo pendiente sigue teniendo riesgo.</p>
+        <p class="note">Próxima etapa: evaluar reserva del flete con un tercero de pagos y reglas de disputa. Hoy la plataforma no retiene ni garantiza fondos.</p>
+      </div>
     </div>
   </section>
 
-  <!-- 6 · Canal -->
-  <section id="canal" class="sec" data-i="6">
+  <section id="canal" class="sec" data-i="6" data-time="20" data-title="El sistema">
     <div class="wrap">
-      <p class="eyebrow">Por qué no es otra página web</p>
-      <h2>Trabaja donde el chofer ya está</h2>
-      <p class="lead">Una web pide sentarse, buscar y comparar. Vuelta Llena funciona en el chat, con voz. En la demo usamos Telegram; en producción es el mismo agente en WhatsApp Business.</p>
-      <div class="stats one">
-        <div class="stat"><b data-count="96.8" data-dec="1" data-suf="%">96,8%</b><span>de quienes usan internet en Chile chatea por WhatsApp <i>(Subtel, 2025)</i></span></div>
+      <p class="eyebrow">Complejidad técnica · Reglas que respaldan la conversación</p>
+      <h2>Detrás de la voz,<br>decisiones verificables.</h2>
+      <div class="engine-grid">
+        <article><span>01 / Comprender</span><h3>Voz y lenguaje</h3><p>Convierte el mensaje en ruta, carga y restricciones.</p></article>
+        <article><span>02 / Evaluar</span><h3>Filtros y costos</h3><p>Capacidad, compatibilidad y piso de negociación calculados por código.</p></article>
+        <article><span>03 / Coordinar</span><h3>Negociación y estados</h3><p>Acuerdos y transiciones explícitas; confirmación del usuario.</p></article>
+        <article><span>04 / Conservar</span><h3>Persistencia y evidencia</h3><p>El módulo operativo guarda pedidos y evidencias con fecha y hash.</p></article>
       </div>
-      <div class="two">
-        <article><h3>Para el chofer</h3><p>Se registra una vez y trabaja con un botón de voz en la pantalla de inicio. Escucha cada respuesta en audio y confirma con un «sí».</p></article>
-        <article><h3>Para quien tiene la carga</h3><p>Se registra con su empresa y RUT, publica en el grupo y recibe la cotización, la ficha del chofer con su patente y un comprobante del trato.</p></article>
-      </div>
-      <p class="note">Que los camioneros prefieran voz y chat a una web es una hipótesis del equipo, todavía sin medición propia.</p>
+      <p class="note">El asistente y el módulo operativo tienen flujos propios. Unificar el recorrido de voz hasta entrega y pago es trabajo pendiente.</p>
     </div>
   </section>
 
-  <!-- 7 · Probar -->
-  <section id="probar" class="sec last" data-i="7">
+  <section id="probar" class="sec last" data-i="7" data-time="20" data-title="El impacto">
     <div class="wrap">
-      <p class="eyebrow">Pruébalo</p>
-      <h2>Regístrate y pide tu vuelta</h2>
-      <p class="lead">Escanea el código, escribe /registro y elige si eres camionero o cliente. Después mira en la demo en vivo cómo el agente arma el viaje.</p>
-      <div class="try">
-        <div class="qr"><img src="/qr.svg" alt="Código QR para abrir el bot de Telegram de la demo" width="170" height="170" onerror="this.closest('.qr').style.display='none'"></div>
-        <div class="links">
-          <a class="btn" id="bot-link" href="/qr.svg" hidden>Abrir el bot</a>
-          <a class="btn ghost" href="/ejemplo">Ver cómo se registran</a>
-          <a class="btn ghost" href="/">Demo en vivo</a>
-        </div>
-      </div>
-      <p class="foot">Vuelta Llena · Hecho en Chile. Las empresas y RUT de la demo son ficticios.<br>
-      Fuentes de las cifras de arriba y su estado de verificación: <code>docs/contexto-y-evidencia.md</code>.</p>
+      <p class="eyebrow">Impacto · Un piloto que podamos medir</p>
+      <h2>Menos vacío.<br>Más valor en cada vuelta.</h2>
+      <div class="kms" id="kms"><div><small>Antes</small><b>111</b><span>km vacíos</span></div><div class="arrow">→</div><div class="after"><small>Ejemplo</small><b>40</b><span>km vacíos</span></div></div>
+      <p class="note">Escenario ilustrativo: 71 km menos en vacío. No representa resultados de un piloto ni una reducción equivalente del recorrido total.</p>
+      <div class="pilot-strip"><b>Próxima validación: 10–20 viajes en un corredor.</b><span>Mediremos ingreso neto, kilómetros vacíos, tiempo de asignación y días hasta cobrar.</span></div>
+      <p class="closing-line">Vuelta Llena. <em>Que el regreso rinda.</em></p>
+      <div class="cta"><button class="btn" id="open-demo-end">Ver la aplicación</button><a class="btn ghost" id="bot-link" href="/qr.svg" hidden>Abrir el bot de Telegram</a><a href="/ejemplo" class="btn ghost">Ver registro</a></div>
+      <details class="scope"><summary>Alcance y próximos pasos</summary><p>Inicio con transportistas independientes y carga general en un corredor. Validar demanda, costos de operación y disposición a pagar antes de fijar comisiones. Luego: integración de pagos, voz hasta entrega, WhatsApp Business y adaptación por país. La demo usa datos ficticios.</p></details>
     </div>
   </section>
-
 </main>
-
+<div id="pitch-controls" class="pitch-controls" hidden>
+  <button id="prev-section" aria-label="Sección anterior">←</button>
+  <span id="pitch-position">1 / 8</span><span id="pitch-title">La oportunidad</span>
+  <span id="pitch-clock" aria-label="Tiempo de presentación">0:00 / 4:00</span>
+  <button id="pause-pitch">Pausar</button><button id="next-section" aria-label="Sección siguiente">→</button><button id="exit-pitch">Salir</button>
+</div>
+<dialog id="demo-dialog" aria-labelledby="demo-title">
+  <div class="dialog-head"><div><h2 id="demo-title">Aplicación Vuelta Llena</h2><p id="runtime-mode">Consultando disponibilidad de voz y servicios…</p></div><button id="close-demo" class="btn small">Volver al pitch</button></div>
+  <iframe id="live-app" title="Dashboard real de Vuelta Llena" allow="microphone"></iframe>
+  <a href="/" target="_blank" rel="noopener">Abrir aplicación en otra pestaña ↗</a>
+</dialog>
 <script type="module" src="/static/landing.js"></script>
 </body>
 </html>

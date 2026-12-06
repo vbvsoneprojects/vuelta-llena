@@ -1,0 +1,51 @@
+// Revisión de navegador. Requiere Playwright instalado en TEMP/vl-landing-review.
+const path = require('node:path');
+const os = require('node:os');
+const assert = require('node:assert/strict');
+const { chromium } = require(path.join(os.tmpdir(), 'vl-landing-review/node_modules/playwright'));
+(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('http://127.0.0.1:8000/landing', { waitUntil: 'networkidle' });
+    await page.screenshot({ path: path.join(os.tmpdir(), 'vl-landing-desktop.png') });
+    assert.equal(await page.locator('.sec').count(), 8);
+    assert.equal(await page.locator('video').evaluate(v => v.error?.message || null), null);
+    await page.click('#present');
+    assert.equal(await page.locator('#pitch-controls').isVisible(), true);
+    await page.click('#next-section');
+    await page.waitForTimeout(1200);
+    assert.match(await page.locator('#pitch-position').innerText(), /2 \/ 8/);
+    await page.screenshot({ path: path.join(os.tmpdir(), 'vl-landing-video.png') });
+    await page.locator('video').evaluate(async v => { v.muted = true; await v.play(); });
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('video').evaluate(v => v.currentTime > 0), true);
+    await page.locator('#demo').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    assert.equal(await page.locator('video').evaluate(v => v.paused), true);
+    await page.click('#open-demo');
+    assert.equal(await page.locator('#demo-dialog').evaluate(d => d.open), true);
+    await page.frameLocator('#live-app').locator('body').waitFor();
+    await page.click('#close-demo');
+    await page.click('#replay-demo');
+    await page.waitForTimeout(11000);
+    assert.equal(await page.locator('#chat .show').count(), 8);
+    await page.screenshot({ path: path.join(os.tmpdir(), 'vl-landing-demo.png') });
+    await page.click('#exit-pitch');
+    assert.equal(await page.locator('#pitch-controls').isVisible(), false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('http://127.0.0.1:8000/landing', { waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.screenshot({ path: path.join(os.tmpdir(), 'vl-landing-mobile.png') });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#demo').scrollIntoViewIfNeeded();
+    await page.click('#replay-demo');
+    assert.equal(await page.locator('#chat .show').count(), 8);
+    assert.deepEqual(errors, []);
+    console.log('OK: desktop, mobile, video playback, navigation, dialog, replay, reduced motion; no JS errors.');
+    console.log('Screenshots: ' + os.tmpdir() + '/vl-landing-*.png');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });
