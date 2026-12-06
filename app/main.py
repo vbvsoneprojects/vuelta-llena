@@ -13,14 +13,24 @@ from app.events import bus, sse
 from app.models import Mensaje
 from voice import stt
 from whatsapp import twilio_wa
+from channels import telegram
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)   # sus logs incluyen la URL con el token del bot
 app = FastAPI(title="Vuelta Llena")
 DASH = ROOT / "dashboard"
 AUDIO = ROOT / "data" / "audio"
 AUDIO.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
+
+
+@app.on_event("startup")
+async def _arrancar_canales():
+    async def al_recibir(chat_id: str, nombre: str, texto: str):
+        await agente.mensaje_chofer(texto, canal="telegram", numero=chat_id, nombre=nombre)
+    app.state.telegram = asyncio.create_task(
+        telegram.escuchar(al_recibir, stt.transcribir if stt.disponible() else None))
 
 
 @app.get("/")

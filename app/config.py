@@ -40,6 +40,9 @@ class Settings:
     TWILIO_VALIDATE_SIGNATURE = _bool("TWILIO_VALIDATE_SIGNATURE", True)
     MOCK_WHATSAPP = _bool("MOCK_WHATSAPP")
 
+    TELEGRAM_BOT_TOKEN = _str("TELEGRAM_BOT_TOKEN")
+    MOCK_TELEGRAM = _bool("MOCK_TELEGRAM")
+
     CROMA_API_KEY = _str("CROMA_API_KEY")
     CROMA_BASE_URL = _str("CROMA_BASE_URL", "https://api.croma.run")
     MOCK_CROMA = _bool("MOCK_CROMA")

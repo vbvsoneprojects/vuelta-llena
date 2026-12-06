@@ -23,6 +23,7 @@ from sources import web
 from verification import croma
 from voice import tts
 from whatsapp import twilio_wa
+from channels import telegram
 
 log = logging.getLogger("agente")
 
@@ -64,6 +65,8 @@ class Agente:
         self.chat_chofer: list[dict] = []
         self.comprobante: Optional[dict] = None
         self.chofer_wa: Optional[str] = getattr(self, "chofer_wa", None)   # se mantiene entre reinicios
+        self.chofer_tg: Optional[str] = getattr(self, "chofer_tg", None)
+        self.canal_label: Optional[str] = getattr(self, "canal_label", None)
         self.contadores = {"km_evitados": 0.0, "plata": 0, "co2_kg": 0.0, "viajes": 0}
         self.reproductor.reiniciar()
         if publicar:
@@ -75,9 +78,9 @@ class Agente:
             "cargas": list(self.cargas.values()), "ranking": self.ranking, "negociacion": self.negociacion,
             "propuesta": self.propuesta, "chat_chofer": self.chat_chofer, "contadores": self.contadores,
             "reproductor": self.reproductor.estado(), "coords": self._coords(), "comprobante": self.comprobante,
-            "whatsapp": twilio_wa.enmascarar(self.chofer_wa) if self.chofer_wa else None,
+            "whatsapp": self.canal_label,
             "modos": {"llm": not settings.MOCK_LLM, "voz": not settings.MOCK_VOICE, "llamadas": not settings.MOCK_CALLS,
-                      "whatsapp": twilio_wa.disponible(), "croma": croma.disponible(),
+                      "whatsapp": twilio_wa.disponible(), "telegram": telegram.disponible(), "croma": croma.disponible(),
                       "web": web.disponible()},
         }
 
@@ -100,6 +103,8 @@ class Agente:
         bus.publish("chat_chofer", item)
         if self.chofer_wa:
             twilio_wa.enviar(self.chofer_wa, texto, audio if audio and audio.startswith("http") else None)
+        if self.chofer_tg:
+            await telegram.enviar(self.chofer_tg, texto)
 
     # ---------- grupo de cargas ----------
     async def recibir_mensaje(self, msg: Mensaje) -> None:
@@ -158,10 +163,15 @@ class Agente:
 
     # ---------- chofer ----------
     async def mensaje_chofer(self, texto: str, audio: Optional[str] = None, canal: str = "dashboard",
-                             numero: Optional[str] = None) -> None:
-        if numero and numero != self.chofer_wa:
-            self.chofer_wa = numero
-            bus.publish("whatsapp", {"numero": twilio_wa.enmascarar(numero)})
+                             numero: Optional[str] = None, nombre: Optional[str] = None) -> None:
+        if canal == "whatsapp" and numero and numero != self.chofer_wa:
+            self.chofer_wa, self.chofer_tg = numero, None
+            self.canal_label = "WhatsApp conectado: " + twilio_wa.enmascarar(numero)
+            bus.publish("whatsapp", {"numero": self.canal_label})
+        if canal == "telegram" and numero and numero != self.chofer_tg:
+            self.chofer_tg, self.chofer_wa = numero, None
+            self.canal_label = f"Telegram conectado: {nombre or 'chofer'}"
+            bus.publish("whatsapp", {"numero": self.canal_label})
         item = {"rol": "chofer", "texto": texto, "audio": audio, "ts": time.time(), "canal": canal}
         self.chat_chofer.append(item)
         bus.publish("chat_chofer", item)

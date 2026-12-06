@@ -172,7 +172,7 @@ function pintarComprobante(c) {
   $("neg").scrollTop = $("neg").scrollHeight;
 }
 function pintarWa() {
-  $("wa").textContent = S.wa ? "WhatsApp conectado: " + S.wa : "";
+  $("wa").textContent = S.wa || "";
   $("wa").hidden = !S.wa;
 }
 
@@ -214,7 +214,7 @@ function snapshot(s) {
   S.wa = s.whatsapp; pintarWa();
   pintarRanking(); pintarEstado(s.estado); pintarContadores(s.contadores || {}); pintarReproductor(s.reproductor || {});
   const md = s.modos || {};
-  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["croma", "Croma"], ["web", "Web"]]
+  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["telegram", "Telegram"], ["croma", "Croma"], ["web", "Web"]]
     .map(([k, n]) => `<span class="${md[k] ? "real" : ""}">${n}: ${md[k] ? "real" : "simulado"}</span>`).join("");
   dibujarMapa();
 }
