@@ -84,6 +84,7 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
         yield dueno(detalle)
     from extraction.mock_parser import _hora
     hora = (_hora(detalle.lower()) if detalle else None) or carga.hora or "por confirmar"
-    direccion = detalle or f"{carga.origen} (dirección por confirmar)"
+    from extraction.formatos import limpiar_direccion
+    direccion = limpiar_direccion(detalle) if detalle else f"{carga.origen} (dirección por confirmar)"
     yield await agente("Perfecto, le confirmo con el chofer en un minuto.")
     yield fin(True, precio, hora, direccion)

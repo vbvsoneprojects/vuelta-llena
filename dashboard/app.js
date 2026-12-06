@@ -68,6 +68,7 @@ function htmlMensaje(it) {
   let tags = "";
   if (it.tipo === "pendiente") tags = '<span class="tag">leyendo…</span>';
   else if (it.duplicada) tags = '<span class="tag">duplicado</span>';
+  else if (it.tipo === "incompleta") tags = '<span class="tag inc">faltan datos · el agente los pidió</span>';
   else if (it.tipo === "carga") tags = '<span class="tag c">carga detectada</span>' + (c?.requiere_frio ? '<span class="tag f">frío</span>' : "") + (c?.requiere_cama_baja ? '<span class="tag">cama baja</span>' : "");
   else tags = `<span class="tag">${esc(it.tipo)}</span>`;
   if (m.es_audio) tags += '<span class="tag">audio</span>';

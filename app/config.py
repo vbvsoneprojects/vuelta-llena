@@ -28,7 +28,7 @@ class Settings:
 
     ELEVENLABS_API_KEY = _str("ELEVENLABS_API_KEY")
     ELEVENLABS_VOICE_ID = _str("ELEVENLABS_VOICE_ID")
-    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v1")
+    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v3")
     ELEVENLABS_TTS_MODEL = _str("ELEVENLABS_TTS_MODEL", "eleven_multilingual_v2")
     ELEVENLABS_AGENT_ID = _str("ELEVENLABS_AGENT_ID")
     ELEVENLABS_AGENT_PHONE_NUMBER_ID = _str("ELEVENLABS_AGENT_PHONE_NUMBER_ID")
@@ -55,6 +55,7 @@ class Settings:
     FIRECRAWL_API_KEY = _str("FIRECRAWL_API_KEY")
     FIRECRAWL_BASE_URL = _str("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev")
     MOCK_SCRAPING = _bool("MOCK_SCRAPING")
+    WEB_TIMEOUT_S = float(_str("WEB_TIMEOUT_S", "12"))   # tope de la búsqueda web dentro del flujo
     TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
     TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
     PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")
