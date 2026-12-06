@@ -37,13 +37,21 @@ async def _voz(c: httpx.AsyncClient) -> Optional[str]:
     return _voz_auto
 
 
+def _limpiar(texto: str) -> str:
+    """Saca emojis y saltos de línea para que la voz suene natural."""
+    import re
+    texto = re.sub(r"[🀀-🫿☀-➿️]", "", texto or "")
+    return re.sub(r"\s+", " ", texto).strip()
+
+
 def ruta(url: str) -> Path:
     return CARPETA / Path(url).name
 
 
 async def sintetizar(texto: str) -> Optional[str]:
     """Devuelve la URL /audio/<archivo>.mp3 o None si no hay voz configurada o falla."""
-    if not disponible() or not texto:
+    texto = _limpiar(texto)
+    if not disponible() or not texto or len(texto) > 450:   # los formatos largos van solo en texto
         return None
     CARPETA.mkdir(parents=True, exist_ok=True)
     nombre = hashlib.sha1(f"{settings.ELEVENLABS_VOICE_ID}{texto}".encode()).hexdigest()[:16] + ".mp3"
