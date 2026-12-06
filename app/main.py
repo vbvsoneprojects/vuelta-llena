@@ -97,6 +97,12 @@ def boton_estado(t: str = ""):
     return {"estado": agente.estado, "mensajes": msgs[-5:]}
 
 
+@app.get("/ejemplo")
+def ejemplo():
+    """Cómo se registran cliente y camionero, y cómo se cierra el trato (para la presentación)."""
+    return FileResponse(DASH / "ejemplo.html")
+
+
 @app.get("/registros")
 def registros_pagina():
     return FileResponse(DASH / "registros.html")

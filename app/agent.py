@@ -481,10 +481,20 @@ class Agente:
         self._set_estado("confirmado", "Carga confirmada")
         bus.publish("confirmado", {"resultado": r, "carga": carga, "contadores": self.contadores})
         c = self.comprobante
+        cliente = carga.contacto + (f", de {carga.empresa}" if carga.empresa else "") + (f" (RUT {carga.rut})" if carga.rut else "")
+        link_cliente = telegram.contacto(user_id) if real else ""
+        link_chofer = telegram.contacto(self.chofer_tg) if self.chofer_tg else ""
+        if real:
+            await telegram.enviar(chat_id, f"🤝 Trato cerrado. Ponte en contacto con el chofer {self.chofer_nombre or ''} para "
+                                           "coordinar el retiro y recibir su factura"
+                                           + (f": {link_chofer}" if link_chofer else " (te escribirá por Telegram).")
+                                           + " Cualquier duda, responde aquí.")
         await self._decir_al_chofer(
-            f"Listo, confirmado con {carga.contacto}. Te espera en {r.direccion} a las {r.hora_carga}. "
+            f"Listo, confirmado con {cliente}. Te espera en {r.direccion} a las {r.hora_carga}. "
             f"Comprobante {c['folio']}: {c['carga']}, {c['ruta']}, tarifa pactada {clp(r.precio_final)}, "
-            f"pago a 30 días. ¡Buen viaje de vuelta!")
+            f"pago a 30 días desde la factura. Ponte en contacto con el cliente para generar la factura y coordinar "
+            f"los detalles del retiro" + (f": {link_cliente}" if link_cliente else ", escríbele en el grupo de cargas")
+            + ". ¡Buen viaje de vuelta!")
 
 
 agente = Agente()

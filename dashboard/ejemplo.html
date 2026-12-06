@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuelta Llena · Así se registran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #134d39, #0b1f17 60%); color: #eef5f1;
+         font-family: Overpass, system-ui, sans-serif; min-height: 100vh; padding: 32px 20px 48px; }
+  h1 { text-align: center; font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin: 0 0 6px; font-weight: 900; }
+  .sub { text-align: center; color: #9fbfb1; margin: 0 0 30px; font-size: 1.05rem; }
+  .fila { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+  .col { width: 340px; }
+  .col h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: #f59a5f; margin: 0 0 10px; text-align: center; }
+  .col p.n { text-align: center; color: #9fbfb1; margin: 10px 0 0; font-size: .92rem; }
+  .tel { background: #0e1621; border-radius: 34px; border: 9px solid #1c2733; box-shadow: 0 20px 60px #0008; overflow: hidden; }
+  .top { background: #17212b; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #0b1118; }
+  .av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0b6e4f, #e8590c); display: grid;
+        place-items: center; font-weight: 900; font-size: .8rem; }
+  .top b { display: block; font-size: .95rem; } .top small { color: #6d8297; font-size: .78rem; }
+  .chat { padding: 12px 10px 14px; display: flex; flex-direction: column; gap: 6px; height: 600px; overflow: hidden;
+          background: #0e1621 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='1' fill='%23ffffff10'/%3E%3C/svg%3E"); }
+  .m { max-width: 84%; padding: 7px 10px 6px; border-radius: 12px; font-size: .86rem; line-height: 1.32; position: relative;
+       opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .35s; }
+  .m.on { opacity: 1; transform: none; }
+  .bot { background: #182533; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .yo { background: #2b5278; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .m small { display: block; text-align: right; color: #ffffff70; font-size: .68rem; margin-top: 2px; }
+  .ok { color: #8ce99a; font-weight: 700; }
+  .link { color: #6ab3f3; word-break: break-all; }
+  .voz { display: flex; align-items: center; gap: 8px; }
+  .voz i { width: 26px; height: 26px; border-radius: 50%; background: #6ab3f3; display: grid; place-items: center; font-style: normal; font-size: .7rem; color: #0e1621; }
+  .voz span { flex: 1; height: 14px; background: repeating-linear-gradient(90deg, #6ab3f3 0 2px, transparent 2px 5px); opacity: .7; border-radius: 3px; }
+  .grupo { background: #1b2a1f; border: 1px solid #2f4b36; }
+  .tag { font-size: .7rem; color: #f59a5f; font-weight: 800; display: block; margin-bottom: 2px; }
+  .pie { text-align: center; color: #6d8297; font-size: .82rem; margin-top: 30px; }
+  button { display: block; margin: 0 auto 26px; background: #e8590c; color: #fff; border: 0; border-radius: 10px; padding: 10px 18px;
+           font: 800 .95rem Overpass, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Así se registran en Vuelta Llena</h1>
+<p class="sub">Todo en el chat del bot, una sola vez. Textos del bot (algunos resumidos) · datos de demo ficticios.</p>
+<button id="otra">▶ Reproducir de nuevo</button>
+
+<div class="fila">
+  <div class="col">
+    <h2>1 · Cliente (dueño de la carga)</h2>
+    <div class="tel"><div class="top"><span class="av">VL</span><div><b>Vuelta Llena</b><small>bot</small></div></div>
+      <div class="chat">
+        <div class="m yo">/registro<small>10:02</small></div>
+        <div class="m bot">Bienvenido a Vuelta Llena. ¿Eres camionero o cliente que necesita mover carga?<small>10:02</small></div>
+        <div class="m yo">soy cliente<small>10:02</small></div>
+        <div class="m bot">Te registro como cliente: son 3 preguntas. ¿Cuál es tu nombre y apellido?<small>10:02</small></div>
+        <div class="m yo">Felipe Lagos<small>10:02</small></div>
+        <div class="m bot">¿Cuál es la razón social de tu empresa? Por ejemplo, Frutícola Demo SpA.<small>10:02</small></div>
+        <div class="m yo">Frutícola Demo SpA<small>10:03</small></div>
+        <div class="m bot">¿Cuál es el RUT de la empresa?<small>10:03</small></div>
+        <div class="m yo">11.111.111-1<small>10:03</small></div>
+        <div class="m bot">Listo, Felipe Lagos: registré a Frutícola Demo SpA, RUT 11.111.111-1.<br><span class="ok">✓ RUT válido · sin antecedentes judiciales ni del SII</span> (Poder Judicial y SII vía Croma).<br>Ahora publica tus cargas en el grupo: ya no necesitas poner empresa ni RUT.<small>10:03</small></div>
+      </div>
+    </div>
+    <p class="n">3 preguntas · verificación automática al terminar</p>
+  </div>
+
+  <div class="col">
+    <h2>2 · Camionero</h2>
+    <div class="tel"><div class="top"><span class="av">VL</span><div><b>Vuelta Llena</b><small>bot</small></div></div>
+      <div class="chat">
+        <div class="m yo">/registro<small>10:05</small></div>
+        <div class="m bot">¿Eres camionero o cliente que necesita mover carga?<small>10:05</small></div>
+        <div class="m yo voz"><i>▶</i><span></span>«camionero»</div>
+        <div class="m bot">Te registro una sola vez, así los clientes saben quién llega. Son 7 preguntas cortas. ¿Cuál es tu nombre y apellido?<small>10:05</small></div>
+        <div class="m yo">Juan Pérez Soto<small>10:05</small></div>
+        <div class="m bot">¿Cuál es tu RUT?<small>10:05</small></div>
+        <div class="m yo">12.345.678-5<small>10:05</small></div>
+        <div class="m bot">¿Qué clase de licencia profesional tienes? Por ejemplo A4 o A5.<small>10:05</small></div>
+        <div class="m yo">A5 · HJKL-23 · rampla refrigerada<small>10:06</small></div>
+        <div class="m bot">¿Cuánto te cabe? Pallets o toneladas.<small>10:06</small></div>
+        <div class="m yo">24 pallets, 23 toneladas · rinde 2,6<small>10:06</small></div>
+        <div class="m bot">Listo, quedaste registrado: Juan Pérez Soto, RUT 12.345.678-5, licencia A5 <span class="ok">✓ habilita para rampla</span>, refrigerado patente HJKL-23, 24 pallets y 23 toneladas.<small>10:06</small></div>
+        <div class="m bot">🎙️ Tu botón para trabajar sin escribir:<br><span class="link">vuelta-llena…/boton?t=…</span><br>Agrégalo a tu pantalla de inicio y desde ahí me hablas.<small>10:06</small></div>
+      </div>
+    </div>
+    <p class="n">7 preguntas, de voz o escritas · al final recibe su botón</p>
+  </div>
+
+  <div class="col">
+    <h2>3 · Trato cerrado</h2>
+    <div class="tel"><div class="top"><span class="av">VL</span><div><b>Vuelta Llena</b><small>bot · grupo y chofer</small></div></div>
+      <div class="chat">
+        <div class="m yo grupo"><span class="tag">Felipe · grupo de cargas</span>Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00<small>14:40</small></div>
+        <div class="m bot voz"><i>▶</i><span></span>0:09</div>
+        <div class="m bot">Felipe, tengo un chofer con rampla refrigerada que vuelve a San Antonio. Le cotizo $385.000, con petróleo y peajes incluidos.<small>14:41</small></div>
+        <div class="m yo grupo"><span class="tag">Felipe</span>puede ser más barato?<small>14:41</small></div>
+        <div class="m bot">Lo dejo en $325.000: es lo último, cubre los costos del chofer.<small>14:42</small></div>
+        <div class="m yo grupo"><span class="tag">Felipe</span>ok, Bodega 5, Buin<small>14:42</small></div>
+        <div class="m bot"><b>Al chofer:</b> ¿Confirmo la carga?<small>14:42</small></div>
+        <div class="m yo">sí<small>14:43</small></div>
+        <div class="m bot"><span class="tag">al cliente</span>🤝 Trato cerrado. Ponte en contacto con el chofer Juan Pérez para coordinar el retiro y recibir su factura: <span class="link">t.me/…</span><small>14:43</small></div>
+        <div class="m bot"><span class="tag">al chofer</span>Listo, confirmado con Felipe, de Frutícola Demo SpA. Comprobante VL-49053, $325.000, pago a 30 días desde la factura. <b>Ponte en contacto con el cliente para generar la factura</b> y coordinar el retiro: <span class="link">t.me/…</span><small>14:43</small></div>
+      </div>
+    </div>
+    <p class="n">Los dos quedan en contacto directo para la factura</p>
+  </div>
+</div>
+
+<p class="pie">Vuelta Llena · Las empresas, nombres, RUT y patentes de este ejemplo son ficticios.</p>
+
+<script>
+function reproducir() {
+  document.querySelectorAll(".chat").forEach((chat) => {
+    const ms = [...chat.querySelectorAll(".m")];
+    ms.forEach((m) => m.classList.remove("on"));
+    ms.forEach((m, i) => setTimeout(() => m.classList.add("on"), 400 + i * 700));
+  });
+}
+document.getElementById("otra").onclick = reproducir;
+reproducir();
+</script>
+</body>
+</html>

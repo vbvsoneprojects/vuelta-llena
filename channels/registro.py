@@ -191,6 +191,10 @@ async def turno(chat_id: str, texto: str, decir, enviar) -> Optional[str]:
     if not ficha:
         await decir(respuesta)
         return None
+    from channels import telegram
+    ficha["usuario_telegram"] = telegram.USUARIOS.get(str(chat_id))
+    if ficha["rol"] == "chofer":
+        db.guardar_chofer(chat_id, ficha)
     if ficha["rol"] == "cliente":
         from verification import croma
         v = await croma.verificar(ficha["empresa"], ficha["rut"])

@@ -101,6 +101,15 @@ async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
 
 
 Manejador = Callable[[str, str, str], Awaitable[None]]   # (chat_id, nombre, texto)
+USUARIOS: dict[str, str] = {}   # user_id -> @usuario de Telegram, para dejar en contacto a chofer y cliente
+
+
+def contacto(user_id: str) -> str:
+    u = USUARIOS.get(str(user_id))
+    if not u:
+        from app import db
+        u = ((db.chofer(user_id) or db.cliente(user_id) or {}).get("usuario_telegram"))
+    return f"https://t.me/{u}" if u else ""
 
 
 async def _turno_registro(chat_id: str, nombre: str, texto: str, al_recibir: "Manejador") -> None:
@@ -141,6 +150,8 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                     chat_id = str(chat.get("id", ""))
                     autor = msg.get("from") or {}
                     user_id = str(autor.get("id", ""))
+                    if autor.get("username"):
+                        USUARIOS[user_id] = autor["username"]
                     nombre = autor.get("first_name", "chofer")
                     texto = (msg.get("text") or msg.get("caption") or "").strip()
                     if autor.get("is_bot"):
