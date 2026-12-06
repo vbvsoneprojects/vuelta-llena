@@ -63,6 +63,12 @@ def index():
     return FileResponse(DASH / "index.html")
 
 
+@app.get("/landing")
+def landing():
+    """Página de presentación (Three.js): el problema, la solución y cómo probarla."""
+    return FileResponse(DASH / "landing.html")
+
+
 @app.get("/api/estado")
 def estado():
     from app.events import _plano
