@@ -250,7 +250,7 @@ function initScene(T) {
       x.font = '900 150px Arial, sans-serif'; x.textAlign = 'right'; x.fillText('↑', 970, 130);
       tex.needsUpdate = true;
     };
-    draw(); document.fonts?.ready.then(draw); return tex;
+    draw(); document.fonts?.ready.then(draw).catch(() => {}); return tex;
   })();
   const signs = new T.Group(); scene.add(signs);
   const steel = new T.MeshStandardMaterial({ color: 0x59656a, roughness: .6, metalness: .4 });
@@ -312,7 +312,7 @@ function initScene(T) {
       x.font = '800 44px Overpass, Arial, sans-serif'; x.fillStyle = '#ffd5c2'; x.fillText('DESPACHADOR CON IA PARA CAMIONEROS', 512, 242);
       tex.needsUpdate = true;
     };
-    draw(); document.fonts?.ready.then(draw); return tex;
+    draw(); document.fonts?.ready.then(draw).catch(() => {}); return tex;
   })();
   const decalMat = new T.MeshBasicMaterial({ map: decalTex, transparent: true, depthWrite: false, opacity: .95 });
   for (const s of [-1, 1]) { const d = new T.Mesh(new T.PlaneGeometry(7, 1.75), decalMat); d.position.set(s * 1.32, 2.7, 0); d.rotation.y = s * Math.PI / 2; trailer.add(d); }
