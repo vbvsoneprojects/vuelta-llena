@@ -131,13 +131,33 @@ def _empresa(t: str):
     return (e, None) if e else (None, "dime la razón social de tu empresa, por ejemplo Frutícola Demo SpA")
 
 
+def _tipo_cliente(t: str):
+    n = normalizar(t)
+    if re.search(r"natural|persona|particular|yo mismo|a mi nombre|independiente", n):
+        return "natural", None
+    if re.search(r"empresa|sociedad|spa|ltda|limitada|pyme|compania|negocio|juridica", n):
+        return "empresa", None
+    return None, "dime \"persona natural\" o \"empresa\""
+
+
 PASOS_CLIENTE = [
     ("nombre", "¿Cuál es tu nombre y apellido?", _nombre),
     ("telefono", "¿A qué celular te llama el chofer cuando llegue a cargar?", _telefono),
     ("correo", "¿A qué correo te mando la confirmación de cada trato? Escríbelo, o di \"no\".", _correo),
-    ("empresa", "¿Cuál es la razón social de tu empresa? Por ejemplo, Frutícola Demo SpA.", _empresa),
+    ("tipo", "¿Mandas la carga como persona natural o como empresa?", _tipo_cliente),
+]
+PASOS_EMPRESA = [
+    ("empresa", "¿Cuál es la razón social de la empresa? Por ejemplo, Frutícola Demo SpA.", _empresa),
     ("rut", "¿Cuál es el RUT de la empresa?", _rut),
 ]
+PASOS_NATURAL = [
+    ("rut", "Última: ¿cuál es tu RUT?", _rut),
+]
+
+
+def _pasos_cliente(datos: dict) -> list:
+    extra = {"empresa": PASOS_EMPRESA, "natural": PASOS_NATURAL}.get(datos.get("tipo"), [])
+    return PASOS_CLIENTE + extra
 
 
 def registrado(chat_id: str) -> Optional[dict]:
@@ -180,7 +200,7 @@ def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[s
         estado["rol"] = rol
         if rol == "chofer":
             return iniciar(chat_id, estado["pendiente"], "chofer"), None, None
-        return "Te registro como cliente: son 5 preguntas. " + PASOS_CLIENTE[0][1], None, None
+        return "Te registro como cliente, son preguntas cortas. " + PASOS_CLIENTE[0][1], None, None
     if estado["rol"] == "cliente":
         return _responder_cliente(chat_id, estado, texto)
     clave, _, validar = PASOS[estado["paso"]]
@@ -210,16 +230,21 @@ def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[s
 
 
 def _responder_cliente(chat_id: str, estado: dict, texto: str):
-    clave, _, validar = PASOS_CLIENTE[estado["paso"]]
+    pasos = _pasos_cliente(estado["datos"])
+    clave, _, validar = pasos[estado["paso"]]
     valor, error = validar(texto)
     if error:
         return f"No te entendí bien: {error}.", None, None
     estado["datos"][clave] = valor
     estado["paso"] += 1
-    if estado["paso"] < len(PASOS_CLIENTE):
-        return PASOS_CLIENTE[estado["paso"]][1], None, None
+    pasos = _pasos_cliente(estado["datos"])          # tras elegir natural o empresa cambian las preguntas
+    if estado["paso"] < len(pasos):
+        return pasos[estado["paso"]][1], None, None
     d = {**estado["datos"], "user_id": str(chat_id), "rol": "cliente"}
     _en_curso.pop(str(chat_id), None)
+    if d["tipo"] == "natural":
+        d["empresa"] = d["nombre"]                    # factura a su nombre: no se pide razón social
+        return f"Listo, {d['nombre']}: quedaste registrado como persona natural, RUT {d['rut']}, celular {d['telefono']}.", d, None
     return f"Listo, {d['nombre']}: registré a {d['empresa']}, RUT {d['rut']}, celular {d['telefono']}.", d, None
 
 
@@ -240,7 +265,7 @@ async def turno(chat_id: str, texto: str, decir, enviar) -> Optional[str]:
         ficha["verificacion"] = v
         db.guardar_cliente(chat_id, ficha)
         await decir(respuesta + f" Verificación: {v['detalle']}. Ahora publica tus cargas en el grupo de cargas: "
-                    "ya no necesitas poner empresa ni RUT.")
+                    "ya no necesitas poner tu RUT.")
         return None
     await decir(respuesta)
     if ficha.get("licencia_ok"):

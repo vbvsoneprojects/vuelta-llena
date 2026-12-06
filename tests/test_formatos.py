@@ -103,7 +103,7 @@ def test_registro_cliente_y_su_carga_sin_rut():
 
     async def correr():
         assert "camionero o cliente" in registro.iniciar(chat)
-        for r in ["soy cliente", "Felipe Lagos", "912345678", "felipe@demo.cl", "Frutícola Demo SpA", "11.111.111-1"]:
+        for r in ["soy cliente", "Felipe Lagos", "912345678", "felipe@demo.cl", "empresa", "Frutícola Demo SpA", "11.111.111-1"]:
             await registro.turno(chat, r, decir, decir)
     asyncio.run(correr())
     cli = db.cliente(chat)
@@ -116,3 +116,23 @@ def test_elige_camionero():
     registro.iniciar("test-rol-1")
     msg, _, _ = registro.responder("test-rol-1", "camionero")
     assert "9 preguntas" in msg
+
+
+def test_cliente_persona_natural_solo_pide_su_rut():
+    import asyncio
+    from channels import registro
+    from app import db
+    chat = "test-cliente-natural"
+
+    async def decir(t):
+        pass
+
+    async def correr():
+        registro.iniciar(chat)
+        for r in ["cliente", "Rosa Muñoz", "9 1111 2222", "no", "persona natural"]:
+            await registro.turno(chat, r, decir, decir)
+        assert registro.en_curso(chat)
+        await registro.turno(chat, "12.345.678-5", decir, decir)
+    asyncio.run(correr())
+    cli = db.cliente(chat)
+    assert cli["tipo"] == "natural" and cli["empresa"] == "Rosa Muñoz" and cli["rut"] == "12.345.678-5"

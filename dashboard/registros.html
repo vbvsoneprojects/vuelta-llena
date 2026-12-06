@@ -71,7 +71,8 @@ async function cargar() {
       ["Contacto", (f) => esc(f.nombre)],
       ["Celular", (f) => esc(f.telefono)],
       ["Correo", (f) => esc(f.correo || "—")],
-      ["Empresa", (f) => esc(f.empresa)],
+      ["Tipo", (f) => f.tipo === "natural" ? "Persona natural" : "Empresa"],
+      ["Empresa", (f) => f.tipo === "natural" ? "—" : esc(f.empresa)],
       ["RUT", (f) => esc(f.rut) + ' <span class="ok">✓ válido</span>'],
       ["Verificación", (f) => {
         const v = f.verificacion || {};
