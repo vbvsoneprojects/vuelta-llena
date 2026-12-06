@@ -72,7 +72,7 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
     oferta = lim.objetivo
     precio: Optional[int] = None
     ultimo_dicho = False
-    for ronda in range(3):
+    for ronda in range(5):
         respuesta = await telegram.esperar_respuesta(chat_id, user_id, ESPERA_S)
         if respuesta is None:
             yield await agente(f"Sin respuesta de {nombre}; sigo con otra carga. Si le interesa, escríbame.")
@@ -85,21 +85,22 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
             if pedido >= lim.minimo:                       # su contraoferta cubre los costos del chofer
                 precio = pedido
                 break
-            if not ultimo_dicho and ronda < 2:
+            if not ultimo_dicho:
                 oferta, ultimo_dicho = lim.minimo, True
                 yield await agente(f"{lucas(pedido)} no le alcanza al chofer para el petróleo, los peajes y su tiempo. "
                                    f"Lo más bajo que puedo es {lucas(oferta)}. ¿Lo cerramos?")
                 continue
             break                                         # insiste bajo el mínimo: no hay trato
         if BARATO.search(respuesta) or NO.search(respuesta):
-            if ronda == 2 or (oferta <= lim.minimo and ultimo_dicho):
-                break
+            if ultimo_dicho:
+                break                                     # ya ofreció el mínimo y le siguen pidiendo menos
             if oferta <= lim.minimo:
                 ultimo_dicho = True
                 yield await agente(f"{lucas(oferta)} ya es lo más bajo que puedo: cubre petróleo, peajes y el "
                                    "tiempo del chofer. ¿Lo cerramos?")
                 continue
-            nueva = max(lim.minimo, _redondear((oferta + lim.minimo) / 2))
+            # 1ª rebaja: a mitad de camino; 2ª: directo al mínimo del chofer como última oferta
+            nueva = lim.minimo if oferta < lim.objetivo else max(lim.minimo, _redondear((oferta + lim.minimo) / 2))
             ultimo = nueva == lim.minimo
             oferta, ultimo_dicho = nueva, ultimo
             yield await agente(f"Le puedo dejar el flete en {lucas(oferta)}"
@@ -111,8 +112,8 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
         yield await agente(f"¿Le parece {lucas(oferta)}? Respóndame sí, o dígame cuánto ofrece.")
 
     if precio is None:
-        yield await agente(f"Gracias {nombre}. Con menos de {lucas(lim.minimo)} no le conviene al chofer. "
-                           "Si cambia algo, me avisa.")
+        yield await agente(f"Gracias {nombre}. {lucas(lim.minimo)} es lo mínimo: menos que eso no le cubre al chofer "
+                           "el petróleo, los peajes y su tiempo. Si le sirve, escríbame y lo vemos.")
         yield fin(False)
         return
 
