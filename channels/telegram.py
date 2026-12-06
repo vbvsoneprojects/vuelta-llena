@@ -16,7 +16,8 @@ API = "https://api.telegram.org"
 from extraction.formatos import FORMATO_CHOFER, FORMATO_CLIENTE
 
 BIENVENIDA = ("Hola, soy Vuelta Llena, tu despachador. Yo reviso los grupos de carga, negocio por ti "
-              "y solo te pregunto si aceptas.\n\n" + FORMATO_CHOFER)
+              "y solo te pregunto si aceptas.\n\n" + FORMATO_CHOFER +
+              "\n\n🎙️ ¿Prefieres no escribir? Escribe /boton y te doy un botón de voz para tu pantalla de inicio.")
 
 
 def disponible() -> bool:
@@ -134,6 +135,13 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                     voz = msg.get("voice") or msg.get("audio")
                     if texto.startswith("/start"):
                         await enviar(chat_id, BIENVENIDA)
+                        continue
+                    if texto.startswith("/boton"):
+                        from channels import boton
+                        boton.NOMBRES[chat_id] = nombre
+                        await enviar(chat_id, "🎙️ Este es tu botón para hablarme sin escribir:\n" + boton.link(chat_id) +
+                                     "\n\n1. Ábrelo.\n2. En el menú del navegador toca \"Agregar a pantalla de inicio\".\n"
+                                     "3. Listo: tocas el ícono Vuelta Llena, tocas el botón y hablas.")
                         continue
                     if voz and not texto:
                         if transcribir:

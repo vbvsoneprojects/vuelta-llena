@@ -161,7 +161,7 @@ class Agente:
         _, chat_id, msg_id, user_id = msg.ref.split(":", 3)
         self._borradores_grupo[(chat_id, user_id)] = (msg.texto, time.time())
         await telegram.enviar(chat_id, f"{msg.autor}, para conseguirte camión me falta: " + "; ".join(faltan) +
-                              ". Respóndeme con eso (ej: \"Buin a San Antonio, 20 pallets, hoy 17:00, pago 400 lucas\").",
+                              ". Respóndeme con eso (ej: \"Buin a San Antonio, 20 pallets, hoy 17:00\").",
                               responder_a=int(msg_id))
 
     def set_modo_real(self, real: bool) -> None:
@@ -174,7 +174,7 @@ class Agente:
         carga = clasif.carga
         if msg.ref:
             faltan = formatos.faltan_carga(carga) if carga else (
-                ["desde dónde, hasta dónde, qué carga y cuánto paga"] if formatos.parece_pedido(msg.texto) else None)
+                ["desde dónde, hasta dónde, qué carga y cuándo"] if formatos.parece_pedido(msg.texto) else None)
             if faltan:
                 await self._pedir_datos_grupo(msg, faltan)
                 item["tipo"] = "incompleta"
@@ -287,8 +287,9 @@ class Agente:
             bus.publish("perfil", {"perfil": self.perfil, "fuente": fuente, "coords": self._coords()})
             p = self.perfil
             await self._decir_al_chofer(
-                f"Anotado: quedas libre en {p.origen} a las {p.hora_disponible} y vuelves a {p.destino}, "
-                f"mínimo {clp(p.precio_minimo)}. Reviso el grupo de cargas.")
+                f"Anotado: quedas libre en {p.origen} a las {p.hora_disponible} y vuelves a {p.destino}. "
+                + (f"Mínimo {clp(p.precio_minimo)}. " if p.precio_minimo else "Cotizo según tus km, petróleo y peajes. ")
+                + "Reviso el grupo de cargas.")
 
             self._set_estado("leyendo", "Leyendo el grupo de cargas")
             if not self.modo_real and self.reproductor.pos < len(self.reproductor.mensajes):

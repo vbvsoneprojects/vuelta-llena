@@ -71,6 +71,15 @@ class Settings:
     OPERACION_CLP_KM = int(_str("OPERACION_CLP_KM", "650"))    # neumáticos, mantención, seguro, sueldo y depreciación por km
     SIM_RESPUESTA_S = float(_str("SIM_RESPUESTA_S", "4"))   # cuánto tardan en responder los personajes simulados
     TWILIO_VALIDAR = _bool("TWILIO_VALIDAR", True)          # validar la firma de Twilio en el webhook
+    # Costos del chofer para cotizar (estimaciones; ajustables por camión)
+    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", "1050"))          # precio del petróleo por litro
+    RENDIMIENTO_KM_L = float(_str("RENDIMIENTO_KM_L", "2.6"))   # km por litro de un camión cargado
+    PEAJE_TAG_CLP_KM = float(_str("PEAJE_TAG_CLP_KM", "140"))  # TAG/peajes de camión por km de autopista (cotización del dashboard; el bot v2 usa PEAJE_CLP_KM)
+    DESGASTE_CLP_KM = float(_str("DESGASTE_CLP_KM", "380"))    # neumáticos, mantención, depreciación
+    HORA_CHOFER_CLP = float(_str("HORA_CHOFER_CLP", "18000"))   # valor de la hora del chofer
+    HORAS_CARGA_DESCARGA = float(_str("HORAS_CARGA_DESCARGA", "3"))
+    FACTOR_FRIO = float(_str("FACTOR_FRIO", "1.2"))
+    MARGEN = float(_str("MARGEN", "0.25"))
     DB_PATH = ROOT / _str("DB_PATH", "data/vuelta_llena.db")
 
 
