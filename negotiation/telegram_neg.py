@@ -60,7 +60,8 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
     yield await agente(
         f"Hola {nombre}, soy Vuelta Llena, despachador de un chofer con {CAMION[perfil.tipo_camion]} libre en "
         f"{perfil.origen} a las {perfil.hora_disponible}, rumbo a {carga.destino}. Le tomo su carga de "
-        f"{carga.tipo_carga or 'carga'}: ¿lo dejamos en {lucas(lim.objetivo)}? Respóndame aquí mismo.", citar=msg_id)
+        f"{carga.tipo_carga or 'carga'}: le cotizo {lucas(lim.objetivo)} por el flete, con petróleo y peajes incluidos. "
+        "¿Le parece? Respóndame aquí mismo.", citar=msg_id)
 
     respuesta = await telegram.esperar_respuesta(chat_id, user_id, ESPERA_S)
     if respuesta is None:

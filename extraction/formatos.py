@@ -16,10 +16,10 @@ FORMATO_CHOFER = (
     "🕒 A qué hora quedas libre\n"
     "🚛 Tu camión: refrigerado, rampla seca o cama baja\n"
     "📦 Cuánto te cabe: pallets o toneladas\n"
-    "💰 Lo mínimo que aceptas\n"
-    "🔖 Tu patente (para que el cliente sepa quién llega)\n\n"
+    "🔖 Tu patente (para que el cliente sepa quién llega)\n"
+    "💰 Opcional: lo mínimo que aceptas. Si no lo dices, cotizo con tus km, petróleo y peajes.\n\n"
     "Ejemplo: \"Quedo libre en Santiago a las 15:00, vuelvo a San Antonio, "
-    "refrigerado 24 pallets, mínimo 350 lucas, patente HJKL-23\""
+    "refrigerado 24 pallets, patente HJKL-23\""
 )
 
 FORMATO_CLIENTE = (
@@ -28,9 +28,9 @@ FORMATO_CLIENTE = (
     "🏁 Hasta: comuna de destino\n"
     "📦 Qué y cuánto: producto + pallets o toneladas\n"
     "🚛 Camión: refrigerado, rampla seca o cama baja\n"
-    "🕒 Cuándo: hoy/mañana + hora de carga\n"
-    "💰 Pago ofrecido\n\n"
-    "Ejemplo: \"Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00, pago 400 lucas\""
+    "🕒 Cuándo: hoy/mañana + hora de carga\n\n"
+    "No pongas precio: Vuelta Llena te cotiza según la ruta.\n"
+    "Ejemplo: \"Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00\""
 )
 
 _CAMION_PALABRAS = FRIO_PALABRAS + CAMA_BAJA + ("seco", "seca", "rampla", "plano", "plana", "furgon", "sider", "tolva", "batea")
@@ -48,8 +48,6 @@ def faltan_chofer(texto: str) -> list[str]:
         faltan.append("tipo de camión (refrigerado, rampla seca o cama baja)")
     if not (_RE_PALLETS.search(t) or _RE_TON.search(t)):
         faltan.append("cuánto te cabe (pallets o toneladas)")
-    if not _precio(t):
-        faltan.append("lo mínimo que aceptas (ej: 350 lucas)")
     return faltan
 
 
@@ -62,8 +60,6 @@ def faltan_carga(c: Carga) -> list[str]:
         faltan.append("cuánto es (pallets o toneladas)")
     if not (c.hora or c.fecha):
         faltan.append("cuándo se carga (hoy/mañana y hora)")
-    if not c.precio:
-        faltan.append("cuánto pagas")
     return faltan
 
 

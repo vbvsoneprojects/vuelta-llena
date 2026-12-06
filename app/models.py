@@ -66,6 +66,7 @@ class Match(BaseModel):
     explicacion: list[str] = []         # frases cortas, en orden de importancia
     precio_objetivo: Optional[int] = None
     verificacion: Optional[dict] = None   # resultado de verification/croma.py
+    cotizacion: Optional[dict] = None     # costos del viaje y precio sugerido (matching/costos.py)
 
 
 class LineaConversacion(BaseModel):

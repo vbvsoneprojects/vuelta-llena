@@ -31,6 +31,72 @@ def admin(x_admin_token: str = Header("")):
         raise HTTPException(401, "Solo el equipo puede controlar la demo")
 
 
+# ---------- Botón de voz del chofer (pantalla de inicio del celular) ----------
+from channels import boton  # noqa: E402
+
+
+def _chofer(t: str) -> str:
+    chat_id = boton.chat_de(t)
+    if not chat_id:
+        raise HTTPException(401, "Link no válido: pídele tu botón al bot con /boton")
+    return chat_id
+
+
+@app.get("/boton")
+def boton_pagina():
+    return FileResponse(DASH / "boton.html")
+
+
+@app.get("/boton/manifest.json")
+def boton_manifest(t: str = ""):
+    return {"name": "Vuelta Llena", "short_name": "Vuelta Llena", "display": "standalone",
+            "start_url": f"/boton?t={t}", "background_color": "#0b1f17", "theme_color": "#0b6e4f",
+            "icons": [{"src": "/boton/icono.png", "sizes": "192x192", "type": "image/png"},
+                      {"src": "/boton/icono-512.png", "sizes": "512x512", "type": "image/png"}]}
+
+
+@app.get("/boton/icono.png")
+def boton_icono():
+    return Response(boton.icono_png(192), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/boton/icono-512.png")
+def boton_icono_grande():
+    return Response(boton.icono_png(512), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.post("/api/boton/audio")
+async def boton_audio(t: str = "", audio: UploadFile = File(...)):
+    chat_id = _chofer(t)
+    if not stt.disponible():
+        raise HTTPException(503, "La voz no está activa ahora; escríbele al bot por Telegram")
+    texto = await stt.transcribir(await audio.read(), audio.filename or "voz.webm")
+    if not texto:
+        raise HTTPException(422, "No te escuché bien, intenta de nuevo")
+    asyncio.create_task(agente.mensaje_chofer(texto, canal="telegram", numero=chat_id, nombre=boton.NOMBRES.get(chat_id)))
+    return {"ok": True, "texto": texto}
+
+
+class TextoBoton(BaseModel):
+    texto: str
+
+
+@app.post("/api/boton/texto")
+async def boton_texto(body: TextoBoton, t: str = ""):
+    chat_id = _chofer(t)
+    asyncio.create_task(agente.mensaje_chofer(body.texto, canal="telegram", numero=chat_id, nombre=boton.NOMBRES.get(chat_id)))
+    return {"ok": True}
+
+
+@app.get("/api/boton/estado")
+def boton_estado(t: str = ""):
+    chat_id = _chofer(t)
+    if agente.chofer_tg != chat_id:
+        return {"estado": None, "mensajes": []}
+    msgs = [{"texto": m["texto"], "audio": m.get("audio"), "ts": m["ts"]} for m in agente.chat_chofer if m["rol"] == "agente"]
+    return {"estado": agente.estado, "mensajes": msgs[-5:]}
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "estado": agente.estado}
