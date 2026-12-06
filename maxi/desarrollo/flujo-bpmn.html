@@ -30,6 +30,7 @@
   .lane-strip.camionero { background: #64748b; }
   .lane-strip.bot { background: #3b82f6; }
   .lane-strip.proveedor { background: #a855f7; }
+  .lane-strip.operador { background: #0f766e; }
 
   .card { flex: 1; background: #fff; border: 1px solid #cbd5e1; border-radius: 0 10px 10px 0; padding: 14px 18px; display: flex; align-items: flex-start; gap: 14px; }
   .num { flex: 0 0 36px; height: 36px; border-radius: 50%; background: #3b82f6; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.95rem; margin-top: 2px; }
@@ -72,6 +73,11 @@
   .note h3 { margin: 0 0 6px; color: #c2410c; font-size: 0.92rem; }
   .note p { margin: 0; color: #64748b; font-size: 0.85rem; }
 
+  .scope-card { background: #ecfeff; border: 1px solid #67e8f9; border-radius: 10px; padding: 14px 18px; margin: 0 0 16px; }
+  .scope-card h2 { color: #155e75; font-size: 1rem; margin-bottom: 6px; }
+  .scope-card p { color: #164e63; font-size: 0.84rem; margin: 0; }
+  .scope-card b { color: #0e7490; }
+
   .questions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
   .questions .q { flex: 1 1 140px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: #475569; text-align: center; }
   .questions .q b { color: #15803d; display: block; margin-bottom: 4px; font-size: 0.85rem; }
@@ -92,9 +98,16 @@
 <div class="wrap">
 
 <header>
-  <h1>Flujo final — Vuelta Llena</h1>
-  <p>Modelo BPMN del despachador con IA · Telegram (ahora) → WhatsApp (futuro) · Gremio independiente</p>
+  <h1>Flujo piloto — Vuelta Llena</h1>
+  <p>BPMN aterrizado para un gremio, una o dos rutas y carga general · internacionalización posterior</p>
 </header>
+
+<div class="scope-card">
+  <h2>Alcance operativo del primer piloto</h2>
+  <p><b>20–50 camioneros · 5–10 proveedores · 1 gremio · 1–2 corredores · carga general y retornos.</b>
+  Telegram sirve para validar el flujo; WhatsApp se habilita después con consentimiento y configuración oficial.
+  Un operador humano revisa excepciones, documentos, conflictos y cargas fuera de alcance.</p>
+</div>
 
 <div class="legend">
   <span><span class="dot act"></span> Actividad</span>
@@ -106,6 +119,26 @@
 </div>
 
 <div class="flow">
+
+  <!-- STEP 0: Operador configura el piloto -->
+  <div class="step">
+    <div class="lane-strip operador">Operador</div>
+    <div class="card">
+      <div class="num" style="background:#0f766e;">0</div>
+      <div class="info">
+        <div class="title">Configura el piloto y sus límites</div>
+        <div class="detail">Gremio autorizado · corredor · carga general · reglas de precio · documentos requeridos · canal activo</div>
+        <div class="validations">
+          <span class="v">✓ Solo usuarios incorporados al piloto</span>
+          <span class="v">✓ Fuera de alcance → revisión humana</span>
+          <span class="v">✓ País y reglas configurables</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
 
   <!-- START -->
   <div class="event-card">
@@ -223,7 +256,7 @@
     <div class="diamond"><span>?</span></div>
     <div class="info">
       <div class="q">¿Cabe la carga en el camión?</div>
-      <div class="opts"><b>NO</b> → No le llega la oferta &nbsp;|&nbsp; <b>SÍ</b> → Envía oferta</div>
+      <div class="opts"><b>NO</b> → No le llega la oferta; registra motivo &nbsp;|&nbsp; <b>SÍ</b> → Envía oferta</div>
     </div>
   </div>
 
@@ -285,10 +318,10 @@
     <div class="card">
       <div class="num">8</div>
       <div class="info">
-        <div class="title">Notifica al proveedor + chat automático</div>
+        <div class="title">Notifica al proveedor + abre coordinación</div>
         <div class="detail"><code>"🚛 Juan Pérez aceptó tu carga P-XXX"</code> · Hola. Soy el Camionero que le llevará su carga.</div>
         <div class="validations">
-          <span class="v">✅ Chat automático creado</span>
+          <span class="v">⚠ Requiere canal autorizado y consentimiento</span>
           <span class="v">✅ Confirmación de oferta</span>
         </div>
       </div>
@@ -304,14 +337,13 @@
     <div class="card" style="background: rgba(220,252,231,0.3); border-color: rgba(34,197,94,0.4);">
       <div class="num" style="background: #22c55e;">9</div>
       <div class="info">
-        <div class="title" style="color: #15803d;">📅 Agenda automática</div>
-        <div class="detail">Al aceptar, el bot agrega la carga a la agenda del camionero. Se ordena por cercanía, atraso y urgencia del proveedor.</div>
+        <div class="title" style="color: #15803d;">📅 Agenda operativa del piloto</div>
+        <div class="detail">Al aceptar, registra la carga. En el piloto el operador puede confirmar el orden por cercanía, ventana de entrega, atraso y urgencia.</div>
         <div class="validations">
           <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Agrega al aceptar</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Ordena por cercanía</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Prioriza por atraso</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Prioriza por urgencia del proveedor</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Cuenta entregas del día</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">⚠ Orden automático pendiente</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✓ Operador puede corregir</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✓ Estado visible para ambos</span>
         </div>
       </div>
       <span class="badge pend">Pendiente</span>
@@ -465,12 +497,15 @@
 </div>
 
 <div class="note">
-  <h3>⚠️ Nota importante</h3>
-  <p>El canal actual es <b>Telegram</b> (demo/prueba). El futuro es <b>WhatsApp solamente</b>. Los pasos 8-15 son pendientes de implementación.</p>
+  <h3>⚠️ Qué significa este BPMN</h3>
+  <p>Este diagrama describe el <b>piloto controlado</b>, no un producto mundial ya terminado. El bot automatiza
+  registro, cabida, costos, oferta y decisión; el operador humano controla excepciones. Evidencia, agenda completa,
+  pagos, documentos y chat bilateral siguen siendo entregables del piloto. La expansión internacional agrega un
+  adaptador por país, corredor, moneda, documentos y validaciones; no cambia el núcleo del flujo.</p>
 </div>
 
 <footer>
-  Vuelta Llena · Flujo final BPMN · 2026-12-06 · En revisión para decidir entre los integrantes
+  Vuelta Llena · Flujo piloto BPMN · Maxi · 2026-12-06 · En revisión antes de implementar
 </footer>
 
 </div>
