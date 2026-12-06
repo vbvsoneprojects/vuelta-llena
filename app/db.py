@@ -19,6 +19,7 @@ def conn() -> sqlite3.Connection:
             CREATE TABLE IF NOT EXISTS viajes (ts REAL, perfil TEXT, carga TEXT, resultado TEXT,
                                                precio_final INTEGER, km_evitados REAL, co2_kg REAL);
             CREATE TABLE IF NOT EXISTS choferes (chat_id TEXT PRIMARY KEY, ts REAL, json TEXT);
+            CREATE TABLE IF NOT EXISTS clientes (user_id TEXT PRIMARY KEY, ts REAL, json TEXT);
         """)
     return _conn
 
@@ -33,8 +34,23 @@ def chofer(chat_id: str) -> dict | None:
     return json.loads(fila[0]) if fila else None
 
 
+def guardar_cliente(user_id: str, datos: dict) -> None:
+    conn().execute("INSERT OR REPLACE INTO clientes VALUES (?,?,?)", (str(user_id), time.time(), json.dumps(datos)))
+    conn().commit()
+
+
+def cliente(user_id: str) -> dict | None:
+    fila = conn().execute("SELECT json FROM clientes WHERE user_id = ?", (str(user_id),)).fetchone()
+    return json.loads(fila[0]) if fila else None
+
+
+def clientes() -> list[dict]:
+    return [{**json.loads(f[1]), "ts": f[0]} for f in conn().execute("SELECT ts, json FROM clientes ORDER BY ts DESC").fetchall()]
+
+
 def choferes() -> list[dict]:
-    return [json.loads(f[0]) for f in conn().execute("SELECT json FROM choferes ORDER BY ts DESC").fetchall()]
+    return [{**json.loads(f[1]), "ts": f[0]} for f in conn().execute("SELECT ts, json FROM choferes ORDER BY ts DESC").fetchall()]
+
 
 
 def guardar_mensaje(msg, tipo: str, fuente: str) -> None:

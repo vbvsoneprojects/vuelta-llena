@@ -3,10 +3,14 @@
 El chofer toca el ícono "Vuelta Llena", toca el botón gigante y habla. El audio llega al mismo agente que
 atiende su chat de Telegram, y la respuesta vuelve con voz al botón y al chat.
 Cada chofer tiene un link personal (/boton?t=...) firmado con el token del bot: no hay usuarios ni contraseñas.
+
+También hay un asistente directo (/asistente?t=...): escucha «Oye Vuelta Llena» de forma continua en el
+navegador y, al detectar la palabra, captura el pedido y lo pasa al mismo agente.
 """
 import hashlib
 import hmac
 import os
+import re
 import struct
 import zlib
 from typing import Optional
@@ -14,6 +18,19 @@ from typing import Optional
 from app.config import settings
 
 NOMBRES: dict[str, str] = {}   # chat_id -> nombre del chofer (para la ficha que ve el cliente)
+
+# La palabra de activación: «Oye Vuelta Llena» (con o sin "oye", con o sin puntuación)
+_WAKE_RE = re.compile(r"^\s*(?:oye|oiga|hey|hola|ehi|ok|bien|genial)?\s*vuelta\s*llena[,.\s:]*", re.I)
+
+
+def quitar_wake(texto: str) -> str:
+    """Quita la palabra de activación del texto; deja solo el pedido.
+
+    "Oye Vuelta Llena, quiero una carga a San Antonio" -> "quiero una carga a San Antonio"
+    "Oye Vuelta Llena" -> "" (solo la palabra de activación)
+    "Quiero una carga" -> "Quiero una carga" (sin palabra de activación, intacto)
+    """
+    return _WAKE_RE.sub("", (texto or "").strip(), count=1).strip()
 
 
 def _firma(chat_id: str) -> str:
@@ -41,6 +58,10 @@ def base_url() -> str:
 
 def link(chat_id: str) -> str:
     return f"{base_url()}/boton?t={token(chat_id)}"
+
+
+def asistente_link(chat_id: str) -> str:
+    return f"{base_url()}/asistente?t={token(chat_id)}"
 
 
 def icono_png(tam: int = 192) -> bytes:

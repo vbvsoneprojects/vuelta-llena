@@ -246,7 +246,7 @@ function initScene(T) {
       x.strokeStyle = '#fff'; x.lineWidth = 8; x.strokeRect(10, 10, 1004, 236);
       x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.font = '900 112px Overpass, Arial, sans-serif'; x.fillText('SAN ANTONIO', 52, 98);
-      x.font = '800 70px Overpass, Arial, sans-serif'; x.fillText('115 km', 56, 192);
+      x.font = '800 70px Overpass, Arial, sans-serif'; x.fillText('111 km', 56, 192);
       x.font = '900 150px Arial, sans-serif'; x.textAlign = 'right'; x.fillText('↑', 970, 130);
       tex.needsUpdate = true;
     };

@@ -6,6 +6,8 @@
 
 Vuelta Llena es un despachador con IA para camioneros independientes en Chile. El chofer habla (nota de voz), el bot lee las ofertas de carga, las cruza con su camión y su ruta, negocia el precio y le confirma. El proveedor publica su carga y recibe ofertas de camioneros cercanos.
 
+**Para la demostración:** solo se consideran dos cosas — la **app mobile (bot)** y la **landing** ("Que tu camión no vuelva vacío"). La v2 WhatsApp simulator NO se considera para la demo.
+
 **Canal:** Telegram para ahora (demo/prueba). WhatsApp para el futuro — la verificación de WhatsApp Business se demora mucho. Dejar en claro que el futuro es WhatsApp solamente.
 
 **Scope:** gremio independiente primero. Gremios grandes después, con investigación legal.

@@ -24,7 +24,7 @@ from sources import web
 from verification import croma
 from voice import tts
 from whatsapp import twilio_wa
-from channels import registro, telegram
+from channels import registro, telegram, boton
 from negotiation import telegram_neg
 from extraction import formatos
 from collections import Counter
@@ -80,6 +80,8 @@ class Agente:
         self._cliente_cerrado: Optional[tuple] = getattr(self, "_cliente_cerrado", None)   # (chat, user, ts) del último cierre        # cargas ya cerradas: nadie más las negocia
         self._borrador_chofer: Optional[str] = None                       # datos del chofer mientras completa el formato
         self._borradores_grupo: dict = getattr(self, "_borradores_grupo", {})   # (chat, user) -> (texto, ts)
+        self._ultimo_grupo: dict = getattr(self, "_ultimo_grupo", {})           # (chat, user) -> último texto
+        self._intentos_grupo: dict = getattr(self, "_intentos_grupo", {})       # (chat, user) -> veces que pedí la empresa
         self.contadores = {"km_evitados": 0.0, "plata": 0, "co2_kg": 0.0, "viajes": 0}
         self.reproductor.reiniciar()
         if publicar:
@@ -141,6 +143,7 @@ class Agente:
                                   " Cualquier cambio, escríbame aquí y se lo paso al chofer.",
                                   responder_a=d.get("message_id"))
             return
+        self._ultimo_grupo[clave] = texto            # lo último que escribió, sin juntar con el borrador
         if clave in self._borradores_grupo:
             previo, ts = self._borradores_grupo.pop(clave)
             if time.time() - ts < 900:
@@ -163,9 +166,11 @@ class Agente:
     async def _pedir_datos_grupo(self, msg: Mensaje, faltan: list[str]) -> None:
         _, chat_id, msg_id, user_id = msg.ref.split(":", 3)
         self._borradores_grupo[(chat_id, user_id)] = (msg.texto, time.time())
+        solo_empresa = all("RUT" in f or "razón social" in f for f in faltan)
+        ejemplo = ("Frutícola Demo SpA, RUT 11.111.111-1" if solo_empresa
+                   else "Buin a San Antonio, 20 pallets, hoy 17:00, Frutícola Demo SpA, RUT 11.111.111-1")
         await telegram.enviar(chat_id, f"{msg.autor}, para conseguirte camión me falta: " + "; ".join(faltan) +
-                              ". Respóndeme con eso (ej: \"Buin a San Antonio, 20 pallets, hoy 17:00\").",
-                              responder_a=int(msg_id))
+                              f". Respóndeme con eso (ej: \"{ejemplo}\").", responder_a=int(msg_id))
 
     def set_modo_real(self, real: bool) -> None:
         self.modo_real = real
@@ -178,10 +183,24 @@ class Agente:
         item["tipo"], item["fuente"] = clasif.tipo, fuente
         carga = clasif.carga
         if msg.ref:
+            _, g_chat, _, g_user = msg.ref.split(":", 3)
+            clave = (g_chat, g_user)
+            intentos = self._intentos_grupo.get(clave, 0)
             if carga:
                 carga.empresa, carga.rut, carga.precio = identidad.empresa(msg.texto), identidad.validar_rut(msg.texto), None
+                cli = registro.cliente(g_user)               # cliente registrado: su empresa y RUT ya los tenemos
+                if cli and not carga.rut:
+                    carga.empresa, carga.rut = cli["empresa"], cli["rut"]
+                if not carga.empresa and (carga.rut or intentos):   # respondió solo el nombre: se toma tal cual
+                    carga.empresa = identidad.empresa_libre(self._ultimo_grupo.get(clave, ""))
             faltan = formatos.faltan_carga(carga, msg.texto) if carga else (
                 ["desde dónde, hasta dónde, qué carga y cuándo"] if formatos.parece_pedido(msg.texto) else None)
+            if faltan and intentos >= 2:    # no insistir más de 2 veces por la empresa: sigue sin verificar
+                faltan = [f for f in faltan if "RUT" not in f and "razón social" not in f]
+            if faltan and any("RUT" in f or "razón social" in f for f in faltan):
+                self._intentos_grupo[clave] = intentos + 1
+            elif not faltan:
+                self._intentos_grupo.pop(clave, None)
             if faltan:
                 await self._pedir_datos_grupo(msg, faltan)
                 item["tipo"] = "incompleta"
@@ -235,6 +254,16 @@ class Agente:
     # ---------- chofer ----------
     async def mensaje_chofer(self, texto: str, audio: Optional[str] = None, canal: str = "dashboard",
                              numero: Optional[str] = None, nombre: Optional[str] = None) -> None:
+        # Palabra de activación: «Oye Vuelta Llena» activa al asistente y deja solo el pedido
+        texto_original = texto
+        texto = boton.quitar_wake(texto)
+        item = {"rol": "chofer", "texto": texto_original, "audio": audio, "ts": time.time(), "canal": canal}
+        self.chat_chofer.append(item)
+        bus.publish("chat_chofer", item)
+        if not texto:
+            await self._decir_al_chofer("¡Te escucho! ¿Qué necesitas? Dime dónde quedas libre, a qué hora "
+                                        "y adónde vuelves, y te busco carga.")
+            return
         if canal == "whatsapp" and numero and numero != self.chofer_wa:
             self.chofer_wa, self.chofer_tg = numero, None
             self.canal_label = "WhatsApp conectado: " + twilio_wa.enmascarar(numero)
@@ -249,34 +278,37 @@ class Agente:
         if nombre:
             self.chofer_nombre = nombre
             bus.publish("whatsapp", {"numero": self.canal_label})
-        item = {"rol": "chofer", "texto": texto, "audio": audio, "ts": time.time(), "canal": canal}
-        self.chat_chofer.append(item)
-        bus.publish("chat_chofer", item)
 
-        # ---- registro del camionero (una sola vez) ----
+        # ---- registro del camionero (una sola vez; por Telegram lo atiende channels/telegram.py antes) ----
         if canal == "telegram" and numero:
+            async def decir(t):
+                await self._decir_al_chofer(t)
+
+            async def enviar(t):
+                await telegram.enviar(numero, t)
             if texto.strip().lower().startswith("/registro"):
-                await self._decir_al_chofer(registro.iniciar(numero))
+                await decir(registro.iniciar(numero, rol="chofer"))
                 return
             if registro.en_curso(numero):
                 respuesta, ficha, pendiente = registro.responder(numero, texto)
                 await self._decir_al_chofer(respuesta)
-                if ficha and ficha.get("licencia_ok"):     # registrado: le entrego su botón de voz para trabajar
-                    from channels import boton
+                if ficha and ficha.get("licencia_ok"):     # registrado: le entrego su botón y asistente de voz
                     boton.NOMBRES[str(numero)] = ficha["nombre"]
                     await telegram.enviar(numero, "🎙️ Tu botón para trabajar sin escribir:\n" + boton.link(numero) +
-                                          "\n\nÁbrelo y agrégalo a tu pantalla de inicio (menú del navegador → "
-                                          "\"Agregar a pantalla de inicio\"). Desde ahí tocas el botón y me hablas.")
+                                          "\n🎙️ Asistente directo — di «Oye Vuelta Llena» y habla sin tocar nada:\n" + boton.asistente_link(numero) +
+                                          "\n\nÁbrelos y agrégalos a tu pantalla de inicio (menú del navegador → "
+                                          "\"Agregar a pantalla de inicio\"). Desde ahí tocas el botón y me hablas, "
+                                          "o simplemente hablas «Oye Vuelta Llena» y me dices lo que necesitas.")
                 if not (pendiente and ficha and ficha.get("licencia_ok")):
                     return
                 texto = pendiente
             elif not registro.registrado(numero):
-                await self._decir_al_chofer(registro.iniciar(numero, pendiente=texto if buscar_lugares(texto) else None))
+                await decir(registro.iniciar(numero, pendiente=texto if buscar_lugares(texto) else None, rol="chofer"))
                 return
             self.ficha = registro.registrado(numero)
             if not self.ficha.get("licencia_ok"):
-                await self._decir_al_chofer("Tu licencia registrada no habilita para tu camión, así que no puedo "
-                                            "ofrecerte a clientes. Escribe /registro para corregir tus datos.")
+                await decir("Tu licencia registrada no habilita para tu camión, así que no puedo "
+                            "ofrecerte a clientes. Escribe /registro para corregir tus datos.")
                 return
             self.chofer_nombre, self.chofer_patente = self.ficha["nombre"], self.ficha["patente"]
 
@@ -464,10 +496,20 @@ class Agente:
         self._set_estado("confirmado", "Carga confirmada")
         bus.publish("confirmado", {"resultado": r, "carga": carga, "contadores": self.contadores})
         c = self.comprobante
+        cliente = carga.contacto + (f", de {carga.empresa}" if carga.empresa else "") + (f" (RUT {carga.rut})" if carga.rut else "")
+        link_cliente = telegram.contacto(user_id) if real else ""
+        link_chofer = telegram.contacto(self.chofer_tg) if self.chofer_tg else ""
+        if real:
+            await telegram.enviar(chat_id, f"🤝 Trato cerrado. Ponte en contacto con el chofer {self.chofer_nombre or ''} para "
+                                           "coordinar el retiro y recibir su factura"
+                                           + (f": {link_chofer}" if link_chofer else " (te escribirá por Telegram).")
+                                           + " Cualquier duda, responde aquí.")
         await self._decir_al_chofer(
-            f"Listo, confirmado con {carga.contacto}. Te espera en {r.direccion} a las {r.hora_carga}. "
+            f"Listo, confirmado con {cliente}. Te espera en {r.direccion} a las {r.hora_carga}. "
             f"Comprobante {c['folio']}: {c['carga']}, {c['ruta']}, tarifa pactada {clp(r.precio_final)}, "
-            f"pago a 30 días. ¡Buen viaje de vuelta!")
+            f"pago a 30 días desde la factura. Ponte en contacto con el cliente para generar la factura y coordinar "
+            f"los detalles del retiro" + (f": {link_cliente}" if link_cliente else ", escríbele en el grupo de cargas")
+            + ". ¡Buen viaje de vuelta!")
 
 
 agente = Agente()

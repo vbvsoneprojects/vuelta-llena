@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuelta Llena · Registros</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1f17; color: #eef5f1; font-family: system-ui, sans-serif; padding: 28px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  h2 { font-size: 1.15rem; margin: 28px 0 10px; color: #f59a5f; letter-spacing: .04em; text-transform: uppercase; }
+  a { color: #9fe5c8; }
+  .sub { color: #9fbfb1; }
+  table { width: 100%; border-collapse: collapse; background: #12362a; border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #1f4a3b; font-size: .95rem; vertical-align: top; }
+  th { background: #163b2f; color: #bfd8cd; font-weight: 600; }
+  .ok { color: #8ce99a; font-weight: 600; }
+  .warn { color: #ffd43b; font-weight: 600; }
+  .bad { color: #ffa8a8; font-weight: 600; }
+  .vacio { color: #9fbfb1; padding: 14px; background: #12362a; border-radius: 12px; }
+  button { background: #e8590c; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Registros de Vuelta Llena</h1><div class="sub">Choferes y clientes registrados por el bot · se actualiza cada 5 s</div></div>
+  <div><a href="/">← Dashboard</a> &nbsp; <button id="r">Actualizar</button></div>
+</header>
+<p id="error" class="bad"></p>
+
+<h2>Camioneros</h2>
+<div id="choferes"></div>
+
+<h2>Clientes</h2>
+<div id="clientes"></div>
+
+<script>
+const q = new URLSearchParams(location.search).get("admin");
+if (q) { localStorage.setItem("vl_admin", q); history.replaceState(null, "", location.pathname); }
+const ADMIN = localStorage.getItem("vl_admin") || "";
+const esc = (s) => String(s ?? "—").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hora = (ts) => ts ? new Date(ts * 1000).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : "—";
+const CAMION = { refrigerado: "Rampla refrigerada", seco: "Rampla seca", cama_baja: "Cama baja" };
+
+function tabla(filas, cols) {
+  if (!filas.length) return '<div class="vacio">Todavía no hay registros.</div>';
+  return "<table><tr>" + cols.map((c) => `<th>${c[0]}</th>`).join("") + "</tr>" +
+    filas.map((f) => "<tr>" + cols.map((c) => `<td>${c[1](f)}</td>`).join("") + "</tr>").join("") + "</table>";
+}
+
+async function cargar() {
+  try {
+    const r = await fetch("/api/registros", { headers: { "X-Admin-Token": ADMIN } });
+    if (!r.ok) { document.getElementById("error").textContent = "Abre esta página con ?admin=CLAVE"; return; }
+    const d = await r.json();
+    document.getElementById("error").textContent = "";
+    document.getElementById("choferes").innerHTML = tabla(d.choferes, [
+      ["Nombre", (f) => esc(f.nombre)],
+      ["RUT", (f) => esc(f.rut) + ' <span class="ok">✓ válido</span>'],
+      ["Licencia", (f) => esc(f.licencia) + (f.licencia_ok ? ' <span class="ok">habilita</span>' : ' <span class="bad">no habilita</span>')],
+      ["Patente", (f) => esc(f.patente)],
+      ["Camión", (f) => esc(CAMION[f.tipo_camion] || f.tipo_camion) + (f.articulado === false ? " (simple)" : "")],
+      ["Capacidad", (f) => [f.capacidad_pallets && f.capacidad_pallets + " pallets", f.capacidad_ton && f.capacidad_ton + " ton"].filter(Boolean).join(" · ") || "—"],
+      ["Rendimiento", (f) => f.rendimiento ? esc(f.rendimiento) + " km/L" : "—"],
+      ["Registrado", (f) => hora(f.ts)],
+    ]);
+    document.getElementById("clientes").innerHTML = tabla(d.clientes, [
+      ["Contacto", (f) => esc(f.nombre)],
+      ["Empresa", (f) => esc(f.empresa)],
+      ["RUT", (f) => esc(f.rut) + ' <span class="ok">✓ válido</span>'],
+      ["Verificación", (f) => {
+        const v = f.verificacion || {};
+        const cls = v.estado === "verificado" ? "ok" : v.estado === "con_antecedentes" ? "bad" : "warn";
+        return `<span class="${cls}">${esc(v.estado || "sin datos")}</span><br>${esc(v.detalle)}<br><small class="sub">${esc(v.fuente)}</small>`;
+      }],
+      ["Registrado", (f) => hora(f.ts)],
+    ]);
+  } catch (e) { document.getElementById("error").textContent = "No se pudo cargar"; }
+}
+document.getElementById("r").onclick = cargar;
+cargar(); setInterval(cargar, 5000);
+</script>
+</body>
+</html>

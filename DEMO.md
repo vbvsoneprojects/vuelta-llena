@@ -17,8 +17,8 @@ La idea: Alvaro vive el problema como camionero, Cristóbal muestra el "cerebro"
 ## Textos listos (copiar en las notas del celular)
 
 - **Maximiliano**, 1er mensaje (incompleto a propósito): `necesito camión quilicura a rancagua`
-- **Maximiliano**, cuando el bot le pida datos: `18 pallets de vino, hoy 16:30, Viña Demo SpA, RUT 22.222.222-2`
-- **Felipe**, su carga: `Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00, Frutícola Demo SpA, RUT 11.111.111-1`
+- **Maximiliano**, cuando el bot le pida datos: `18 pallets de vino, hoy 16:30`
+- **Felipe**, su carga: `Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00` (no pone empresa ni RUT: ya está registrado)
 - **Felipe**, cuando el bot le cotice: `puede ser más barato`, luego `más barato?` y luego `ok`
 - **Felipe**, cuando le pida la dirección: `Bodega 5, Buin`
 - **Alvaro**, con el **botón de voz** de su pantalla de inicio: *"Quedo libre en Santiago a las tres y vuelvo a San Antonio"* (el camión, la patente y la licencia ya están en su registro)
@@ -27,6 +27,12 @@ La idea: Alvaro vive el problema como camionero, Cristóbal muestra el "cerebro"
 Nadie pone precio: el agente cotiza con los km, el petróleo y los peajes del viaje. La carga de Maximiliano va a Rancagua (dirección contraria), así que el agente la descarta y explica por qué. La de Felipe es la que se negocia.
 
 ## 10 minutos antes
+
+0. **Registro por el bot** (después de la última actualización del servidor), cada uno en su chat privado con @Vueltallena_demo_bot, escribiendo `/registro`:
+   - **Felipe** → `cliente` → `Felipe Lagos` → `Frutícola Demo SpA` → `11.111.111-1`
+   - **Maximiliano** → `cliente` → `Maximiliano Soto` → `Viña Demo SpA` → `22.222.222-2`
+   - **Alvaro** → `camionero` → nombre, RUT, `A5`, patente, `rampla refrigerada`, `24 pallets, 23 toneladas`, `2,6`
+   - Cristóbal lo muestra en https://web-production-399ecf46.up.railway.app/registros
 
 1. Cristóbal: dashboard en **"Modo: grupo real"** → **Reiniciar demo** → F11.
 2. Alvaro ya está **registrado** (`/registro` en el bot: nombre, RUT, licencia A5, patente, camión, capacidad, rendimiento) y tiene el **botón de voz** en su pantalla de inicio (`/boton`). Ojo: cada vez que se publica una versión nueva, el registro se borra y hay que repetirlo.

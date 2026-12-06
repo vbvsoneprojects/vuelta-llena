@@ -10,3 +10,9 @@ def test_landing_y_sus_archivos():
     assert r.status_code == 200 and "Vuelta Llena" in r.text
     for ruta in ("/static/landing.css", "/static/landing.js", "/static/vendor/three.module.js", "/static/vendor/three.core.js"):
         assert c.get(ruta).status_code == 200, ruta
+
+
+def test_ejemplo_de_registro():
+    c = TestClient(app)
+    r = c.get("/ejemplo")
+    assert r.status_code == 200 and "factura" in r.text

@@ -2,6 +2,8 @@
 
 **Propósito:** tener en un solo lugar todo lo que tiene cada rama, para que Maxi pueda decidir qué considerar y qué no.
 
+**Para la demostración:** solo se consideran la **app mobile (bot)** y la **landing** ("Que tu camión no vuelva vacío"). La v2 WhatsApp simulator NO se considera para la demo.
+
 ## Resumen de ramas
 
 | Rama | Estado | Qué tiene |

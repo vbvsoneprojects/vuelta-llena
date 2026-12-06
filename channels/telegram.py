@@ -17,7 +17,8 @@ from extraction.formatos import FORMATO_CHOFER, FORMATO_CLIENTE
 
 BIENVENIDA = ("Hola, soy Vuelta Llena, tu despachador. Yo reviso los grupos de carga, negocio por ti "
               "y solo te pregunto si aceptas.\n\n" + FORMATO_CHOFER +
-              "\n\n🎙️ ¿Prefieres no escribir? Escribe /boton y te doy un botón de voz para tu pantalla de inicio.")
+              "\n\n🎙️ ¿Prefieres no escribir? Escribe /boton y te doy un botón de voz para tu pantalla de inicio, "
+              "o un asistente que escucha «Oye Vuelta Llena» sin tocar nada.")
 
 
 def disponible() -> bool:
@@ -101,6 +102,32 @@ async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
 
 
 Manejador = Callable[[str, str, str], Awaitable[None]]   # (chat_id, nombre, texto)
+USUARIOS: dict[str, str] = {}   # user_id -> @usuario de Telegram, para dejar en contacto a chofer y cliente
+
+
+def contacto(user_id: str) -> str:
+    u = USUARIOS.get(str(user_id))
+    if not u:
+        from app import db
+        u = ((db.chofer(user_id) or db.cliente(user_id) or {}).get("usuario_telegram"))
+    return f"https://t.me/{u}" if u else ""
+
+
+async def _turno_registro(chat_id: str, nombre: str, texto: str, al_recibir: "Manejador") -> None:
+    """Una respuesta del registro (camionero o cliente). Si el chofer había pedido un viaje, se procesa al terminar."""
+    from channels import registro
+
+    async def decir(t):
+        await hablar(chat_id, t)
+
+    async def mandar(t):
+        await enviar(chat_id, t)
+    try:
+        pendiente = await registro.turno(chat_id, texto, decir, mandar)
+        if pendiente:
+            await al_recibir(chat_id, nombre, pendiente)
+    except Exception as e:
+        log.warning("Registro falló: %s", e)
 ManejadorGrupo = Callable[[dict], Awaitable[None]]       # {chat_id, grupo, autor, user_id, message_id, texto}
 
 
@@ -124,6 +151,8 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                     chat_id = str(chat.get("id", ""))
                     autor = msg.get("from") or {}
                     user_id = str(autor.get("id", ""))
+                    if autor.get("username"):
+                        USUARIOS[user_id] = autor["username"]
                     nombre = autor.get("first_name", "chofer")
                     texto = (msg.get("text") or msg.get("caption") or "").strip()
                     if autor.get("is_bot"):
@@ -142,15 +171,20 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                                 "user_id": user_id, "message_id": msg.get("message_id"), "texto": texto}))
                         continue
                     voz = msg.get("voice") or msg.get("audio")
-                    if texto.startswith("/start"):
-                        await hablar(chat_id, BIENVENIDA)
+                    from channels import registro
+                    if texto.startswith(("/start", "/registro")):
+                        if texto.startswith("/start") and registro.registrado(chat_id):
+                            await hablar(chat_id, BIENVENIDA)
+                        else:
+                            await hablar(chat_id, registro.iniciar(chat_id))   # pregunta: ¿camionero o cliente?
                         continue
                     if texto.startswith("/boton"):
                         from channels import boton
                         boton.NOMBRES[chat_id] = nombre
-                        await hablar(chat_id, "🎙️ Este es tu botón para hablarme sin escribir:\n" + boton.link(chat_id) +
+                        await hablar(chat_id, "🎙️ Botón de voz (toca y habla):\n" + boton.link(chat_id) +
+                                     "\n\n🎙️ Asistente directo — di «Oye Vuelta Llena» y habla sin tocar nada:\n" + boton.asistente_link(chat_id) +
                                      "\n\n1. Ábrelo.\n2. En el menú del navegador toca \"Agregar a pantalla de inicio\".\n"
-                                     "3. Listo: tocas el ícono Vuelta Llena, tocas el botón y hablas.")
+                                     "3. Listo: tocas el ícono, o simplemente hablas «Oye Vuelta Llena» y me dices lo que necesitas.")
                         continue
                     if voz and not texto:
                         if transcribir:
@@ -161,8 +195,20 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                         if not texto:
                             await hablar(chat_id, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
                             continue
-                    if texto:
-                        asyncio.create_task(al_recibir(chat_id, nombre, texto))
+                    if not texto:
+                        continue
+                    if registro.en_curso(chat_id):
+                        asyncio.create_task(_turno_registro(chat_id, nombre, texto, al_recibir))
+                        continue
+                    if not registro.registrado(chat_id):
+                        if registro.cliente(chat_id):
+                            await hablar(chat_id, "Estás registrado como cliente. Publica tus cargas en el grupo de "
+                                                  "cargas y yo te consigo chofer. Si también manejas, escribe /registro.")
+                        else:
+                            from app.geo import buscar_lugares
+                            await hablar(chat_id, registro.iniciar(chat_id, pendiente=texto if buscar_lugares(texto) else None))
+                        continue
+                    asyncio.create_task(al_recibir(chat_id, nombre, texto))
             except asyncio.CancelledError:
                 raise
             except Exception as e:
