@@ -2,7 +2,7 @@
 import asyncio
 import logging
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -14,8 +14,10 @@ from app.models import Mensaje
 from bot.api import router as bot_router
 from voice import stt
 from whatsapp import twilio_wa
+from channels import telegram
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)   # sus logs incluyen la URL con el token del bot
 app = FastAPI(title="Vuelta Llena")
 DASH = ROOT / "dashboard"
 AUDIO = ROOT / "data" / "audio"
@@ -23,6 +25,39 @@ AUDIO.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
 app.include_router(bot_router)
+
+
+def admin(x_admin_token: str = Header("")):
+    """Controles de la demo: abiertos en local, protegidos con ADMIN_TOKEN cuando está publicado."""
+    if settings.ADMIN_TOKEN and x_admin_token != settings.ADMIN_TOKEN:
+        raise HTTPException(401, "Solo el equipo puede controlar la demo")
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "estado": agente.estado}
+
+
+@app.get("/qr.svg")
+def qr():
+    """QR al bot de Telegram para que el jurado haga de chofer desde su propio celular."""
+    import io
+    import qrcode
+    import qrcode.image.svg
+    buf = io.BytesIO()
+    qrcode.make(f"https://t.me/{settings.TELEGRAM_BOT_USER}", image_factory=qrcode.image.svg.SvgPathFillImage, box_size=12, border=1).save(buf)
+    return Response(buf.getvalue(), media_type="image/svg+xml")
+
+
+@app.on_event("startup")
+async def _arrancar_canales():
+    async def al_recibir(chat_id: str, nombre: str, texto: str):
+        await agente.mensaje_chofer(texto, canal="telegram", numero=chat_id, nombre=nombre)
+    if settings.AUTOPLAY and not agente.modo_real:
+        agente.reproductor.iniciar()
+    app.state.telegram = asyncio.create_task(
+        telegram.escuchar(al_recibir, stt.transcribir if stt.disponible() else None,
+                          al_recibir_grupo=agente.mensaje_grupo_telegram))
 
 
 @app.get("/")
@@ -65,7 +100,7 @@ class TextoChofer(BaseModel):
     texto: str
 
 
-@app.post("/api/chofer/texto")
+@app.post("/api/chofer/texto", dependencies=[Depends(admin)])
 async def chofer_texto(body: TextoChofer):
     if not body.texto.strip():
         raise HTTPException(400, "Texto vacío")
@@ -73,7 +108,7 @@ async def chofer_texto(body: TextoChofer):
     return {"ok": True}
 
 
-@app.post("/api/chofer/audio")
+@app.post("/api/chofer/audio", dependencies=[Depends(admin)])
 async def chofer_audio(audio: UploadFile = File(...)):
     if not stt.disponible():
         raise HTTPException(503, "Voz en modo mock: usa el texto de ejemplo")
@@ -90,7 +125,7 @@ class MensajeGrupo(BaseModel):
     texto: str
 
 
-@app.post("/api/grupo/mensaje")
+@app.post("/api/grupo/mensaje", dependencies=[Depends(admin)])
 async def grupo_mensaje(body: MensajeGrupo):
     """Inyecta un mensaje al grupo (para que el jurado escriba una carga en vivo)."""
     nuevo_id = 10_000 + len(agente.mensajes)
@@ -102,7 +137,7 @@ class Velocidad(BaseModel):
     intervalo: float
 
 
-@app.post("/api/simulador/{accion}")
+@app.post("/api/simulador/{accion}", dependencies=[Depends(admin)])
 async def simulador(accion: str, body: Velocidad | None = None):
     r = agente.reproductor
     if accion == "iniciar":
@@ -118,11 +153,25 @@ async def simulador(accion: str, body: Velocidad | None = None):
     return r.estado()
 
 
+class Modo(BaseModel):
+    real: bool
+
+
+@app.post("/api/modo", dependencies=[Depends(admin)])
+def cambiar_modo(body: Modo):
+    """Real: solo el grupo de Telegram y negociación real. Simulado: los 80 mensajes de ejemplo."""
+    agente.set_modo_real(body.real)
+    if not body.real and settings.AUTOPLAY:
+        agente.reproductor.iniciar()
+    return {"modo_real": agente.modo_real}
+
+
 @app.get("/api/config")
 def config():
     return {"mock_llm": settings.MOCK_LLM, "mock_voice": settings.MOCK_VOICE, "mock_calls": settings.MOCK_CALLS,
             "llm_activo": not settings.MOCK_LLM and bool(settings.LLM_API_KEY),
-            "stt_activo": stt.disponible()}
+            "stt_activo": stt.disponible(), "admin_requerido": bool(settings.ADMIN_TOKEN),
+            "bot": settings.TELEGRAM_BOT_USER if telegram.disponible() else None}
 
 
 # ---------- WhatsApp del chofer (Twilio) ----------

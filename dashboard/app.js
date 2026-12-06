@@ -3,7 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clp = (n) => "$" + Math.round(n || 0).toLocaleString("es-CL");
-const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+// ?admin=CLAVE en la URL habilita los controles de la demo en este navegador (se guarda en localStorage)
+const _q = new URLSearchParams(location.search).get("admin");
+if (_q) { localStorage.setItem("vl_admin", _q); history.replaceState(null, "", location.pathname); }
+const ADMIN = localStorage.getItem("vl_admin") || "";
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Token": ADMIN }, body: body ? JSON.stringify(body) : undefined });
 
 const S = { mensajes: new Map(), cargas: new Map(), coords: {}, perfil: null, ranking: [], negCargaId: null, reproductor: {}, contadores: {} };
 
@@ -68,6 +72,7 @@ function htmlMensaje(it) {
   else tags = `<span class="tag">${esc(it.tipo)}</span>`;
   if (m.es_audio) tags += '<span class="tag">audio</span>';
   if (m.fuente === "web") tags = '<span class="tag w">web</span>' + tags;
+  if (m.ref) tags = '<span class="tag tg">Telegram real</span>' + tags;
   return `<div class="msg ${esc(tipo)} ${m.fuente === "web" ? "web" : ""}" id="m-${esc(m.id)}">
     <div class="a">${esc(m.autor)}<i>${esc(m.hora)}</i></div>
     <div class="t">${esc(m.texto)}</div>
@@ -172,7 +177,7 @@ function pintarComprobante(c) {
   $("neg").scrollTop = $("neg").scrollHeight;
 }
 function pintarWa() {
-  $("wa").textContent = S.wa ? "WhatsApp conectado: " + S.wa : "";
+  $("wa").textContent = S.wa || "";
   $("wa").hidden = !S.wa;
 }
 
@@ -197,7 +202,13 @@ function pintarReproductor(r) {
 }
 
 // ---------- snapshot y eventos ----------
+function pintarModo() {
+  $("b-modo").textContent = S.modoReal ? "Modo: grupo real" : "Modo: simulado";
+  $("b-modo").classList.toggle("real", !!S.modoReal);
+  $("b-play").hidden = !!S.modoReal; $("s-vel").hidden = !!S.modoReal;
+}
 function snapshot(s) {
+  S.modoReal = !!s.modo_real; pintarModo();
   S.mensajes.clear(); S.cargas.clear();
   S.coords = s.coords || {}; S.perfil = s.perfil; S.ranking = s.ranking || [];
   S.negCargaId = s.negociacion?.carga_id || null;
@@ -214,7 +225,7 @@ function snapshot(s) {
   S.wa = s.whatsapp; pintarWa();
   pintarRanking(); pintarEstado(s.estado); pintarContadores(s.contadores || {}); pintarReproductor(s.reproductor || {});
   const md = s.modos || {};
-  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["croma", "Croma"], ["web", "Web"]]
+  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["telegram", "Telegram"], ["croma", "Croma"], ["web", "Web"]]
     .map(([k, n]) => `<span class="${md[k] ? "real" : ""}">${n}: ${md[k] ? "real" : "simulado"}</span>`).join("");
   dibujarMapa();
 }
@@ -233,11 +244,17 @@ const H = {
   perfil: (d) => { S.perfil = d.perfil; Object.assign(S.coords, d.coords || {}); S.negCargaId = null; $("neg").innerHTML = ""; dibujarMapa(); },
   ranking: (d) => { S.ranking = d; pintarRanking(); dibujarMapa(); },
   chat_chofer: burbuja,
-  negociacion_inicio: (d) => { S.negCargaId = d.carga_id; $("neg").innerHTML = ""; $("neg-h").textContent = "Llamada con " + d.contacto; pintarRanking(); dibujarMapa(); },
+  negociacion_inicio: (d) => { S.negCargaId = d.carga_id; $("neg").innerHTML = ""; $("neg-h").textContent = (d.canal === "telegram" ? "Negociando por Telegram con " : "Llamada (simulada) con ") + d.contacto; pintarRanking(); dibujarMapa(); },
   transcript: lineaNeg,
   negociacion_fin: resultadoNeg,
   comprobante: pintarComprobante,
   whatsapp: (d) => { S.wa = d.numero; pintarWa(); },
+  web: (d) => {
+    const txt = d.fuente === "simulado"
+      ? `Web (simulada): ${d.cargas} avisos de carga`
+      : `Web vía Firecrawl: ${d.consultas} búsquedas, ${d.paginas} páginas revisadas → ${d.cargas} cargas para tu ruta`;
+    $("feed").insertAdjacentHTML("beforeend", `<div class="msg web nota"><span class="tag w">web</span> ${esc(txt)}</div>`); $("feed").scrollTop = $("feed").scrollHeight;
+  },
   confirmado: (d) => pintarContadores(d.contadores),
 };
 
@@ -252,6 +269,7 @@ conectar();
 $("b-play").addEventListener("click", () => post(S.reproductor.corriendo ? "/api/simulador/pausar" : "/api/simulador/iniciar"));
 $("s-vel").addEventListener("change", (e) => post("/api/simulador/velocidad", { intervalo: +e.target.value }));
 $("b-reset").addEventListener("click", () => post("/api/simulador/reiniciar"));
+$("b-modo").addEventListener("click", () => post("/api/modo", { real: !S.modoReal }));
 $("f-inject").addEventListener("submit", (e) => {
   e.preventDefault();
   const t = $("i-inject").value.trim();
@@ -284,11 +302,21 @@ $("b-rec").addEventListener("click", async () => {
       stream.getTracks().forEach((t) => t.stop());
       btn.classList.remove("on"); label.textContent = "Transcribiendo…";
       const fd = new FormData(); fd.append("audio", new Blob(trozos, { type: rec.mimeType }), "chofer.webm");
-      const r = await fetch("/api/chofer/audio", { method: "POST", body: fd });
+      const r = await fetch("/api/chofer/audio", { method: "POST", body: fd, headers: { "X-Admin-Token": ADMIN } });
       label.textContent = r.ok ? "Toca el micrófono para hablar" : "No se pudo transcribir";
       setTimeout(() => (label.textContent = "Toca el micrófono para hablar"), 2500);
     };
     rec.start(); btn.classList.add("on"); label.textContent = "Grabando… toca para terminar";
   } catch (e) { label.textContent = "Sin acceso al micrófono"; }
 });
+
+// Vista pública: sin clave se ocultan los controles; si hay bot, se muestra el QR para hablarle desde el celular
+fetch("/api/config").then((r) => r.json()).then((cfg) => {
+  if (cfg.admin_requerido && !ADMIN) document.body.classList.add("publico");
+  if (cfg.bot) {
+    $("qr").hidden = false;
+    $("qr-link").href = "https://t.me/" + cfg.bot;
+    $("qr-link").textContent = "t.me/" + cfg.bot;
+  }
+}).catch(() => {});
 }
