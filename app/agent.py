@@ -161,6 +161,8 @@ class Agente:
             partes.append(f"patente {self.chofer_patente}")
         if self.ficha:
             partes.append(f"RUT {self.ficha['rut']}, licencia {self.ficha['licencia']} (registrado en Vuelta Llena)")
+            if self.ficha.get("telefono"):
+                partes.append(f"celular {self.ficha['telefono']}")
         return " · ".join(partes) + "."
 
     async def _pedir_datos_grupo(self, msg: Mensaje, faltan: list[str]) -> None:
@@ -483,18 +485,28 @@ class Agente:
         c = self.comprobante
         cliente = carga.contacto + (f", de {carga.empresa}" if carga.empresa else "") + (f" (RUT {carga.rut})" if carga.rut else "")
         link_cliente = telegram.contacto(user_id) if real else ""
+        cli = registro.cliente(user_id) if real else None
+        tel_cliente = (cli or {}).get("telefono")
+        tel_chofer = (self.ficha or {}).get("telefono")
         link_chofer = telegram.contacto(self.chofer_tg) if self.chofer_tg else ""
         if real:
-            await telegram.enviar(chat_id, f"🤝 Trato cerrado. Ponte en contacto con el chofer {self.chofer_nombre or ''} para "
-                                           "coordinar el retiro y recibir su factura"
-                                           + (f": {link_chofer}" if link_chofer else " (te escribirá por Telegram).")
-                                           + " Cualquier duda, responde aquí.")
+            nombre_chofer = self.chofer_nombre or "el chofer"
+            aviso = [f"🤝 Trato cerrado. Ponte en contacto con {nombre_chofer} para coordinar el retiro y recibir su factura."]
+            if tel_chofer:
+                aviso.append(f"📞 Su celular: {tel_chofer}. Te llamará cuando llegue y esté estacionado.")
+            if link_chofer:
+                aviso.append(f"💬 Telegram: {link_chofer}")
+            aviso.append("Cualquier duda, responde aquí.")
+            await telegram.enviar(chat_id, "\n".join(aviso))
         await self._decir_al_chofer(
             f"Listo, confirmado con {cliente}. Te espera en {r.direccion} a las {r.hora_carga}. "
             f"Comprobante {c['folio']}: {c['carga']}, {c['ruta']}, tarifa pactada {clp(r.precio_final)}, "
             f"pago a 30 días desde la factura. Ponte en contacto con el cliente para generar la factura y coordinar "
             f"los detalles del retiro" + (f": {link_cliente}" if link_cliente else ", escríbele en el grupo de cargas")
-            + ". ¡Buen viaje de vuelta!")
+            + ". " + (f"Cuando llegues a {r.direccion} y estés estacionado, llama a {carga.contacto} al {tel_cliente} "
+                      "para que te reciban. " if tel_cliente else
+                      f"Cuando llegues a {r.direccion} y estés estacionado, avísale a {carga.contacto} para que te reciban. ")
+            + "¡Buen viaje de vuelta!")
 
 
 agente = Agente()

@@ -44,6 +44,23 @@ def _rut(t: str):
                   else "dime tu RUT con guion y dígito verificador, por ejemplo 12.345.678-5")
 
 
+def telefono(t: str) -> Optional[str]:
+    """Celular chileno: +56 9 XXXX XXXX. Acepta 9 1234 5678, +56912345678 o 12345678."""
+    d = re.sub(r"\D", "", t)
+    if d.startswith("56"):
+        d = d[2:]
+    if len(d) == 8:
+        d = "9" + d
+    if len(d) == 9 and d.startswith("9"):
+        return f"+56 9 {d[1:5]} {d[5:]}"
+    return None
+
+
+def _telefono(t: str):
+    n = telefono(t)
+    return (n, None) if n else (None, "dime tu celular, por ejemplo 9 1234 5678")
+
+
 def _licencia(t: str):
     c = identidad.licencia(t)
     return (c, None) if c else (None, "dime la clase de tu licencia profesional, por ejemplo A5")
@@ -80,6 +97,7 @@ def _rendimiento(t: str):
 
 PASOS = [
     ("nombre", "¿Cuál es tu nombre y apellido?", _nombre),
+    ("telefono", "¿A qué celular te llama el cliente cuando llegues?", _telefono),
     ("rut", "¿Cuál es tu RUT?", _rut),
     ("licencia", "¿Qué clase de licencia profesional tienes? Por ejemplo A4 o A5.", _licencia),
     ("patente", "¿Cuál es la patente del camión?", _patente),
@@ -96,6 +114,7 @@ def _empresa(t: str):
 
 PASOS_CLIENTE = [
     ("nombre", "¿Cuál es tu nombre y apellido?", _nombre),
+    ("telefono", "¿A qué celular te llama el chofer cuando llegue a cargar?", _telefono),
     ("empresa", "¿Cuál es la razón social de tu empresa? Por ejemplo, Frutícola Demo SpA.", _empresa),
     ("rut", "¿Cuál es el RUT de la empresa?", _rut),
 ]
@@ -118,7 +137,7 @@ def iniciar(chat_id: str, pendiente: Optional[str] = None, rol: Optional[str] = 
     _en_curso[str(chat_id)] = {"paso": 0, "datos": {}, "pendiente": pendiente, "rol": rol}
     if rol == "chofer":
         return ("Antes de buscarte carga te registro una sola vez, así los clientes saben quién llega. "
-                "Son 7 preguntas cortas; puedes responder hablando. " + PASOS[0][1])
+                "Son 8 preguntas cortas; puedes responder hablando. " + PASOS[0][1])
     return "Bienvenido a Vuelta Llena. ¿Eres camionero o cliente que necesita mover carga?"
 
 
@@ -141,7 +160,7 @@ def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[s
         estado["rol"] = rol
         if rol == "chofer":
             return iniciar(chat_id, estado["pendiente"], "chofer"), None, None
-        return "Te registro como cliente: son 3 preguntas. " + PASOS_CLIENTE[0][1], None, None
+        return "Te registro como cliente: son 4 preguntas. " + PASOS_CLIENTE[0][1], None, None
     if estado["rol"] == "cliente":
         return _responder_cliente(chat_id, estado, texto)
     clave, _, validar = PASOS[estado["paso"]]
@@ -181,7 +200,7 @@ def _responder_cliente(chat_id: str, estado: dict, texto: str):
         return PASOS_CLIENTE[estado["paso"]][1], None, None
     d = {**estado["datos"], "user_id": str(chat_id), "rol": "cliente"}
     _en_curso.pop(str(chat_id), None)
-    return f"Listo, {d['nombre']}: registré a {d['empresa']}, RUT {d['rut']}.", d, None
+    return f"Listo, {d['nombre']}: registré a {d['empresa']}, RUT {d['rut']}, celular {d['telefono']}.", d, None
 
 
 async def turno(chat_id: str, texto: str, decir, enviar) -> Optional[str]:
@@ -217,7 +236,7 @@ async def turno(chat_id: str, texto: str, decir, enviar) -> Optional[str]:
 def resumen(d: dict) -> str:
     cap = " y ".join(x for x in (f"{d['capacidad_pallets']} pallets" if d.get("capacidad_pallets") else "",
                                  f"{d['capacidad_ton']:g} toneladas" if d.get("capacidad_ton") else "") if x)
-    return (f"{d['nombre']}, RUT {d['rut']}, licencia {d['licencia']}, {CAMIONES[d['tipo_camion']]}"
+    return (f"{d['nombre']}, celular {d.get('telefono', '—')}, RUT {d['rut']}, licencia {d['licencia']}, {CAMIONES[d['tipo_camion']]}"
             f"{' simple' if not d.get('articulado') else ''} patente {d['patente']}, {cap}")
 
 

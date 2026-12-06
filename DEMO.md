@@ -29,9 +29,9 @@ Nadie pone precio: el agente cotiza con los km, el petróleo y los peajes del vi
 ## 10 minutos antes
 
 0. **Registro por el bot** (después de la última actualización del servidor), cada uno en su chat privado con @Vueltallena_demo_bot, escribiendo `/registro`:
-   - **Felipe** → `cliente` → `Felipe Lagos` → `Frutícola Demo SpA` → `11.111.111-1`
-   - **Maximiliano** → `cliente` → `Maximiliano Soto` → `Viña Demo SpA` → `22.222.222-2`
-   - **Alvaro** → `camionero` → nombre, RUT, `A5`, patente, `rampla refrigerada`, `24 pallets, 23 toneladas`, `2,6`
+   - **Felipe** → `cliente` → `Felipe Lagos` → su celular → `Frutícola Demo SpA` → `11.111.111-1`
+   - **Maximiliano** → `cliente` → `Maximiliano Soto` → su celular → `Viña Demo SpA` → `22.222.222-2`
+   - **Alvaro** → `camionero` → nombre, celular, RUT, `A5`, patente, `rampla refrigerada`, `24 pallets, 23 toneladas`, `2,6`
    - Cristóbal lo muestra en https://web-production-399ecf46.up.railway.app/registros
 
 1. Cristóbal: dashboard en **"Modo: grupo real"** → **Reiniciar demo** → F11.

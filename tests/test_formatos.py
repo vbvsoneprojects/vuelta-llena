@@ -60,12 +60,12 @@ def test_registro_completo_y_licencia():
     from app import db
     chat = "test-registro-1"
     registro.iniciar(chat, pendiente="Quedo libre en Santiago a las 15:00, vuelvo a San Antonio", rol="chofer")
-    for r in ["Juan Pérez", "11.111.111-1", "A5", "HJKL-23", "rampla refrigerada", "24 pallets, 26 toneladas"]:
+    for r in ["Juan Pérez", "9 8765 4321", "11.111.111-1", "A5", "HJKL-23", "rampla refrigerada", "24 pallets, 26 toneladas"]:
         msg, ficha, pend = registro.responder(chat, r)
         assert ficha is None, msg
     msg, ficha, pend = registro.responder(chat, "2,8")
     assert ficha["licencia_ok"] and ficha["rendimiento"] == 2.8 and pend.startswith("Quedo libre")
-    assert db.chofer(chat)["patente"] == "HJKL-23"
+    assert db.chofer(chat)["patente"] == "HJKL-23" and ficha["telefono"] == "+56 9 8765 4321"
     texto = registro.completar(pend, ficha)
     assert formatos.faltan_chofer(texto) == []
 
@@ -74,7 +74,7 @@ def test_rampla_con_licencia_a4_no_habilita():
     from channels import registro
     chat = "test-registro-2"
     registro.iniciar(chat, rol="chofer")
-    for r in ["Ana Soto", "22.222.222-2", "A4", "ABCD-12", "rampla seca", "26 toneladas", "no sé"]:
+    for r in ["Ana Soto", "+56912345678", "22.222.222-2", "A4", "ABCD-12", "rampla seca", "26 toneladas", "no sé"]:
         msg, ficha, _ = registro.responder(chat, r)
     assert ficha and not ficha["licencia_ok"] and "A5" in msg
 
@@ -84,6 +84,8 @@ def test_rut_mal_escrito_se_vuelve_a_pedir():
     chat = "test-registro-3"
     registro.iniciar(chat, rol="chofer")
     registro.responder(chat, "Ana Soto")
+    assert "celular" in registro.responder(chat, "hola")[0]
+    registro.responder(chat, "9 1234 5678")
     msg, _, _ = registro.responder(chat, "11.111.111-2")
     assert "dígito verificador" in msg
 
@@ -100,7 +102,7 @@ def test_registro_cliente_y_su_carga_sin_rut():
 
     async def correr():
         assert "camionero o cliente" in registro.iniciar(chat)
-        for r in ["soy cliente", "Felipe Lagos", "Frutícola Demo SpA", "11.111.111-1"]:
+        for r in ["soy cliente", "Felipe Lagos", "912345678", "Frutícola Demo SpA", "11.111.111-1"]:
             await registro.turno(chat, r, decir, decir)
     asyncio.run(correr())
     cli = db.cliente(chat)
@@ -112,4 +114,4 @@ def test_elige_camionero():
     from channels import registro
     registro.iniciar("test-rol-1")
     msg, _, _ = registro.responder("test-rol-1", "camionero")
-    assert "7 preguntas" in msg
+    assert "8 preguntas" in msg
