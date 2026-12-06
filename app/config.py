@@ -66,13 +66,16 @@ class Settings:
     NEGOTIATION_STEP_S = float(_str("NEGOTIATION_STEP_S", "2.2"))
     MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
     CO2_KG_POR_KM = float(_str("CO2_KG_POR_KM", "0.8"))
-    DIESEL_CLP_LITRO = int(_str("DIESEL_CLP_LITRO", "1050"))   # precio de referencia del diésel
+    # Precio del diésel: ESTIMADO, no hay API verificada. Referencia nov-2026 de la investigación del equipo
+    # (ChileTransportistas); no refleja las rebajas posteriores. Verificar en ENAP/CNE y ajustar en el .env.
+    DIESEL_CLP_LITRO = int(_str("DIESEL_CLP_LITRO", "1559"))
+    DIESEL_FUENTE = _str("DIESEL_FUENTE", "estimado, ref. nov-2026 (ChileTransportistas); verificar en ENAP/CNE")
     PEAJE_CLP_KM = int(_str("PEAJE_CLP_KM", "45"))             # peajes promedio de camión por km cargado
     OPERACION_CLP_KM = int(_str("OPERACION_CLP_KM", "650"))    # neumáticos, mantención, seguro, sueldo y depreciación por km
     SIM_RESPUESTA_S = float(_str("SIM_RESPUESTA_S", "4"))   # cuánto tardan en responder los personajes simulados
     TWILIO_VALIDAR = _bool("TWILIO_VALIDAR", True)          # validar la firma de Twilio en el webhook
     # Costos del chofer para cotizar (estimaciones; ajustables por camión)
-    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", "1050"))          # precio del petróleo por litro
+    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", _str("DIESEL_CLP_LITRO", "1559")))   # mismo precio; solo se separa si se define a propósito
     RENDIMIENTO_KM_L = float(_str("RENDIMIENTO_KM_L", "2.6"))   # km por litro de un camión cargado
     PEAJE_TAG_CLP_KM = float(_str("PEAJE_TAG_CLP_KM", "140"))  # TAG/peajes de camión por km de autopista (cotización del dashboard; el bot v2 usa PEAJE_CLP_KM)
     DESGASTE_CLP_KM = float(_str("DESGASTE_CLP_KM", "380"))    # neumáticos, mantención, depreciación

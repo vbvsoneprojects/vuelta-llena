@@ -84,13 +84,21 @@ class Agente:
         if publicar:
             bus.publish("snapshot", self.snapshot())
 
+    @staticmethod
+    def _supuestos() -> dict:
+        """Parámetros de las estimaciones que se muestran en pantalla, para que nadie los tome por datos medidos."""
+        return {
+            "diesel_clp_litro": settings.DIESEL_CLP_L, "diesel_fuente": settings.DIESEL_FUENTE,
+            "rendimiento_km_l": settings.RENDIMIENTO_KM_L, "co2_kg_por_km": settings.CO2_KG_POR_KM,
+        }
+
     def snapshot(self) -> dict:
         return {
             "estado": self.estado, "perfil": self.perfil, "mensajes": self.mensajes,
             "cargas": list(self.cargas.values()), "ranking": self.ranking, "negociacion": self.negociacion,
             "propuesta": self.propuesta, "chat_chofer": self.chat_chofer, "contadores": self.contadores,
             "reproductor": self.reproductor.estado(), "coords": self._coords(), "comprobante": self.comprobante,
-            "whatsapp": self.canal_label, "modo_real": self.modo_real,
+            "whatsapp": self.canal_label, "modo_real": self.modo_real, "supuestos": self._supuestos(),
             "modos": {"llm": not settings.MOCK_LLM, "voz": not settings.MOCK_VOICE, "llamadas": not settings.MOCK_CALLS,
                       "whatsapp": twilio_wa.disponible(), "telegram": telegram.disponible(), "croma": croma.disponible(),
                       "web": web.disponible()},
