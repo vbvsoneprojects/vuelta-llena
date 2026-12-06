@@ -43,6 +43,10 @@ class Settings:
     CROMA_API_KEY = _str("CROMA_API_KEY")
     CROMA_BASE_URL = _str("CROMA_BASE_URL", "https://api.croma.run")
     MOCK_CROMA = _bool("MOCK_CROMA")
+
+    FIRECRAWL_API_KEY = _str("FIRECRAWL_API_KEY")
+    FIRECRAWL_BASE_URL = _str("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev")
+    MOCK_SCRAPING = _bool("MOCK_SCRAPING")
     TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
     TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
     PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")

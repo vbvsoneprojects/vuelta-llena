@@ -136,6 +136,7 @@ def extraer_carga(msg: Mensaje) -> ClasificacionMensaje:
         return ClasificacionMensaje(tipo="otro")
 
     fono = _RE_FONO.search(msg.texto)
+    empresa = re.search(r"([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ&.\- ]{2,40}?\s(?:SpA|Ltda\.?|S\.A\.|EIRL))\b", msg.texto)
     carga = Carga(
         mensaje_id=msg.id,
         origen=origen,
@@ -148,7 +149,7 @@ def extraer_carga(msg: Mensaje) -> ClasificacionMensaje:
         requiere_frio=_contiene(t, FRIO_PALABRAS) or tipo in FRIO_POR_TIPO,
         requiere_cama_baja=_contiene(t, CAMA_BAJA) or tipo in CAMA_BAJA_POR_TIPO,
         precio=precio,
-        contacto=fono.group(0) if fono else msg.autor,
+        contacto=fono.group(0) if fono else empresa.group(1).strip() if empresa else msg.autor,
         texto_original=msg.texto,
         confianza=round(min(1.0, 0.3 + 0.12 * senales + (0.1 if origen and destino else 0)), 2),
     )

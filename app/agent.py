@@ -19,6 +19,7 @@ from matching.engine import rankear
 from negotiation import mock as neg_mock
 from negotiation.policy import clp
 from simulator.player import Reproductor
+from sources import web
 from verification import croma
 from voice import tts
 from whatsapp import twilio_wa
@@ -76,7 +77,8 @@ class Agente:
             "reproductor": self.reproductor.estado(), "coords": self._coords(), "comprobante": self.comprobante,
             "whatsapp": twilio_wa.enmascarar(self.chofer_wa) if self.chofer_wa else None,
             "modos": {"llm": not settings.MOCK_LLM, "voz": not settings.MOCK_VOICE, "llamadas": not settings.MOCK_CALLS,
-                      "whatsapp": twilio_wa.disponible(), "croma": croma.disponible()},
+                      "whatsapp": twilio_wa.disponible(), "croma": croma.disponible(),
+                      "web": web.disponible()},
         }
 
     def _coords(self) -> dict:
@@ -113,6 +115,7 @@ class Agente:
         item["tipo"], item["fuente"] = clasif.tipo, fuente
         carga = clasif.carga
         if carga:
+            carga.fuente, carga.url = msg.fuente, msg.url
             if carga.id in self.cargas:
                 carga.duplicada_de = carga.id
                 item["duplicada"] = True
@@ -200,6 +203,19 @@ class Agente:
                     pass
             if self._pendientes:
                 await asyncio.wait(list(self._pendientes), timeout=20)
+
+            # Fuente 2: avisos públicos en la web (Firecrawl), por el mismo extractor
+            self._set_estado("buscando_web", "Buscando avisos de carga en la web")
+            try:
+                avisos = await web.buscar(self.perfil, desde_id=20_000 + len(self.mensajes))
+            except Exception:
+                log.exception("Búsqueda web falló")
+                avisos = []
+            for aviso in avisos:
+                await self.recibir_mensaje(aviso)
+                await asyncio.sleep(0.25)
+            if self._pendientes:
+                await asyncio.wait(list(self._pendientes), timeout=30)
 
             self._set_estado("matching", "Comparando cargas con tu viaje")
             await self._rankear()

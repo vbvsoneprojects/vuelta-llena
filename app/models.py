@@ -12,6 +12,8 @@ class Mensaje(BaseModel):
     texto: str
     hora: str = ""                      # "14:52", hora de llegada al grupo
     es_audio: bool = False              # audio ya transcrito
+    fuente: str = "grupo"              # "grupo" (WhatsApp) o "web" (scraping)
+    url: Optional[str] = None
 
 
 class PerfilViaje(BaseModel):
@@ -42,6 +44,8 @@ class Carga(BaseModel):
     texto_original: str = ""
     confianza: float = Field(0.5, ge=0, le=1)
     duplicada_de: Optional[str] = None
+    fuente: str = "grupo"              # de dónde salió: "grupo" o "web"
+    url: Optional[str] = None
 
 
 class ClasificacionMensaje(BaseModel):

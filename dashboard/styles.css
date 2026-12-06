@@ -154,3 +154,8 @@ details.desc summary { cursor: pointer; color: var(--mute); padding: .4rem 0; fo
 .comp small { color: var(--mute); font-size: .7rem; }
 .wa { align-self: stretch; margin: 0 .8rem .4rem; padding: .25rem .6rem; border-radius: 6px; background: #075e54; font-size: .8rem; font-weight: 700; }
 .wa[hidden] { display: none; }
+
+/* avisos encontrados en la web */
+.msg.web { background: #1d2633; }
+.msg.web .a { color: #7fb3ff; }
+.tag.w { background: #3b82c4; color: #fff; font-style: normal; }

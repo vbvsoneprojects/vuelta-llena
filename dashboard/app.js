@@ -67,7 +67,8 @@ function htmlMensaje(it) {
   else if (it.tipo === "carga") tags = '<span class="tag c">carga detectada</span>' + (c?.requiere_frio ? '<span class="tag f">frío</span>' : "") + (c?.requiere_cama_baja ? '<span class="tag">cama baja</span>' : "");
   else tags = `<span class="tag">${esc(it.tipo)}</span>`;
   if (m.es_audio) tags += '<span class="tag">audio</span>';
-  return `<div class="msg ${esc(tipo)}" id="m-${esc(m.id)}">
+  if (m.fuente === "web") tags = '<span class="tag w">web</span>' + tags;
+  return `<div class="msg ${esc(tipo)} ${m.fuente === "web" ? "web" : ""}" id="m-${esc(m.id)}">
     <div class="a">${esc(m.autor)}<i>${esc(m.hora)}</i></div>
     <div class="t">${esc(m.texto)}</div>
     <div class="tags">${tags}</div>
@@ -107,7 +108,7 @@ function pintarRanking() {
       : `<span class="vf warn">⚠ ${esc(m.carga.contacto)}: ${esc(v.detalle)}${sim}</span>`;
   };
   const fila = (m, i) => `<div class="rk ${m.carga.id === S.negCargaId ? "sel" : ""}">
-      <span class="n">${i + 1}</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}</span>
+      <span class="n">${i + 1}</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}${m.carga.fuente === "web" ? ' <i class="tag w">web</i>' : ""}</span>
       <span class="sc">${m.puntaje}</span><span class="m"><b style="width:${m.puntaje}%"></b></span>
       <span class="e">${esc(m.explicacion.filter((e) => !e.startsWith("ojo:") && !e.startsWith("dueño ")).join(", "))}${m.carga.precio ? " · ofrece " + clp(m.carga.precio) : ""}</span>${badge(m)}</div>`;
   const desc = (m) => `<div class="rk x"><span class="n">–</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}</span><span class="e">Descartada: ${esc(m.motivo)}</span></div>`;
@@ -117,9 +118,9 @@ function pintarRanking() {
 
 // ---------- agente ----------
 // estado del agente -> paso de la franja (1 chofer habla … 5 chofer confirma)
-const PASO = { escuchando: 0, leyendo: 1, matching: 2, esperando_cargas: 2, llamando: 3, negociando: 3, esperando_confirmacion: 4, confirmando_cliente: 4, confirmado: 5 };
+const PASO = { escuchando: 0, leyendo: 1, buscando_web: 1, matching: 2, esperando_cargas: 2, llamando: 3, negociando: 3, esperando_confirmacion: 4, confirmando_cliente: 4, confirmado: 5 };
 const ESTADO_TEL = {
-  idle: "tu despachador · en línea", escuchando: "escuchando tu audio…", leyendo: "revisando el grupo de cargas…",
+  idle: "tu despachador · en línea", escuchando: "escuchando tu audio…", leyendo: "revisando el grupo de cargas…", buscando_web: "buscando avisos en la web…",
   matching: "buscando la mejor carga…", esperando_cargas: "atento a nuevas cargas…", llamando: "llamando al dueño de la carga…",
   negociando: "negociando el precio…", esperando_confirmacion: "esperando tu respuesta", confirmando_cliente: "confirmando con el cliente…", confirmado: "carga confirmada",
 };
@@ -213,7 +214,7 @@ function snapshot(s) {
   S.wa = s.whatsapp; pintarWa();
   pintarRanking(); pintarEstado(s.estado); pintarContadores(s.contadores || {}); pintarReproductor(s.reproductor || {});
   const md = s.modos || {};
-  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["croma", "Croma"]]
+  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["croma", "Croma"], ["web", "Web"]]
     .map(([k, n]) => `<span class="${md[k] ? "real" : ""}">${n}: ${md[k] ? "real" : "simulado"}</span>`).join("");
   dibujarMapa();
 }

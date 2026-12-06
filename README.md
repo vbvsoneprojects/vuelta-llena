@@ -26,12 +26,17 @@ Tests: `.venv\Scripts\python -m pytest -q`  ·  Prueba de punta a punta con el s
 | `negotiation/` | política de precios (nunca baja del mínimo) + contraparte simulada; fase 3: agente de voz ElevenLabs |
 | `voice/` | STT y TTS de ElevenLabs (fase 2) |
 | `simulator/` | 80 mensajes semilla ficticios + reproductor en vivo |
+| `sources/` | fuente 2: avisos de carga en la web abierta (Firecrawl Search + Scrape), mismo extractor |
+| `verification/` | antecedentes del dueño de la carga en el Poder Judicial (Croma) |
+| `whatsapp/` | canal WhatsApp del chofer vía Twilio (Sandbox en la demo) |
 | `dashboard/` | página de 3 columnas (HTML/JS/CSS, Leaflet) |
 
 ## Configurar servicios reales
 
 - **LLM**: `MOCK_LLM=false`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. Si el LLM falla o devuelve JSON inválido, se usa el parser por reglas.
 - **ElevenLabs** (fase 2/3): `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_AGENT_ID`.
+- **Firecrawl** (scraping web): `FIRECRAWL_API_KEY`, `MOCK_SCRAPING=false`. Solo páginas públicas; se excluyen redes sociales y sitios con sesión.
+- **Croma**: `CROMA_API_KEY`, `MOCK_CROMA=false`.
 - **Twilio + ngrok** (fase 3/4): `ngrok http 8000`, copiar la URL en `PUBLIC_BASE_URL`. Las llamadas reales solo van a los celulares del equipo (`TEAM_PHONE_*`).
 
 ## Guion de demo (2 minutos)
