@@ -30,6 +30,12 @@
 | P1 | ¿Cuándo paga el proveedor? (día, 30 días, factura) | ✅ respondida |
 | P2 | ¿Cómo paga? (transferencia, factura, etc.) | ✅ respondida |
 | P3 | ¿Qué pasa si el proveedor no paga? | ✅ respondida |
+| P4 | ¿Anticipo o pago contra entrega? ¿Cuánto anticipo? | ✅ respondida |
+| P5 | ¿Qué pasa si el camionero no se presenta? ¿Qué pasa si el proveedor no acusa? | ✅ respondida |
+| P6 | ¿Interés moratorio por día de atraso? | ✅ respondida |
+| P7 | ¿Quién retiene el anticipo? ¿El viaje se cierra sin pago? | ✅ respondida |
+
+> Diseño completo en `maxi/desarrollo/pago-seguro.md` (2026-12-06).
 
 ## Negociación de tarifa
 
@@ -147,7 +153,7 @@
 | # | Pregunta | Respuesta | Fuente | Fecha |
 |---|----------|-----------|--------|-------|
 | G1 | ¿Gremio independiente o gremio grande? ¿Ambos? | **Gremio independiente primero.** El producto actual es para camionero dueño de su camión. Gremios grandes después, con investigación legal. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
-| P1 | ¿Cuándo paga el proveedor? | **30 días desde la factura.** Es lo que usa el comprobante v1 y es lo más común en el sector. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
+| P1 | ¿Cuándo paga el proveedor? | **Depende de la modalidad:** en el piloto sin protección, 50% antes del retiro y saldo dentro de 24 horas desde la evidencia de entrega; en empresas con crédito, plazo explícito de hasta 30 días desde la factura. En el producto protegido, el 100% se reserva antes de aceptar y se libera según hitos. | `maxi/desarrollo/pago-seguro.md` + SII | 2026-12-06 |
 | F5 | ¿Qué es la evidencia? | **Foto + fecha real.** El camionero saca una foto de la carga; el bot captura la fecha/hora real del sistema. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | F6 | ¿Cómo se captura la fecha/hora? | **Fecha/hora real del sistema**, no del mensaje. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | N1 | ¿Se puede negociar la tarifa? | **Sí, el camionero negocia con el proveedor.** El camionero puede decir un precio; el bot acepta o contraoferta. Es lo que hace el bot actual. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
@@ -165,8 +171,8 @@
 | C2 | ¿El camionero declara cajas o el proveedor? | **El proveedor declara el volumen y peso totales.** El camionero declara su camión (medidas, peso). | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | C3 | ¿Qué pasa si el proveedor dice "1.000 cajas" pero no dice peso ni volumen? | **El bot pregunta.** Nunca estima — pide volumen y peso totales. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | C4 | ¿Cómo se valida "exacto"? | **El proveedor dice volumen y peso totales.** El bot valida contra el camión del camionero. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
-| P2 | ¿Cómo paga? | **Transferencia bancaria.** Es lo más común en el sector. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
-| P3 | ¿Qué pasa si el proveedor no paga? | **El bot avisa al camionero.** El camionero decide qué hacer. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
+| P2 | ¿Cómo paga? | **Transferencia bancaria en el piloto.** Para pago protegido se integrará un tercero de pagos habilitado; Vuelta Llena no custodiará fondos. | `maxi/desarrollo/pago-seguro.md` + Ley 21.521/CMF | 2026-12-06 |
+| P3 | ¿Qué pasa si el proveedor no paga? | **El bot registra atraso, notifica, abre reclamo y bloquea nuevas cargas protegidas.** El viaje puede quedar entregado operativamente, pero no se muestra como financieramente cerrado. | `maxi/desarrollo/pago-seguro.md` | 2026-12-06 |
 | T1 | ¿En qué canal se hace el flujo? | **Telegram para ahora** (demo/prueba). WhatsApp para el futuro — la verificación de WhatsApp Business se demora mucho. Dejar en claro que el futuro es WhatsApp solamente. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | E1 | ¿Qué es legal con la evidencia? | **Almacenamiento y envío son legales.** La evidencia (foto + fecha) se almacena y envía al proveedor. Es prueba de recepción y entrega. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | E3 | ¿La evidencia es legal para almacenar y enviar? | **Sí.** Almacenamiento y envío son legales. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
@@ -184,3 +190,7 @@
 | S5 | Si NO cabe: ¿el bot envía la oferta? | **No.** Si no cabe, simplemente no le llega la oferta al camionero. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | S6 | Si el camionero NO acepta: ¿qué pasa? | **FIN. Sigue en búsqueda de otras cargas.** | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
 | A7 | ¿Qué pasa si el proveedor necesita más rapidez y está dispuesto a pagar más? | **El bot debe priorizar esa carga.** El proveedor puede pagar más por más rapidez — el bot debe tener en cuenta la urgencia del proveedor y priorizar esa carga en la agenda. | Decisión de Maxi, 2026-12-06 | 2026-12-06 |
+| P4 | ¿Anticipo o pago contra entrega? ¿Cuánto anticipo? | **Piloto:** anticipo directo del 50% antes del retiro y saldo dentro de 24 horas desde la evidencia de entrega. **Producto protegido:** reservar 100% con un tercero habilitado y liberar por hitos. El 50% mitiga riesgo, pero no garantiza el saldo. | `maxi/desarrollo/pago-seguro.md` | 2026-12-06 |
+| P5 | ¿Qué pasa si el camionero no se presenta? ¿Qué pasa si el proveedor no acusa? | **No presentación:** incidencia, reembolso según las condiciones pactadas, reputación afectada y reasignación. **Sin acuse:** notificación bilateral, reclamo y pago en `liberación_pendiente`; no se libera ni se pierde automáticamente por silencio. | `maxi/desarrollo/pago-seguro.md` | 2026-12-06 |
+| P6 | ¿Interés moratorio por día de atraso? | **No se fija un porcentaje inventado.** Se registra vencimiento, días de atraso y reclamo; cualquier interés debe quedar pactado y ser compatible con la normativa del país. | `maxi/desarrollo/pago-seguro.md` + SII | 2026-12-06 |
+| P7 | ¿Quién retiene el anticipo? ¿El viaje se cierra sin pago? | **Vuelta Llena no retiene fondos.** En el piloto se registra transferencia directa; en producto, un tercero habilitado procesa/reserva. El viaje puede cerrarse como entregado, pero el pago queda abierto hasta `pagado`, `reembolsado` o `en_disputa`. | `maxi/desarrollo/pago-seguro.md` + Ley 21.521/CMF | 2026-12-06 |
