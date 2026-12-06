@@ -98,10 +98,18 @@ function pintarRanking() {
   const v = S.ranking.filter((m) => !m.descartada), x = S.ranking.filter((m) => m.descartada);
   $("r-stats").textContent = S.ranking.length ? `${v.length} calzan · ${x.length} descartadas` : "";
   if (!S.ranking.length) return;
+  const badge = (m) => {
+    const v = m.verificacion;
+    if (!v || v.estado === "sin_datos") return "";
+    const sim = v.fuente === "simulado" ? " (dato simulado)" : "";
+    return v.estado === "verificado"
+      ? `<span class="vf ok">✓ ${esc(m.carga.contacto)}: ${esc(v.detalle)}${sim}</span>`
+      : `<span class="vf warn">⚠ ${esc(m.carga.contacto)}: ${esc(v.detalle)}${sim}</span>`;
+  };
   const fila = (m, i) => `<div class="rk ${m.carga.id === S.negCargaId ? "sel" : ""}">
       <span class="n">${i + 1}</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}</span>
       <span class="sc">${m.puntaje}</span><span class="m"><b style="width:${m.puntaje}%"></b></span>
-      <span class="e">${esc(m.explicacion.join(", "))}${m.carga.precio ? " · ofrece " + clp(m.carga.precio) : ""}</span></div>`;
+      <span class="e">${esc(m.explicacion.filter((e) => !e.startsWith("ojo:") && !e.startsWith("dueño ")).join(", "))}${m.carga.precio ? " · ofrece " + clp(m.carga.precio) : ""}</span>${badge(m)}</div>`;
   const desc = (m) => `<div class="rk x"><span class="n">–</span><span class="t">${esc(m.carga.tipo_carga)} · ${esc(m.carga.origen)} → ${esc(m.carga.destino)}</span><span class="e">Descartada: ${esc(m.motivo)}</span></div>`;
   $("rank").innerHTML = (v.length ? v.map(fila).join("") : '<p class="empty">Ninguna carga calza todavía.</p>')
     + (x.length ? `<details class="desc"><summary>Ver ${x.length} descartadas y por qué</summary>${x.map(desc).join("")}</details>` : "");
@@ -109,11 +117,11 @@ function pintarRanking() {
 
 // ---------- agente ----------
 // estado del agente -> paso de la franja (1 chofer habla … 5 chofer confirma)
-const PASO = { escuchando: 0, leyendo: 1, matching: 2, esperando_cargas: 2, llamando: 3, negociando: 3, esperando_confirmacion: 4, confirmado: 5 };
+const PASO = { escuchando: 0, leyendo: 1, matching: 2, esperando_cargas: 2, llamando: 3, negociando: 3, esperando_confirmacion: 4, confirmando_cliente: 4, confirmado: 5 };
 const ESTADO_TEL = {
   idle: "tu despachador · en línea", escuchando: "escuchando tu audio…", leyendo: "revisando el grupo de cargas…",
   matching: "buscando la mejor carga…", esperando_cargas: "atento a nuevas cargas…", llamando: "llamando al dueño de la carga…",
-  negociando: "negociando el precio…", esperando_confirmacion: "esperando tu respuesta", confirmado: "carga confirmada",
+  negociando: "negociando el precio…", esperando_confirmacion: "esperando tu respuesta", confirmando_cliente: "confirmando con el cliente…", confirmado: "carga confirmada",
 };
 function pintarEstado(estado, detalle) {
   const idx = PASO[estado] ?? -1;
@@ -151,6 +159,22 @@ function resultadoNeg(r) {
   $("neg").scrollTop = $("neg").scrollHeight;
 }
 
+function pintarComprobante(c) {
+  $("neg").insertAdjacentHTML("beforeend", `<div class="comp">
+    <div class="comp-h"><b>Comprobante de tarifa pactada</b><span>${esc(c.folio)} · ${esc(c.emitido)}</span></div>
+    <dl>
+      <dt>Carga</dt><dd>${esc(c.carga)}</dd><dt>Ruta</dt><dd>${esc(c.ruta)}</dd>
+      <dt>Retiro</dt><dd>${esc(c.retiro)}</dd><dt>Dueño</dt><dd>${esc(c.dueno_carga)}</dd>
+      <dt>Tarifa</dt><dd class="pz">${clp(c.tarifa_pactada)}</dd><dt>Pago</dt><dd>${esc(c.plazo_pago)}</dd>
+      <dt>Espera</dt><dd>${esc(c.espera_incluida)}</dd>
+    </dl><small>Enviado al chofer y al dueño de la carga</small></div>`);
+  $("neg").scrollTop = $("neg").scrollHeight;
+}
+function pintarWa() {
+  $("wa").textContent = S.wa ? "WhatsApp conectado: " + S.wa : "";
+  $("wa").hidden = !S.wa;
+}
+
 // ---------- contadores ----------
 const animar = (el, hasta, fmt) => {
   const desde = +(el.dataset.v || 0), t0 = performance.now();
@@ -185,9 +209,11 @@ function snapshot(s) {
   for (const it of s.chat_chofer || []) burbuja({ ...it, audio: null });
   for (const l of s.negociacion?.transcript || []) lineaNeg(l);
   resultadoNeg(s.negociacion?.resultado);
+  if (s.comprobante) pintarComprobante(s.comprobante);
+  S.wa = s.whatsapp; pintarWa();
   pintarRanking(); pintarEstado(s.estado); pintarContadores(s.contadores || {}); pintarReproductor(s.reproductor || {});
   const md = s.modos || {};
-  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"]]
+  $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["croma", "Croma"]]
     .map(([k, n]) => `<span class="${md[k] ? "real" : ""}">${n}: ${md[k] ? "real" : "simulado"}</span>`).join("");
   dibujarMapa();
 }
@@ -209,6 +235,8 @@ const H = {
   negociacion_inicio: (d) => { S.negCargaId = d.carga_id; $("neg").innerHTML = ""; $("neg-h").textContent = "Llamada con " + d.contacto; pintarRanking(); dibujarMapa(); },
   transcript: lineaNeg,
   negociacion_fin: resultadoNeg,
+  comprobante: pintarComprobante,
+  whatsapp: (d) => { S.wa = d.numero; pintarWa(); },
   confirmado: (d) => pintarContadores(d.contadores),
 };
 

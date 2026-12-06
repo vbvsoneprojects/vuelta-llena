@@ -11,7 +11,7 @@ from typing import Optional
 from app import db
 from app.config import settings
 from app.events import bus
-from app.geo import coords, km_ruta, normalizar
+from app.geo import buscar_lugares, coords, km_ruta, normalizar
 from app.models import Carga, Match, Mensaje, PerfilViaje, ResultadoNegociacion
 from extraction import cargas as ext_cargas
 from extraction import perfil as ext_perfil
@@ -19,7 +19,9 @@ from matching.engine import rankear
 from negotiation import mock as neg_mock
 from negotiation.policy import clp
 from simulator.player import Reproductor
+from verification import croma
 from voice import tts
+from whatsapp import twilio_wa
 
 log = logging.getLogger("agente")
 
@@ -59,6 +61,8 @@ class Agente:
         self.negociacion: dict = {}               # {carga_id, contacto, transcript, resultado}
         self.propuesta: Optional[ResultadoNegociacion] = None
         self.chat_chofer: list[dict] = []
+        self.comprobante: Optional[dict] = None
+        self.chofer_wa: Optional[str] = getattr(self, "chofer_wa", None)   # se mantiene entre reinicios
         self.contadores = {"km_evitados": 0.0, "plata": 0, "co2_kg": 0.0, "viajes": 0}
         self.reproductor.reiniciar()
         if publicar:
@@ -69,8 +73,10 @@ class Agente:
             "estado": self.estado, "perfil": self.perfil, "mensajes": self.mensajes,
             "cargas": list(self.cargas.values()), "ranking": self.ranking, "negociacion": self.negociacion,
             "propuesta": self.propuesta, "chat_chofer": self.chat_chofer, "contadores": self.contadores,
-            "reproductor": self.reproductor.estado(), "coords": self._coords(),
-            "modos": {"llm": not settings.MOCK_LLM, "voz": not settings.MOCK_VOICE, "llamadas": not settings.MOCK_CALLS},
+            "reproductor": self.reproductor.estado(), "coords": self._coords(), "comprobante": self.comprobante,
+            "whatsapp": twilio_wa.enmascarar(self.chofer_wa) if self.chofer_wa else None,
+            "modos": {"llm": not settings.MOCK_LLM, "voz": not settings.MOCK_VOICE, "llamadas": not settings.MOCK_CALLS,
+                      "whatsapp": twilio_wa.disponible(), "croma": croma.disponible()},
         }
 
     def _coords(self) -> dict:
@@ -90,6 +96,8 @@ class Agente:
         item = {"rol": "agente", "texto": texto, "audio": audio, "ts": time.time()}
         self.chat_chofer.append(item)
         bus.publish("chat_chofer", item)
+        if self.chofer_wa:
+            twilio_wa.enviar(self.chofer_wa, texto, audio if audio and audio.startswith("http") else None)
 
     # ---------- grupo de cargas ----------
     async def recibir_mensaje(self, msg: Mensaje) -> None:
@@ -115,14 +123,27 @@ class Agente:
         db.guardar_mensaje(msg, clasif.tipo, fuente)
         bus.publish("clasificacion", {**item, "carga": carga, "coords": self._coords() if carga else None})
         if carga and not carga.duplicada_de and self.perfil and self.estado in ("matching", "esperando_cargas"):
-            self._rankear()
+            await self._rankear()
             if self.estado == "esperando_cargas" and self._mejor():
                 self._lanzar(self._negociar_siguiente())
 
-    def _rankear(self) -> None:
-        if self.perfil:
-            self.ranking = rankear(self.perfil, list(self.cargas.values()))
-            bus.publish("ranking", self.ranking)
+    async def _rankear(self) -> None:
+        if not self.perfil:
+            return
+        ranking = rankear(self.perfil, list(self.cargas.values()))
+        validas = [m for m in ranking if not m.descartada]
+        # Verifica a los dueños de las 5 mejores cargas (Croma / Poder Judicial) y castiga antecedentes de cobro
+        top = validas[:5]
+        for m, v in zip(top, await asyncio.gather(*(croma.verificar(m.carga.contacto) for m in top))):
+            m.verificacion = v
+            if v["estado"] == "con_antecedentes":
+                m.puntaje = max(0, m.puntaje - 15)
+                m.explicacion.append("ojo: " + v["detalle"])
+            elif v["estado"] == "verificado":
+                m.explicacion.append("dueño " + v["detalle"])
+        validas.sort(key=lambda m: (-m.puntaje, m.desvio_km))
+        self.ranking = validas + [m for m in ranking if m.descartada]
+        bus.publish("ranking", self.ranking)
 
     def _mejor(self) -> Optional[Match]:
         return next((m for m in self.ranking if not m.descartada and m.carga.id not in self.intentadas), None)
@@ -133,8 +154,12 @@ class Agente:
         self._flujo = asyncio.create_task(coro)
 
     # ---------- chofer ----------
-    async def mensaje_chofer(self, texto: str, audio: Optional[str] = None) -> None:
-        item = {"rol": "chofer", "texto": texto, "audio": audio, "ts": time.time()}
+    async def mensaje_chofer(self, texto: str, audio: Optional[str] = None, canal: str = "dashboard",
+                             numero: Optional[str] = None) -> None:
+        if numero and numero != self.chofer_wa:
+            self.chofer_wa = numero
+            bus.publish("whatsapp", {"numero": twilio_wa.enmascarar(numero)})
+        item = {"rol": "chofer", "texto": texto, "audio": audio, "ts": time.time(), "canal": canal}
         self.chat_chofer.append(item)
         bus.publish("chat_chofer", item)
 
@@ -148,13 +173,18 @@ class Agente:
             else:
                 await self._decir_al_chofer("No te entendí. ¿Confirmo la carga? Dime sí o no.")
             return
+        if len(buscar_lugares(texto)) == 0:
+            await self._decir_al_chofer(
+                "Hola, soy Vuelta Llena. Cuéntame hacia dónde vas y yo te busco carga. Por ejemplo: "
+                "\"voy saliendo de Santiago a San Antonio, quedo libre a las 3, refrigerado 24 pallets, mínimo 350 lucas\".")
+            return
         self._lanzar(self._flujo_completo(texto))
 
     async def _flujo_completo(self, texto: str) -> None:
         try:
             self._set_estado("escuchando", "Entendiendo al chofer")
             self.perfil, fuente = await ext_perfil.extraer(texto)
-            self.intentadas, self.propuesta, self.negociacion = set(), None, {}
+            self.intentadas, self.propuesta, self.negociacion, self.comprobante = set(), None, {}, None
             bus.publish("perfil", {"perfil": self.perfil, "fuente": fuente, "coords": self._coords()})
             p = self.perfil
             await self._decir_al_chofer(
@@ -172,7 +202,7 @@ class Agente:
                 await asyncio.wait(list(self._pendientes), timeout=20)
 
             self._set_estado("matching", "Comparando cargas con tu viaje")
-            self._rankear()
+            await self._rankear()
             await asyncio.sleep(2.5)
             await self._negociar_siguiente()
         except asyncio.CancelledError:
@@ -226,10 +256,33 @@ class Agente:
         self.contadores["co2_kg"] = round(self.contadores["co2_kg"] + co2, 1)
         self.contadores["viajes"] += 1
         db.guardar_viaje(p, carga, r, km, co2)
+        # Paso 7: el agente le confirma al dueño de la carga y deja la tarifa pactada por escrito
+        self._set_estado("confirmando_cliente", f"Confirmando con {carga.contacto}")
+        for rol, texto in [
+            ("agente", f"Le confirmo: el camión llega a las {r.hora_carga} a {r.direccion}. Tarifa pactada "
+                       f"{clp(r.precio_final)}, pago a 30 días desde la factura. Le mando el comprobante por WhatsApp."),
+            ("contraparte", "Perfecto, lo esperamos. Gracias."),
+        ]:
+            linea = {"rol": rol, "texto": texto}
+            self.negociacion.setdefault("transcript", []).append(linea)
+            bus.publish("transcript", linea)
+            await asyncio.sleep(settings.NEGOTIATION_STEP_S / 2)
+        self.comprobante = {
+            "folio": f"VL-{int(time.time()) % 100000:05d}", "emitido": time.strftime("%d-%m-%Y %H:%M"),
+            "chofer_camion": {"refrigerado": "Rampla refrigerada", "seco": "Rampla seca", "cama_baja": "Cama baja"}[p.tipo_camion],
+            "dueno_carga": carga.contacto, "carga": f"{carga.pallets or ''} {'pallets de ' if carga.pallets else ''}{carga.tipo_carga}".strip(),
+            "ruta": f"{carga.origen} → {carga.destino}", "retiro": f"{r.hora_carga}, {r.direccion}",
+            "tarifa_pactada": r.precio_final, "plazo_pago": "30 días desde la recepción de la factura",
+            "espera_incluida": "60 min; después se registra como tiempo de espera",
+        }
+        bus.publish("comprobante", self.comprobante)
         self._set_estado("confirmado", "Carga confirmada")
         bus.publish("confirmado", {"resultado": r, "carga": carga, "contadores": self.contadores})
+        c = self.comprobante
         await self._decir_al_chofer(
-            f"Listo, confirmado. Te espera {r.direccion} a las {r.hora_carga}. ¡Buen viaje de vuelta!")
+            f"Listo, confirmado con {carga.contacto}. Te espera {r.direccion} a las {r.hora_carga}. "
+            f"Comprobante {c['folio']}: {c['carga']}, {c['ruta']}, tarifa pactada {clp(r.precio_final)}, "
+            f"pago a 30 días. ¡Buen viaje de vuelta!")
 
 
 agente = Agente()

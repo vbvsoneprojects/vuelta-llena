@@ -59,6 +59,7 @@ class Match(BaseModel):
     motivo: Optional[str] = None        # por qué se descartó
     explicacion: list[str] = []         # frases cortas, en orden de importancia
     precio_objetivo: Optional[int] = None
+    verificacion: Optional[dict] = None   # resultado de verification/croma.py
 
 
 class LineaConversacion(BaseModel):

@@ -2,8 +2,8 @@
 import asyncio
 import logging
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -12,6 +12,7 @@ from app.config import ROOT, settings
 from app.events import bus, sse
 from app.models import Mensaje
 from voice import stt
+from whatsapp import twilio_wa
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 app = FastAPI(title="Vuelta Llena")
@@ -120,3 +121,38 @@ def config():
     return {"mock_llm": settings.MOCK_LLM, "mock_voice": settings.MOCK_VOICE, "mock_calls": settings.MOCK_CALLS,
             "llm_activo": not settings.MOCK_LLM and bool(settings.LLM_API_KEY),
             "stt_activo": stt.disponible()}
+
+
+# ---------- WhatsApp del chofer (Twilio) ----------
+TWIML_VACIO = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>'
+log = logging.getLogger("webhook")
+
+
+@app.post("/webhooks/whatsapp")
+async def whatsapp_webhook(request: Request):
+    """Twilio llama aquí cada vez que el chofer escribe o manda un audio al número del agente."""
+    params = {k: v for k, v in (await request.form()).items()}
+    url = (settings.PUBLIC_BASE_URL.rstrip("/") + request.url.path) if settings.PUBLIC_BASE_URL else str(request.url)
+    if settings.TWILIO_AUTH_TOKEN and not twilio_wa.validar_firma(url, params, request.headers.get("X-Twilio-Signature", "")):
+        log.warning("Firma de Twilio inválida para %s (¿PUBLIC_BASE_URL coincide con la URL de ngrok?)", url)
+        raise HTTPException(403, "Firma inválida")
+
+    numero = params.get("From", "")
+    texto = (params.get("Body") or "").strip()
+    n_media = int(params.get("NumMedia") or 0)
+    if n_media:
+        tipo = params.get("MediaContentType0", "")
+        log.info("Media recibida de %s: %s", twilio_wa.enmascarar(numero), tipo)
+        if tipo.startswith("audio"):
+            if stt.disponible():
+                try:
+                    datos = await twilio_wa.descargar_media(params["MediaUrl0"])
+                    texto = (await stt.transcribir(datos, "nota_de_voz.ogg")) or texto
+                except Exception as e:
+                    log.warning("No se pudo transcribir el audio: %s", e)
+            if not texto:
+                twilio_wa.enviar(numero, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
+                return Response(TWIML_VACIO, media_type="application/xml")
+    if texto:
+        asyncio.create_task(agente.mensaje_chofer(texto, canal="whatsapp", numero=numero))
+    return Response(TWIML_VACIO, media_type="application/xml")
