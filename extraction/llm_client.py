@@ -26,9 +26,15 @@ def _cliente():
 
 
 def _json_de(texto: str):
-    texto = texto.strip()
+    texto = re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S).strip()   # modelos con razonamiento
     texto = re.sub(r"^```(?:json)?|```$", "", texto, flags=re.M).strip()
+    inicio, fin = texto.find("{"), texto.rfind("}")
+    if inicio >= 0 and fin > inicio:
+        texto = texto[inicio:fin + 1]
     return json.loads(texto)
+
+
+_usa_response_format = True   # algunos proveedores no aceptan response_format; se desactiva al primer rechazo
 
 
 async def completar_json(system: str, user: str, modelo: Type[T], intentos: int = 2) -> Optional[T]:
@@ -40,12 +46,20 @@ async def completar_json(system: str, user: str, modelo: Type[T], intentos: int 
         {"role": "system", "content": f"{system}\n\nResponde SOLO con un objeto JSON válido que cumpla este JSON Schema:\n{schema}"},
         {"role": "user", "content": user},
     ]
+    global _usa_response_format
     for intento in range(intentos):
         try:
-            r = await _cliente().chat.completions.create(
-                model=settings.LLM_MODEL, messages=mensajes, temperature=0,
-                response_format={"type": "json_object"},
-            )
+            extra = {"response_format": {"type": "json_object"}} if _usa_response_format else {}
+            try:
+                r = await _cliente().chat.completions.create(
+                    model=settings.LLM_MODEL, messages=mensajes, temperature=0, **extra)
+            except Exception as e:
+                if not extra or "400" not in str(e) and "response_format" not in str(e):
+                    raise
+                log.info("El proveedor no acepta response_format; sigo sin él")
+                _usa_response_format = False
+                r = await _cliente().chat.completions.create(
+                    model=settings.LLM_MODEL, messages=mensajes, temperature=0)
             contenido = r.choices[0].message.content or ""
             return modelo.model_validate(_json_de(contenido))
         except (ValidationError, json.JSONDecodeError) as e:

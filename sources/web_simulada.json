@@ -1,0 +1,8 @@
+[
+ {"autor": "portal de fletes (simulado)", "fuente": "web", "url": "https://ejemplo.invalid/avisos/123", "hora": "web",
+  "texto": "Se requiere camión refrigerado de Melipilla a San Antonio, 20 pallets de paltas, retiro hoy 17:00, pago 390 lucas. Exportadora Andes Ficticia SpA"},
+ {"autor": "bolsa de cargas (simulado)", "fuente": "web", "url": "https://ejemplo.invalid/cargas/88", "hora": "web",
+  "texto": "Flete Santiago a Rancagua, 14 pallets de abarrotes, hoy 18:00, 260 lucas"},
+ {"autor": "avisos clasificados (simulado)", "fuente": "web", "url": "https://ejemplo.invalid/clasificados/7", "hora": "web",
+  "texto": "Busco transporte de madera Talagante a San Antonio 28 ton cama baja, 480 mil, mañana"}
+]

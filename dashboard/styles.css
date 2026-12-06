@@ -139,3 +139,23 @@ details.desc summary { cursor: pointer; color: var(--mute); padding: .4rem 0; fo
   .split { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* verificación del dueño de la carga */
+.vf { grid-column: 2 / 4; font-size: .74rem; font-weight: 700; padding: .05rem .4rem; border-radius: 4px; justify-self: start; }
+.vf.ok { background: rgba(20,162,116,.2); color: #9fe5c8; }
+.vf.warn { background: rgba(255,170,0,.18); color: #ffc766; }
+/* comprobante */
+.comp { flex: none; border: 2px dashed var(--green2); border-radius: 10px; padding: .5rem .7rem; background: rgba(20,162,116,.08); animation: in .3s; }
+.comp-h { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; }
+.comp-h span { color: var(--mute); font-size: .75rem; }
+.comp dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; margin: .35rem 0; font-size: .8rem; }
+.comp dt { color: var(--mute); } .comp dd { margin: 0; }
+.comp dd.pz { font-weight: 900; color: var(--orange2); }
+.comp small { color: var(--mute); font-size: .7rem; }
+.wa { align-self: stretch; margin: 0 .8rem .4rem; padding: .25rem .6rem; border-radius: 6px; background: #075e54; font-size: .8rem; font-weight: 700; }
+.wa[hidden] { display: none; }
+
+/* avisos encontrados en la web */
+.msg.web { background: #1d2633; }
+.msg.web .a { color: #7fb3ff; }
+.tag.w { background: #3b82c4; color: #fff; font-style: normal; }

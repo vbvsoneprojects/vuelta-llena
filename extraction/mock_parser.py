@@ -62,9 +62,19 @@ def _hora(t: str) -> Optional[str]:
         if m.group(3):
             return f"{int(m.group(3)):02d}:00"
         return f"{int(m.group(1)):02d}:{m.group(2)}"
+    if m := re.search(r"\ba las (\d{1,2})\b", t):
+        h = int(m.group(1))
+        return f"{h + 12 if 1 <= h <= 7 else h:02d}:00"   # "a las 3" = 15:00
     if "medio dia" in t or "mediodia" in t:
         return "12:00"
     return None
+
+
+def _ahora() -> str:
+    """Hora actual. En la demo se fija con DEMO_HORA para que calce con las cargas del simulador."""
+    import datetime
+    from app.config import settings
+    return settings.DEMO_HORA or datetime.datetime.now().strftime("%H:%M")
 
 
 def _fecha(t: str) -> Optional[str]:
@@ -126,6 +136,7 @@ def extraer_carga(msg: Mensaje) -> ClasificacionMensaje:
         return ClasificacionMensaje(tipo="otro")
 
     fono = _RE_FONO.search(msg.texto)
+    empresa = re.search(r"([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ&.\- ]{2,40}?\s(?:SpA|Ltda\.?|S\.A\.|EIRL))\b", msg.texto)
     carga = Carga(
         mensaje_id=msg.id,
         origen=origen,
@@ -138,7 +149,7 @@ def extraer_carga(msg: Mensaje) -> ClasificacionMensaje:
         requiere_frio=_contiene(t, FRIO_PALABRAS) or tipo in FRIO_POR_TIPO,
         requiere_cama_baja=_contiene(t, CAMA_BAJA) or tipo in CAMA_BAJA_POR_TIPO,
         precio=precio,
-        contacto=fono.group(0) if fono else msg.autor,
+        contacto=fono.group(0) if fono else empresa.group(1).strip() if empresa else msg.autor,
         texto_original=msg.texto,
         confianza=round(min(1.0, 0.3 + 0.12 * senales + (0.1 if origen and destino else 0)), 2),
     )
@@ -152,7 +163,8 @@ def extraer_perfil(texto: str) -> PerfilViaje:
     origen = destino = None
     for pos, nombre in lugares:
         antes = t[max(0, pos - 30):pos]
-        if re.search(r"(volver|vuelta|regreso|regresar|retorno|pa|para|hacia|hasta|casa en|vivo en)\b[^,.]*$", antes):
+        if re.search(r"\b(saliendo|salgo|voy|vamos|rumbo|camino|devuelvo|regreso)\s+(a|pa|para|hacia)\s*$", antes) \
+                or re.search(r"(volver|vuelta|regreso|regresar|retorno|pa|para|hacia|hasta|casa en|vivo en)\b[^,.]*$", antes):
             destino = destino or nombre
         else:
             origen = origen or nombre
@@ -180,7 +192,7 @@ def extraer_perfil(texto: str) -> PerfilViaje:
     return PerfilViaje(
         origen=origen or "Santiago",
         destino=destino or "San Antonio",
-        hora_disponible=_hora(t) or "15:00",
+        hora_disponible=_hora(t) or (_ahora() if _contiene(t, ("saliendo", "salgo", "ahora", "altiro")) else "15:00"),
         tipo_camion=tipo,
         capacidad_pallets=pallets,
         capacidad_ton=ton,

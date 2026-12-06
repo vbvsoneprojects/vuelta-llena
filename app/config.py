@@ -36,12 +36,23 @@ class Settings:
 
     TWILIO_ACCOUNT_SID = _str("TWILIO_ACCOUNT_SID")
     TWILIO_AUTH_TOKEN = _str("TWILIO_AUTH_TOKEN")
-    TWILIO_WHATSAPP_FROM = _str("TWILIO_WHATSAPP_FROM")
+    TWILIO_WHATSAPP_FROM = _str("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
+    TWILIO_VALIDATE_SIGNATURE = _bool("TWILIO_VALIDATE_SIGNATURE", True)
+    MOCK_WHATSAPP = _bool("MOCK_WHATSAPP")
+
+    CROMA_API_KEY = _str("CROMA_API_KEY")
+    CROMA_BASE_URL = _str("CROMA_BASE_URL", "https://api.croma.run")
+    MOCK_CROMA = _bool("MOCK_CROMA")
+
+    FIRECRAWL_API_KEY = _str("FIRECRAWL_API_KEY")
+    FIRECRAWL_BASE_URL = _str("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev")
+    MOCK_SCRAPING = _bool("MOCK_SCRAPING")
     TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
     TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
     PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")
 
     PORT = int(_str("PORT", "8000"))
+    DEMO_HORA = _str("DEMO_HORA", "15:00")   # vacío = hora real
     PLAYER_INTERVAL_S = float(_str("PLAYER_INTERVAL_S", "1.2"))
     NEGOTIATION_STEP_S = float(_str("NEGOTIATION_STEP_S", "2.2"))
     MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
