@@ -79,7 +79,7 @@ function updatePitchPosition(k) {
   const position = document.getElementById('pitch-position');
   if (!position) return;
   position.textContent = (k + 1) + ' / ' + secs.length;
-  document.getElementById('pitch-title').textContent = secs[k].dataset.title + ' · ' + secs[k].dataset.time + ' s';
+  document.getElementById('pitch-title').textContent = secs[k].dataset.title;
   document.getElementById('prev-section').disabled = k === 0;
   document.getElementById('next-section').disabled = k === secs.length - 1;
 }
@@ -96,14 +96,14 @@ function paintClock() {
 function endPitch() {
   presenting = false; controls.hidden = true;
   document.body.classList.remove('presenting');
-  $('#present').textContent = 'Presentar · 4 min';
+  $('#present').textContent = 'Recorrer';
   video.pause();
 }
 $('#present').addEventListener('click', () => {
   if (presenting) { endPitch(); return; }
   presenting = true; clockPaused = false; elapsed = 0; clockStarted = performance.now();
   controls.hidden = false; document.body.classList.add('presenting');
-  $('#present').textContent = 'Salir de presentación';
+  $('#present').textContent = 'Cerrar recorrido';
   $('#pause-pitch').textContent = 'Pausar';
   secs[0].scrollIntoView({ behavior: 'instant' }); paintClock(); updatePitchPosition(0);
 });

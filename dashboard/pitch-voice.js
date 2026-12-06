@@ -10,20 +10,25 @@ const stages = [
 ];
 let index = 0;
 const synth = window.speechSynthesis;
-function showConversation(show) {
-  el('registration-copy').hidden = show;
-  el('registration-preview').hidden = show;
+function showPanel(panel) {
+  const show = panel === 'conversation';
+  el('registration-copy').hidden = panel !== 'onboarding';
+  el('registration-preview').hidden = panel !== 'onboarding';
   el('conversation-copy').hidden = !show;
   el('phone').hidden = !show;
-  el('show-conversation').classList.toggle('active', show);
-  el('show-onboarding').classList.toggle('active', !show);
-  el('show-conversation').setAttribute('aria-pressed', String(show));
-  el('show-onboarding').setAttribute('aria-pressed', String(!show));
+  el('video-copy').hidden = panel !== 'video';
+  el('video-panel').hidden = panel !== 'video';
+  ['video', 'onboarding', 'conversation'].forEach(name => {
+    el('show-' + name).classList.toggle('active', panel === name);
+    el('show-' + name).setAttribute('aria-pressed', String(panel === name));
+  });
+  if (panel !== 'video') el('pitch-video').pause();
   synth?.cancel();
 }
-el('show-conversation').addEventListener('click', () => showConversation(true));
-el('receive-button').addEventListener('click', () => showConversation(true));
-el('show-onboarding').addEventListener('click', () => showConversation(false));
+el('show-conversation').addEventListener('click', () => showPanel('conversation'));
+el('receive-button').addEventListener('click', () => showPanel('conversation'));
+el('show-onboarding').addEventListener('click', () => showPanel('onboarding'));
+el('show-video').addEventListener('click', () => showPanel('video'));
 function render(narrate = false) {
   const s = stages[index];
   el('voice-status').textContent = s.status;
@@ -63,3 +68,15 @@ new IntersectionObserver(entries => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) synth?.cancel(); });
 window.addEventListener('pagehide', () => synth?.cancel());
 render();
+
+function updateCost() {
+  const values = ['cost-km', 'cost-efficiency', 'cost-diesel', 'cost-tolls'].map(id => el(id).value.trim());
+  const [km, efficiency, diesel, tolls] = values.map(Number);
+  if (values.some(v => !v) || ![km, efficiency, diesel, tolls].every(Number.isFinite) || km < 0 || efficiency <= 0 || diesel < 0 || tolls < 0) {
+    el('return-cost').textContent = 'Ingresa valores válidos; el rendimiento debe ser mayor que cero.';
+    return;
+  }
+  el('return-cost').textContent = new Intl.NumberFormat('es-CL', {style: 'currency', currency: 'CLP', maximumFractionDigits: 0}).format(km / efficiency * diesel + tolls) + ' en combustible y peajes (ejemplo calculado)';
+}
+document.querySelectorAll('.cost-inputs input').forEach(input => input.addEventListener('input', updateCost));
+updateCost();

@@ -308,6 +308,26 @@ dialog > a { display: inline-block; font-size: .8rem; margin-top: .5rem; }
 .team-footer p { margin: .5rem 0; font-size: .95rem; }
 .last h2 em { color: var(--orange2); font-style: normal; }
 #pitch-title { min-width: 10rem; }
+.hero .wrap { max-width: 53rem !important; }
+.hero h1 { font-size: clamp(2.5rem, 4.3vw, 4.8rem); margin-bottom: .8rem; }
+.stat-source { font-size: .78rem; color: #b5c7bd; max-width: 39rem; }
+.opening-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 1.2rem 0; max-width: 43rem; }
+.opening-stats article { padding: 1rem; background: #10251de8; border: 1px solid #3b5a4a; border-radius: 14px; }
+.opening-stats b { color: var(--orange2); font-size: 2rem; line-height: 1; }
+.opening-stats p { font-size: .94rem; line-height: 1.35; margin: .5rem 0; }
+.opening-stats a { font-size: .73rem; color: #b5c7bd; display: block; }
+.return-context { font-size: 1rem; max-width: 40rem; }
+.cost-context { max-width: 42rem; margin-bottom: 1rem; }
+.cost-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.cost-inputs label { display: grid; gap: .25rem; }
+.cost-inputs input { width: 100%; padding: .5rem; border: 1px solid #668675; border-radius: 6px; background: #10251d; color: white; font: inherit; }
+#return-cost { display: block; color: #a5ebcf; font-weight: 700; margin-top: 1rem; }
+.demo-film { width: min(36vw, 31rem); }
+.demo-film video { max-height: 62vh; }
+@media (max-width: 860px) {
+  .opening-stats { grid-template-columns: 1fr; }
+  .demo-film { width: min(100%, 31rem); }
+}
 @media (min-width: 861px) {
   #demo .intelligence { margin-block: 1rem; gap: .3rem; }
   #demo .intelligence span { padding-block: .45rem; }
