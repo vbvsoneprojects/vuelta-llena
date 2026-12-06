@@ -245,7 +245,7 @@ class Agente:
 
     def _mejor(self) -> Optional[Match]:
         return next((m for m in self.ranking if not m.descartada and m.carga.id not in self.intentadas
-                     and m.carga.id not in self.tomadas
+                     and (m.carga.ref or m.carga.id) not in self.tomadas
                      and (not self.modo_real or telegram_neg.es_de_telegram(m.carga))), None)
 
     def _lanzar(self, coro) -> None:
@@ -457,7 +457,7 @@ class Agente:
         self.contadores["plata"] += r.precio_final or 0
         self.contadores["co2_kg"] = round(self.contadores["co2_kg"] + co2, 1)
         self.contadores["viajes"] += 1
-        self.tomadas.add(carga.id)                       # nadie más la negocia; el agente deja de buscar
+        self.tomadas.add(carga.ref or carga.id)   # ese aviso ya se cerró; si el cliente publica otro igual, es otra carga
         # Paso 7: el agente le confirma al dueño de la carga y deja la tarifa pactada por escrito
         self._set_estado("confirmando_cliente", f"Confirmando con {carga.contacto}")
         real = telegram_neg.es_de_telegram(carga)

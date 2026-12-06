@@ -93,3 +93,14 @@ def test_otro_chofer_toma_el_agente_si_el_anterior_solo_espera():
     a.cargas = {"x": CARGA}
     a._cambiar_chofer()
     assert a.estado == "idle" and a.perfil is None and a.chofer_nombre is None and "x" in a.cargas
+
+
+def test_aviso_nuevo_igual_a_uno_ya_cerrado_se_ofrece():
+    from app.agent import Agente
+    from app.models import Match
+    a = Agente()
+    vieja = CARGA.model_copy(update={"ref": "tg:-100:10:777"})
+    nueva = CARGA.model_copy(update={"ref": "tg:-100:99:777"})   # mismo contenido, otro mensaje
+    a.tomadas = {vieja.ref}
+    a.ranking = [Match(carga=nueva, puntaje=80)]
+    assert a._mejor() is not None
