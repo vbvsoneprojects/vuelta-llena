@@ -16,9 +16,10 @@ FORMATO_CHOFER = (
     "🕒 A qué hora quedas libre\n"
     "🚛 Tu camión: refrigerado, rampla seca o cama baja\n"
     "📦 Cuánto te cabe: pallets o toneladas\n"
-    "💰 Lo mínimo que aceptas\n\n"
+    "💰 Lo mínimo que aceptas\n"
+    "🔖 Tu patente (para que el cliente sepa quién llega)\n\n"
     "Ejemplo: \"Quedo libre en Santiago a las 15:00, vuelvo a San Antonio, "
-    "refrigerado 24 pallets, mínimo 350 lucas\""
+    "refrigerado 24 pallets, mínimo 350 lucas, patente HJKL-23\""
 )
 
 FORMATO_CLIENTE = (
@@ -69,3 +70,23 @@ def faltan_carga(c: Carga) -> list[str]:
 def parece_pedido(texto: str) -> bool:
     """Mensaje que habla de mover carga aunque no se haya podido leer como aviso completo."""
     return bool(_PEDIDO.search(normalizar(texto)))
+
+
+_RE_PATENTE = re.compile(r"\b([A-Z]{4})[\s-]?(\d{2})\b|\b([A-Z]{2})[\s-]?(\d{4})\b")
+
+
+def patente(texto: str) -> str | None:
+    """Patente chilena (BBBB-12 o AB-1234) si el chofer la dijo."""
+    m = _RE_PATENTE.search((texto or "").upper())
+    if not m:
+        return None
+    letras, nums = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+    return f"{letras}-{nums}"
+
+
+def limpiar_direccion(texto: str) -> str:
+    """'Si bodega 5 buin a las 17 horas' -> 'Bodega 5 buin'."""
+    t = re.sub(r"^\s*(s[ií]|ok|okey|dale|ya|listo|claro)\b[\s,.:]*", "", texto or "", flags=re.I)
+    t = re.sub(r"[\s,]*(a las|a la|tipo|como a las|hora[s]?:?)\s*\d{1,2}([:.]\d{2})?\s*(hrs?|horas?|am|pm)?\.?\s*$", "", t, flags=re.I)
+    t = t.strip(" ,.")
+    return t[:1].upper() + t[1:] if t else texto

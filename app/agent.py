@@ -4,6 +4,7 @@ idle -> escuchando -> leyendo -> matching -> llamando -> negociando -> esperando
                                          └-> esperando_cargas (si nada calza todavía)
 """
 import asyncio
+import re
 import logging
 import time
 from typing import Optional
@@ -72,7 +73,10 @@ class Agente:
         self.canal_label: Optional[str] = getattr(self, "canal_label", None)
         # Modo real: sin grupo simulado; las cargas llegan de un grupo real de Telegram y se negocia ahí mismo
         self.modo_real: bool = getattr(self, "modo_real", settings.MODO_REAL)
-        self.tomadas: set[str] = getattr(self, "tomadas", set())        # cargas ya cerradas: nadie más las negocia
+        self.tomadas: set[str] = getattr(self, "tomadas", set())
+        self.chofer_nombre: Optional[str] = getattr(self, "chofer_nombre", None)
+        self.chofer_patente: Optional[str] = getattr(self, "chofer_patente", None)
+        self._cliente_cerrado: Optional[tuple] = getattr(self, "_cliente_cerrado", None)   # (chat, user, ts) del último cierre        # cargas ya cerradas: nadie más las negocia
         self._borrador_chofer: Optional[str] = None                       # datos del chofer mientras completa el formato
         self._borradores_grupo: dict = getattr(self, "_borradores_grupo", {})   # (chat, user) -> (texto, ts)
         self.contadores = {"km_evitados": 0.0, "plata": 0, "co2_kg": 0.0, "viajes": 0}
@@ -129,6 +133,13 @@ class Agente:
         """Un mensaje real escrito en el grupo de Telegram donde está el bot."""
         clave = (d["chat_id"], d["user_id"])
         texto = d["texto"]
+        cc = self._cliente_cerrado
+        if cc and (cc[0], cc[1]) == clave and time.time() - cc[2] < 3600 and (
+                "?" in texto or re.search(r"chofer|qui[eé]n|patente|nombre|tel[eé]fono|cami[oó]n|llega", texto, re.I)):
+            await telegram.enviar(d["chat_id"], f"{d['autor']}, " + self._ficha_chofer() +
+                                  " Cualquier cambio, escríbame aquí y se lo paso al chofer.",
+                                  responder_a=d.get("message_id"))
+            return
         if clave in self._borradores_grupo:
             previo, ts = self._borradores_grupo.pop(clave)
             if time.time() - ts < 900:
@@ -136,6 +147,15 @@ class Agente:
         msg = Mensaje(id=30_000 + len(self.mensajes), autor=d["autor"], texto=texto, hora=time.strftime("%H:%M"),
                       fuente="grupo", ref=f"tg:{d['chat_id']}:{d['message_id']}:{d['user_id']}")
         await self.recibir_mensaje(msg)
+
+    def _ficha_chofer(self) -> str:
+        p = self.perfil
+        camion = {"refrigerado": "rampla refrigerada", "seco": "rampla seca", "cama_baja": "cama baja"}[p.tipo_camion] if p else "camión"
+        cap = f" de {p.capacidad_pallets} pallets" if p and p.capacidad_pallets else ""
+        partes = [f"🚛 Chofer: {self.chofer_nombre or 'chofer de Vuelta Llena'}", f"{camion}{cap}"]
+        if self.chofer_patente:
+            partes.append(f"patente {self.chofer_patente}")
+        return " · ".join(partes) + "."
 
     async def _pedir_datos_grupo(self, msg: Mensaje, faltan: list[str]) -> None:
         _, chat_id, msg_id, user_id = msg.ref.split(":", 3)
@@ -219,6 +239,8 @@ class Agente:
         if canal == "telegram" and numero and numero != self.chofer_tg:
             self.chofer_tg, self.chofer_wa = numero, None
             self.canal_label = f"Telegram conectado: {nombre or 'chofer'}"
+        if nombre:
+            self.chofer_nombre = nombre
             bus.publish("whatsapp", {"numero": self.canal_label})
         item = {"rol": "chofer", "texto": texto, "audio": audio, "ts": time.time(), "canal": canal}
         self.chat_chofer.append(item)
@@ -254,6 +276,7 @@ class Agente:
                                             ". Respóndeme solo con eso.")
             return
         self._borrador_chofer = None
+        self.chofer_patente = formatos.patente(completo) or self.chofer_patente
         self._lanzar(self._flujo_completo(completo))
 
     async def _flujo_completo(self, texto: str) -> None:
@@ -365,8 +388,10 @@ class Agente:
         confirmacion = (f"Le confirmo: el camión llega a las {r.hora_carga} a {r.direccion}. Tarifa pactada "
                         f"{clp(r.precio_final)}, pago a 30 días desde la factura.")
         if real:
-            chat_id, msg_id, _ = telegram_neg._ref(carga)
-            await telegram.enviar(chat_id, f"{carga.contacto}: {confirmacion} El comprobante va enseguida.", responder_a=msg_id)
+            chat_id, msg_id, user_id = telegram_neg._ref(carga)
+            self._cliente_cerrado = (chat_id, user_id, time.time())
+            await telegram.enviar(chat_id, f"{carga.contacto}: {confirmacion}\n{self._ficha_chofer()}\n"
+                                           "El comprobante va enseguida.", responder_a=msg_id)
         lineas = [("agente", confirmacion)] if real else [
             ("agente", confirmacion + " Le mando el comprobante por WhatsApp."),
             ("contraparte", "Perfecto, lo esperamos. Gracias."),
@@ -394,7 +419,7 @@ class Agente:
         bus.publish("confirmado", {"resultado": r, "carga": carga, "contadores": self.contadores})
         c = self.comprobante
         await self._decir_al_chofer(
-            f"Listo, confirmado con {carga.contacto}. Te espera {r.direccion} a las {r.hora_carga}. "
+            f"Listo, confirmado con {carga.contacto}. Te espera en {r.direccion} a las {r.hora_carga}. "
             f"Comprobante {c['folio']}: {c['carga']}, {c['ruta']}, tarifa pactada {clp(r.precio_final)}, "
             f"pago a 30 días. ¡Buen viaje de vuelta!")
 
