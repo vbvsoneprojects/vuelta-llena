@@ -74,6 +74,7 @@ ALIAS_EXTRA: dict[str, str] = {
 def normalizar(texto: str) -> str:
     t = unicodedata.normalize("NFKD", texto.lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
+    t = re.sub(r"[\"“”«»]", "", t)          # la transcripción a veces pone comillas: 24 "pallets"
     return re.sub(r"\s+", " ", t).strip()
 
 

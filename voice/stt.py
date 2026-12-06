@@ -4,6 +4,7 @@ Docs: https://elevenlabs.io/docs/api-reference/speech-to-text/convert
 POST /v1/speech-to-text, header xi-api-key, multipart: file + model_id (+ language_code). Respuesta: campo "text".
 """
 import logging
+import re
 from typing import Optional
 
 import httpx
@@ -27,7 +28,7 @@ async def transcribir(audio: bytes, nombre: str = "audio.webm", tipo: str = "app
                              data={"model_id": modelo, "language_code": "es"},
                              files={"file": (nombre, audio, tipo)})
             if r.status_code == 200:
-                texto = (r.json().get("text") or "").strip()
+                texto = re.sub(r"[\"“”«»]", "", r.json().get("text") or "").strip()   # sin comillas: 24 "pallets"
                 log.info("Audio transcrito (%s): %s", modelo, texto[:80])
                 return texto or None
             log.warning("STT %s falló: %s %s", modelo, r.status_code, r.text[:200])
