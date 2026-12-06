@@ -1,5 +1,7 @@
 # Vuelta Llena
 
+**Que el regreso rinda.**
+
 Despachador con IA para camioneros independientes: escucha al chofer, lee los grupos de cargas,
 elige la que calza con su vuelta, negocia el precio por teléfono y le confirma por voz.
 
