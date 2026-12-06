@@ -22,7 +22,11 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 - **4M+ consumidores compensados**, **>$30 mil millones** en compensaciones, **11 demandas colectivas**, **>1.000 demandas de interés general**, **~1.500 inspecciones**.
 - Regiones: Biobío >47k, O'Higgins >28k, Antofagasta >22k, La Araucanía >22k, Metropolitana >12k.
 
-**NO verificado (WebSearch no disponible en esta sesión) — pendiente de verificación:**
+**NO verificado (bloqueo de investigación) — pendiente de verificación:**
+
+- WebSearch no está disponible en esta sesión.
+- La clave de Firecrawl proporcionada fue rechazada por la API (`401 Unauthorized: Invalid token` en `/v2/search` y `/v2/scrape`). El tier keyless de Firecrawl está rate-limited (`429`, retry_after ~49.744 s).
+- **Pendiente**: verificar la clave de Firecrawl (¿es válida? ¿está expirada? ¿es para otro endpoint/base URL?) y luego ejecutar las consultas exactas de abajo.
 
 - Estadísticas específicas de reclamos de camioneros hacia proveedores y viceversa.
 - Foros de camioneros (foros de carga, grupos de WhatsApp) con problemas reportados.
@@ -30,7 +34,7 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 - Tiempos de respuesta reales entre actores (proveedor → camionero, camionero → proveedor).
 - Consultas a SERNAC específicas de "transporte de carga" (los datos verificados son de transporte en general, mayoritariamente pasajeros).
 
-**Consultas exactas para verificar (ejecutar con búsqueda web):**
+**Consultas exactas para verificar (ejecutar con búsqueda web o Firecrawl una vez la clave funcione):**
 
 - `"camioneros" reclamos proveedores Chile`
 - `"camionero" "no me paga" proveedor Chile`
@@ -145,3 +149,14 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 ## 8. Estado
 
 **En entrenamiento — pendiente de verificación del usuario.** No marcar como completo hasta que Maxi confirme.
+
+---
+
+## 9. Script de investigación (Firecrawl)
+
+`maxi/desarrollo/research_firecrawl.py` — script de investigación exhaustiva con Firecrawl.
+
+- **Fase A** (búsquedas): `python maxi/desarrollo/research_firecrawl.py --phase A` — 22 búsquedas sobre reclamos, problemas, tiempos y SERNAC. Guarda resultados en `maxi/desarrollo/research/raw/searches.json`.
+- **Fase B** (scraping): `python maxi/desarrollo/research_firecrawl.py --phase B --urls <url1> <url2> ...` — scrapea páginas seleccionadas, guarda markdown en `maxi/desarrollo/research/raw/page-NN.md`.
+- La clave se lee desde `.env` (`FIRECRAWL_API_KEY`) — nunca hardcodeada ni mostrada.
+- **Estado (2026-12-06)**: la clave proporcionada fue rechazada por Firecrawl (`401 Invalid token`). La fase A no se ejecutó. Pendiente: verificar la clave o el base URL, luego ejecutar la fase A y B.
