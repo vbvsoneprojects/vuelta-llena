@@ -188,6 +188,9 @@ class Agente:
             intentos = self._intentos_grupo.get(clave, 0)
             if carga:
                 carga.empresa, carga.rut, carga.precio = identidad.empresa(msg.texto), identidad.validar_rut(msg.texto), None
+                cli = registro.cliente(g_user)               # cliente registrado: su empresa y RUT ya los tenemos
+                if cli and not carga.rut:
+                    carga.empresa, carga.rut = cli["empresa"], cli["rut"]
                 if not carga.empresa and (carga.rut or intentos):   # respondió solo el nombre: se toma tal cual
                     carga.empresa = identidad.empresa_libre(self._ultimo_grupo.get(clave, ""))
             faltan = formatos.faltan_carga(carga, msg.texto) if carga else (
@@ -269,30 +272,28 @@ class Agente:
         self.chat_chofer.append(item)
         bus.publish("chat_chofer", item)
 
-        # ---- registro del camionero (una sola vez) ----
+        # ---- registro del camionero (una sola vez; por Telegram lo atiende channels/telegram.py antes) ----
         if canal == "telegram" and numero:
+            async def decir(t):
+                await self._decir_al_chofer(t)
+
+            async def enviar(t):
+                await telegram.enviar(numero, t)
             if texto.strip().lower().startswith("/registro"):
-                await self._decir_al_chofer(registro.iniciar(numero))
+                await decir(registro.iniciar(numero, rol="chofer"))
                 return
             if registro.en_curso(numero):
-                respuesta, ficha, pendiente = registro.responder(numero, texto)
-                await self._decir_al_chofer(respuesta)
-                if ficha and ficha.get("licencia_ok"):     # registrado: le entrego su botón de voz para trabajar
-                    from channels import boton
-                    boton.NOMBRES[str(numero)] = ficha["nombre"]
-                    await telegram.enviar(numero, "🎙️ Tu botón para trabajar sin escribir:\n" + boton.link(numero) +
-                                          "\n\nÁbrelo y agrégalo a tu pantalla de inicio (menú del navegador → "
-                                          "\"Agregar a pantalla de inicio\"). Desde ahí tocas el botón y me hablas.")
-                if not (pendiente and ficha and ficha.get("licencia_ok")):
+                pendiente = await registro.turno(numero, texto, decir, enviar)
+                if not pendiente:
                     return
                 texto = pendiente
             elif not registro.registrado(numero):
-                await self._decir_al_chofer(registro.iniciar(numero, pendiente=texto if buscar_lugares(texto) else None))
+                await decir(registro.iniciar(numero, pendiente=texto if buscar_lugares(texto) else None, rol="chofer"))
                 return
             self.ficha = registro.registrado(numero)
             if not self.ficha.get("licencia_ok"):
-                await self._decir_al_chofer("Tu licencia registrada no habilita para tu camión, así que no puedo "
-                                            "ofrecerte a clientes. Escribe /registro para corregir tus datos.")
+                await decir("Tu licencia registrada no habilita para tu camión, así que no puedo "
+                            "ofrecerte a clientes. Escribe /registro para corregir tus datos.")
                 return
             self.chofer_nombre, self.chofer_patente = self.ficha["nombre"], self.ficha["patente"]
 

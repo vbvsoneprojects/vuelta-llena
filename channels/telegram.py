@@ -101,6 +101,23 @@ async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
 
 
 Manejador = Callable[[str, str, str], Awaitable[None]]   # (chat_id, nombre, texto)
+
+
+async def _turno_registro(chat_id: str, nombre: str, texto: str, al_recibir: "Manejador") -> None:
+    """Una respuesta del registro (camionero o cliente). Si el chofer había pedido un viaje, se procesa al terminar."""
+    from channels import registro
+
+    async def decir(t):
+        await hablar(chat_id, t)
+
+    async def mandar(t):
+        await enviar(chat_id, t)
+    try:
+        pendiente = await registro.turno(chat_id, texto, decir, mandar)
+        if pendiente:
+            await al_recibir(chat_id, nombre, pendiente)
+    except Exception as e:
+        log.warning("Registro falló: %s", e)
 ManejadorGrupo = Callable[[dict], Awaitable[None]]       # {chat_id, grupo, autor, user_id, message_id, texto}
 
 
@@ -142,8 +159,12 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                                 "user_id": user_id, "message_id": msg.get("message_id"), "texto": texto}))
                         continue
                     voz = msg.get("voice") or msg.get("audio")
-                    if texto.startswith("/start"):
-                        await hablar(chat_id, BIENVENIDA)
+                    from channels import registro
+                    if texto.startswith(("/start", "/registro")):
+                        if texto.startswith("/start") and registro.registrado(chat_id):
+                            await hablar(chat_id, BIENVENIDA)
+                        else:
+                            await hablar(chat_id, registro.iniciar(chat_id))   # pregunta: ¿camionero o cliente?
                         continue
                     if texto.startswith("/boton"):
                         from channels import boton
@@ -161,8 +182,20 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                         if not texto:
                             await hablar(chat_id, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
                             continue
-                    if texto:
-                        asyncio.create_task(al_recibir(chat_id, nombre, texto))
+                    if not texto:
+                        continue
+                    if registro.en_curso(chat_id):
+                        asyncio.create_task(_turno_registro(chat_id, nombre, texto, al_recibir))
+                        continue
+                    if not registro.registrado(chat_id):
+                        if registro.cliente(chat_id):
+                            await hablar(chat_id, "Estás registrado como cliente. Publica tus cargas en el grupo de "
+                                                  "cargas y yo te consigo chofer. Si también manejas, escribe /registro.")
+                        else:
+                            from app.geo import buscar_lugares
+                            await hablar(chat_id, registro.iniciar(chat_id, pendiente=texto if buscar_lugares(texto) else None))
+                        continue
+                    asyncio.create_task(al_recibir(chat_id, nombre, texto))
             except asyncio.CancelledError:
                 raise
             except Exception as e:

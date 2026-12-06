@@ -89,23 +89,61 @@ PASOS = [
 ]
 
 
+def _empresa(t: str):
+    e = identidad.empresa(t) or identidad.empresa_libre(t)
+    return (e, None) if e else (None, "dime la razón social de tu empresa, por ejemplo Frutícola Demo SpA")
+
+
+PASOS_CLIENTE = [
+    ("nombre", "¿Cuál es tu nombre y apellido?", _nombre),
+    ("empresa", "¿Cuál es la razón social de tu empresa? Por ejemplo, Frutícola Demo SpA.", _empresa),
+    ("rut", "¿Cuál es el RUT de la empresa?", _rut),
+]
+
+
 def registrado(chat_id: str) -> Optional[dict]:
+    """Ficha del chofer registrado con ese chat."""
     return db.chofer(chat_id)
+
+
+def cliente(user_id: str) -> Optional[dict]:
+    return db.cliente(user_id)
 
 
 def en_curso(chat_id: str) -> bool:
     return str(chat_id) in _en_curso
 
 
-def iniciar(chat_id: str, pendiente: Optional[str] = None) -> str:
-    _en_curso[str(chat_id)] = {"paso": 0, "datos": {}, "pendiente": pendiente}
-    return ("Antes de buscarte carga te registro una sola vez, así los clientes saben quién llega. "
-            "Son 7 preguntas cortas; puedes responder hablando. " + PASOS[0][1])
+def iniciar(chat_id: str, pendiente: Optional[str] = None, rol: Optional[str] = None) -> str:
+    _en_curso[str(chat_id)] = {"paso": 0, "datos": {}, "pendiente": pendiente, "rol": rol}
+    if rol == "chofer":
+        return ("Antes de buscarte carga te registro una sola vez, así los clientes saben quién llega. "
+                "Son 7 preguntas cortas; puedes responder hablando. " + PASOS[0][1])
+    return "Bienvenido a Vuelta Llena. ¿Eres camionero o cliente que necesita mover carga?"
+
+
+def _rol(texto: str) -> Optional[str]:
+    t = normalizar(texto)
+    if re.search(r"camion|chofer|conductor|transportista|manejo|camionero", t):
+        return "chofer"
+    if re.search(r"cliente|carga|empresa|dueno|duena|exporta|necesito|envio|despacho", t):
+        return "cliente"
+    return None
 
 
 def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[str]]:
     """Procesa una respuesta. Devuelve (lo que el bot dice, ficha si terminó, viaje pendiente si había)."""
     estado = _en_curso[str(chat_id)]
+    if estado["rol"] is None:
+        rol = _rol(texto)
+        if not rol:
+            return "No te entendí: ¿eres camionero o cliente?", None, None
+        estado["rol"] = rol
+        if rol == "chofer":
+            return iniciar(chat_id, estado["pendiente"], "chofer"), None, None
+        return "Te registro como cliente: son 3 preguntas. " + PASOS_CLIENTE[0][1], None, None
+    if estado["rol"] == "cliente":
+        return _responder_cliente(chat_id, estado, texto)
     clave, _, validar = PASOS[estado["paso"]]
     valor, error = validar(texto)
     if error:
@@ -122,7 +160,7 @@ def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[s
 
     d = estado["datos"]
     problema = identidad.licencia_sirve(d["licencia"], d["articulado"])
-    d.update({"chat_id": str(chat_id), "licencia_ok": problema is None})
+    d.update({"chat_id": str(chat_id), "licencia_ok": problema is None, "rol": "chofer"})
     db.guardar_chofer(chat_id, d)
     _en_curso.pop(str(chat_id), None)
     if problema:
@@ -130,6 +168,46 @@ def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[s
                 "no puedo ofrecerte a clientes. Si me equivoqué, escribe /registro y lo corregimos."), d, None
     return ("Listo, quedaste registrado: " + resumen(d) + ". Ahora solo dime dónde quedas libre, a qué hora "
             "y adónde vuelves."), d, estado["pendiente"]
+
+
+def _responder_cliente(chat_id: str, estado: dict, texto: str):
+    clave, _, validar = PASOS_CLIENTE[estado["paso"]]
+    valor, error = validar(texto)
+    if error:
+        return f"No te entendí bien: {error}.", None, None
+    estado["datos"][clave] = valor
+    estado["paso"] += 1
+    if estado["paso"] < len(PASOS_CLIENTE):
+        return PASOS_CLIENTE[estado["paso"]][1], None, None
+    d = {**estado["datos"], "user_id": str(chat_id), "rol": "cliente"}
+    _en_curso.pop(str(chat_id), None)
+    return f"Listo, {d['nombre']}: registré a {d['empresa']}, RUT {d['rut']}.", d, None
+
+
+async def turno(chat_id: str, texto: str, decir, enviar) -> Optional[str]:
+    """Una respuesta dentro del registro. Al terminar: al chofer le entrega su botón; al cliente lo verifica.
+    Devuelve el pedido de viaje que el chofer había dejado pendiente, si lo había."""
+    respuesta, ficha, pendiente = responder(chat_id, texto)
+    if not ficha:
+        await decir(respuesta)
+        return None
+    if ficha["rol"] == "cliente":
+        from verification import croma
+        v = await croma.verificar(ficha["empresa"], ficha["rut"])
+        ficha["verificacion"] = v
+        db.guardar_cliente(chat_id, ficha)
+        await decir(respuesta + f" Verificación: {v['detalle']}. Ahora publica tus cargas en el grupo de cargas: "
+                    "ya no necesitas poner empresa ni RUT.")
+        return None
+    await decir(respuesta)
+    if ficha.get("licencia_ok"):
+        from channels import boton
+        boton.NOMBRES[str(chat_id)] = ficha["nombre"]
+        await enviar("🎙️ Tu botón para trabajar sin escribir:\n" + boton.link(chat_id) +
+                     "\n\nÁbrelo y agrégalo a tu pantalla de inicio (menú del navegador → \"Agregar a pantalla "
+                     "de inicio\"). Desde ahí tocas el botón y me hablas.")
+        return pendiente
+    return None
 
 
 def resumen(d: dict) -> str:

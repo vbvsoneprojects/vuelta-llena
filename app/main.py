@@ -11,7 +11,6 @@ from app.agent import agente
 from app.config import ROOT, settings
 from app.events import bus, sse
 from app.models import Mensaje
-from bot.api import router as bot_router
 from voice import stt
 from whatsapp import twilio_wa
 from channels import telegram
@@ -24,7 +23,6 @@ AUDIO = ROOT / "data" / "audio"
 AUDIO.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
-app.include_router(bot_router)
 
 
 def admin(x_admin_token: str = Header("")):
@@ -97,6 +95,18 @@ def boton_estado(t: str = ""):
         return {"estado": None, "mensajes": []}
     msgs = [{"texto": m["texto"], "audio": m.get("audio"), "ts": m["ts"]} for m in agente.chat_chofer if m["rol"] == "agente"]
     return {"estado": agente.estado, "mensajes": msgs[-5:]}
+
+
+@app.get("/registros")
+def registros_pagina():
+    return FileResponse(DASH / "registros.html")
+
+
+@app.get("/api/registros", dependencies=[Depends(admin)])
+def registros():
+    """Choferes y clientes registrados por el bot (con RUT: solo el equipo)."""
+    from app import db
+    return {"choferes": db.choferes(), "clientes": db.clientes()}
 
 
 @app.get("/health")

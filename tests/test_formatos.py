@@ -59,7 +59,7 @@ def test_registro_completo_y_licencia():
     from channels import registro
     from app import db
     chat = "test-registro-1"
-    registro.iniciar(chat, pendiente="Quedo libre en Santiago a las 15:00, vuelvo a San Antonio")
+    registro.iniciar(chat, pendiente="Quedo libre en Santiago a las 15:00, vuelvo a San Antonio", rol="chofer")
     for r in ["Juan Pérez", "11.111.111-1", "A5", "HJKL-23", "rampla refrigerada", "24 pallets, 26 toneladas"]:
         msg, ficha, pend = registro.responder(chat, r)
         assert ficha is None, msg
@@ -73,7 +73,7 @@ def test_registro_completo_y_licencia():
 def test_rampla_con_licencia_a4_no_habilita():
     from channels import registro
     chat = "test-registro-2"
-    registro.iniciar(chat)
+    registro.iniciar(chat, rol="chofer")
     for r in ["Ana Soto", "22.222.222-2", "A4", "ABCD-12", "rampla seca", "26 toneladas", "no sé"]:
         msg, ficha, _ = registro.responder(chat, r)
     assert ficha and not ficha["licencia_ok"] and "A5" in msg
@@ -82,7 +82,34 @@ def test_rampla_con_licencia_a4_no_habilita():
 def test_rut_mal_escrito_se_vuelve_a_pedir():
     from channels import registro
     chat = "test-registro-3"
-    registro.iniciar(chat)
+    registro.iniciar(chat, rol="chofer")
     registro.responder(chat, "Ana Soto")
     msg, _, _ = registro.responder(chat, "11.111.111-2")
     assert "dígito verificador" in msg
+
+
+def test_registro_cliente_y_su_carga_sin_rut():
+    import asyncio
+    from channels import registro
+    from app import db
+    chat = "test-cliente-1"
+    dichos = []
+
+    async def decir(t):
+        dichos.append(t)
+
+    async def correr():
+        assert "camionero o cliente" in registro.iniciar(chat)
+        for r in ["soy cliente", "Felipe Lagos", "Frutícola Demo SpA", "11.111.111-1"]:
+            await registro.turno(chat, r, decir, decir)
+    asyncio.run(correr())
+    cli = db.cliente(chat)
+    assert cli["empresa"] == "Frutícola Demo SpA" and cli["rut"] == "11.111.111-1" and "verificacion" in cli
+    assert "publica tus cargas" in dichos[-1]
+
+
+def test_elige_camionero():
+    from channels import registro
+    registro.iniciar("test-rol-1")
+    msg, _, _ = registro.responder("test-rol-1", "camionero")
+    assert "7 preguntas" in msg
