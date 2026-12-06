@@ -489,6 +489,7 @@ class Agente:
         tel_cliente = (cli or {}).get("telefono")
         tel_chofer = (self.ficha or {}).get("telefono")
         link_chofer = telegram.contacto(self.chofer_tg) if self.chofer_tg else ""
+        mail_chofer = await self._correo_confirmacion(c, carga, cli, tel_cliente, tel_chofer)
         if real:
             nombre_chofer = self.chofer_nombre or "el chofer"
             aviso = [f"🤝 Trato cerrado. Ponte en contacto con {nombre_chofer} para coordinar el retiro y recibir su factura."]
@@ -506,7 +507,31 @@ class Agente:
             + ". " + (f"Cuando llegues a {r.direccion} y estés estacionado, llama a {carga.contacto} al {tel_cliente} "
                       "para que te reciban. " if tel_cliente else
                       f"Cuando llegues a {r.direccion} y estés estacionado, avísale a {carga.contacto} para que te reciban. ")
+            + ("Te mandé la confirmación a tu correo. " if mail_chofer else "")
             + "¡Buen viaje de vuelta!")
+
+    async def _correo_confirmacion(self, c, carga, cli, tel_cliente, tel_chofer) -> bool:
+        """Registro por escrito del trato: un correo al chofer y otro al cliente (si dieron correo al registrarse)."""
+        from channels import correo
+        asunto = f"Vuelta Llena · Viaje confirmado {c['folio']} · {c['ruta']}"
+        datos_cliente = [("Cliente", carga.contacto + (f", {carga.empresa}" if carga.empresa else ""))]
+        if carga.rut:
+            datos_cliente.append(("RUT cliente", carga.rut))
+        if tel_cliente:
+            datos_cliente.append(("Celular cliente", tel_cliente))
+        datos_chofer = [("Chofer", self.chofer_nombre or "chofer de Vuelta Llena")]
+        if self.chofer_patente:
+            datos_chofer.append(("Patente", self.chofer_patente))
+        if tel_chofer:
+            datos_chofer.append(("Celular chofer", tel_chofer))
+        ok_chofer = await correo.enviar((self.ficha or {}).get("correo"), asunto, correo.comprobante_html(
+            c, self.chofer_nombre or "", datos_cliente,
+            "Ponte en contacto con el cliente para generar la factura. Cuando llegues y estés estacionado, llámalo"
+            + (f" al {tel_cliente}." if tel_cliente else ".")))
+        await correo.enviar((cli or {}).get("correo"), asunto, correo.comprobante_html(
+            c, carga.contacto, datos_chofer,
+            "El chofer te llamará cuando llegue y esté estacionado. Coordina con él la factura del flete."))
+        return ok_chofer
 
 
 agente = Agente()

@@ -61,6 +61,24 @@ def _telefono(t: str):
     return (n, None) if n else (None, "dime tu celular, por ejemplo 9 1234 5678")
 
 
+def correo(t: str) -> Optional[str]:
+    """Correo escrito o dictado ("juan arroba gmail punto com")."""
+    x = t.strip().lower()
+    x = re.sub(r"\s*\barroba\b\s*", "@", x)
+    x = re.sub(r"\s*\bpunto\b\s*", ".", x)
+    x = re.sub(r"\s*\bguion bajo\b\s*", "_", x)
+    x = re.sub(r"\s*\bguion\b\s*", "-", x)
+    m = re.search(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", x.replace(" ", ""))
+    return m.group(0) if m else None
+
+
+def _correo(t: str):
+    if re.fullmatch(r"\s*(no|no tengo|nop|ninguno|omitir|saltar|despues|después)[.!]?\s*", t.lower()):
+        return "", None
+    c = correo(t)
+    return (c, None) if c else (None, "escríbeme tu correo, por ejemplo juan@gmail.com, o di \"no\"")
+
+
 def _licencia(t: str):
     c = identidad.licencia(t)
     return (c, None) if c else (None, "dime la clase de tu licencia profesional, por ejemplo A5")
@@ -98,6 +116,7 @@ def _rendimiento(t: str):
 PASOS = [
     ("nombre", "¿Cuál es tu nombre y apellido?", _nombre),
     ("telefono", "¿A qué celular te llama el cliente cuando llegues?", _telefono),
+    ("correo", "¿A qué correo te mando la confirmación de cada viaje? Escríbelo, o di \"no\".", _correo),
     ("rut", "¿Cuál es tu RUT?", _rut),
     ("licencia", "¿Qué clase de licencia profesional tienes? Por ejemplo A4 o A5.", _licencia),
     ("patente", "¿Cuál es la patente del camión?", _patente),
@@ -115,6 +134,7 @@ def _empresa(t: str):
 PASOS_CLIENTE = [
     ("nombre", "¿Cuál es tu nombre y apellido?", _nombre),
     ("telefono", "¿A qué celular te llama el chofer cuando llegue a cargar?", _telefono),
+    ("correo", "¿A qué correo te mando la confirmación de cada trato? Escríbelo, o di \"no\".", _correo),
     ("empresa", "¿Cuál es la razón social de tu empresa? Por ejemplo, Frutícola Demo SpA.", _empresa),
     ("rut", "¿Cuál es el RUT de la empresa?", _rut),
 ]
@@ -137,7 +157,7 @@ def iniciar(chat_id: str, pendiente: Optional[str] = None, rol: Optional[str] = 
     _en_curso[str(chat_id)] = {"paso": 0, "datos": {}, "pendiente": pendiente, "rol": rol}
     if rol == "chofer":
         return ("Antes de buscarte carga te registro una sola vez, así los clientes saben quién llega. "
-                "Son 8 preguntas cortas; puedes responder hablando. " + PASOS[0][1])
+                "Son 9 preguntas cortas; puedes responder hablando. " + PASOS[0][1])
     return "Bienvenido a Vuelta Llena. ¿Eres camionero o cliente que necesita mover carga?"
 
 
@@ -160,7 +180,7 @@ def responder(chat_id: str, texto: str) -> tuple[str, Optional[dict], Optional[s
         estado["rol"] = rol
         if rol == "chofer":
             return iniciar(chat_id, estado["pendiente"], "chofer"), None, None
-        return "Te registro como cliente: son 4 preguntas. " + PASOS_CLIENTE[0][1], None, None
+        return "Te registro como cliente: son 5 preguntas. " + PASOS_CLIENTE[0][1], None, None
     if estado["rol"] == "cliente":
         return _responder_cliente(chat_id, estado, texto)
     clave, _, validar = PASOS[estado["paso"]]

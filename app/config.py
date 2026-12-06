@@ -84,6 +84,11 @@ class Settings:
     SIM_RESPUESTA_S = float(_str("SIM_RESPUESTA_S", "4"))   # cuánto tardan en responder los personajes simulados
     TWILIO_VALIDAR = _bool("TWILIO_VALIDAR", True)          # validar la firma de Twilio en el webhook
     DB_PATH = ROOT / _str("DB_PATH", "data/vuelta_llena.db")
+    # Correo de confirmación (API HTTP: Railway bloquea SMTP). Brevo envía a cualquier destinatario con un
+    # remitente verificado; Resend sin dominio propio solo envía al correo de su propia cuenta.
+    BREVO_API_KEY = _str("BREVO_API_KEY")
+    RESEND_API_KEY = _str("RESEND_API_KEY")
+    EMAIL_FROM = _str("EMAIL_FROM")            # remitente verificado en Brevo (ej. tu gmail)
 
 
 settings = Settings()

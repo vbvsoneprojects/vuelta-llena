@@ -58,6 +58,7 @@ async function cargar() {
     document.getElementById("choferes").innerHTML = tabla(d.choferes, [
       ["Nombre", (f) => esc(f.nombre)],
       ["Celular", (f) => esc(f.telefono)],
+      ["Correo", (f) => esc(f.correo || "—")],
       ["RUT", (f) => esc(f.rut) + ' <span class="ok">✓ válido</span>'],
       ["Licencia", (f) => esc(f.licencia) + (f.licencia_ok ? ' <span class="ok">habilita</span>' : ' <span class="bad">no habilita</span>')],
       ["Patente", (f) => esc(f.patente)],
@@ -69,6 +70,7 @@ async function cargar() {
     document.getElementById("clientes").innerHTML = tabla(d.clientes, [
       ["Contacto", (f) => esc(f.nombre)],
       ["Celular", (f) => esc(f.telefono)],
+      ["Correo", (f) => esc(f.correo || "—")],
       ["Empresa", (f) => esc(f.empresa)],
       ["RUT", (f) => esc(f.rut) + ' <span class="ok">✓ válido</span>'],
       ["Verificación", (f) => {
