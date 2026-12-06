@@ -6,38 +6,55 @@
   <title>BPMN piloto — Vuelta Llena</title>
   <style>
     :root {
-      --ink:#172033; --muted:#64748b; --line:#64748b; --blue:#dbeafe;
-      --blue-border:#2563eb; --yellow:#fef3c7; --yellow-border:#d97706;
-      --green:#dcfce7; --green-border:#16a34a; --red:#fee2e2; --red-border:#dc2626;
-      --teal:#ccfbf1; --teal-border:#0f766e; --purple:#f3e8ff; --purple-border:#9333ea;
+      --ink:#172033; --muted:#64748b; --line:#94a3b8;
+      --blue:#dbeafe; --blue-border:#2563eb;
+      --teal:#ccfbf1; --teal-border:#0f766e;
+      --purple:#f3e8ff; --purple-border:#9333ea;
+      --yellow:#fef3c7; --yellow-border:#d97706;
+      --green:#dcfce7; --green-border:#16a34a;
+      --red:#fee2e2; --red-border:#dc2626;
     }
     * { box-sizing:border-box; }
     body { margin:0; padding:24px; background:#f8fafc; color:var(--ink); font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; }
-    .wrap { max-width:1200px; margin:auto; }
-    header { margin-bottom:18px; }
+    .wrap { max-width:1180px; margin:auto; }
+    header { margin-bottom:16px; }
     h1 { margin:0; font-size:clamp(1.35rem,3vw,2rem); }
     header p { margin:5px 0 0; color:var(--muted); }
-    .scope { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0; }
-    .scope span { padding:7px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#fff; border:1px solid #cbd5e1; }
+    .scope { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+    .scope span { padding:7px 10px; border:1px solid #cbd5e1; border-radius:999px; background:#fff; color:#475569; font-size:12px; font-weight:700; }
     .scope .pilot { background:var(--teal); border-color:#5eead4; color:#115e59; }
-    .board { overflow:auto; padding:14px 4px 8px; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 8px 24px #0f172a0b; }
-    svg { display:block; width:1180px; height:auto; min-width:900px; }
-    .node { stroke-width:2; }
-    .task { fill:var(--blue); stroke:var(--blue-border); }
-    .operator { fill:var(--teal); stroke:var(--teal-border); }
-    .provider { fill:var(--purple); stroke:var(--purple-border); }
-    .decision { fill:var(--yellow); stroke:var(--yellow-border); stroke-width:2; }
-    .success { fill:var(--green); stroke:var(--green-border); stroke-width:2; }
-    .failure { fill:var(--red); stroke:var(--red-border); stroke-width:2; }
-    .start { fill:#fff7ed; stroke:#ea580c; stroke-width:4; }
-    .end { fill:#fef2f2; stroke:#dc2626; stroke-width:4; }
-    .title { font-weight:800; fill:var(--ink); font-size:15px; }
-    .small { fill:#334155; font-size:12px; }
-    .tiny { fill:var(--muted); font-size:11px; }
-    .branch { font-weight:800; font-size:12px; }
-    .arrow { fill:none; stroke:var(--line); stroke-width:2.2; marker-end:url(#arrow); }
-    .dashed { stroke-dasharray:7 6; }
-    .legend { display:flex; gap:14px; flex-wrap:wrap; margin:14px 2px 0; color:#475569; font-size:12px; }
+    .board { padding:18px; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 8px 24px #0f172a0b; }
+    .stage { margin-bottom:18px; padding:14px; border:1px solid #e2e8f0; border-radius:13px; background:#f8fafc; }
+    .stage:last-child { margin-bottom:0; }
+    .stage h2 { margin:0 0 12px; color:#334155; font-size:13px; letter-spacing:.04em; text-transform:uppercase; }
+    .flow-row { display:flex; align-items:center; justify-content:center; gap:10px; }
+    .node { width:178px; min-height:82px; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; text-align:center; border:2px solid; border-radius:11px; }
+    .node.wide { width:210px; }
+    .node.start, .node.end { width:126px; min-height:66px; border-radius:50%; border-width:3px; }
+    .node.start { background:#fff7ed; border-color:#ea580c; }
+    .node.end { background:#fef2f2; border-color:var(--red-border); }
+    .node.bot { background:var(--blue); border-color:var(--blue-border); }
+    .node.operator { background:var(--teal); border-color:var(--teal-border); }
+    .node.provider { background:var(--purple); border-color:var(--purple-border); }
+    .node.ok { background:var(--green); border-color:var(--green-border); }
+    .node.no { background:var(--red); border-color:var(--red-border); }
+    .node.counter { background:#ffedd5; border-color:#ea580c; }
+    .node .title { font-weight:800; font-size:13px; }
+    .node .detail { margin-top:4px; color:#475569; font-size:11px; }
+    .node .status { margin-top:6px; color:#64748b; font-size:10px; font-weight:700; }
+    .arrow { display:flex; align-items:center; justify-content:center; width:34px; color:var(--line); font-size:22px; font-weight:800; }
+    .decision-wrap { width:160px; height:112px; display:flex; align-items:center; justify-content:center; }
+    .decision { width:112px; height:112px; display:flex; align-items:center; justify-content:center; text-align:center; background:var(--yellow); border:2px solid var(--yellow-border); transform:rotate(45deg); border-radius:8px; }
+    .decision span { width:94px; transform:rotate(-45deg); font-size:12px; font-weight:800; line-height:1.25; }
+    .branches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px auto 0; max-width:850px; }
+    .branches.three { grid-template-columns:repeat(3,minmax(0,1fr)); max-width:1050px; }
+    .branch { min-height:142px; padding:12px; background:#fff; border:1px dashed #cbd5e1; border-radius:10px; }
+    .branch-label { display:block; margin-bottom:8px; color:#92400e; font-size:11px; font-weight:900; letter-spacing:.05em; text-align:center; }
+    .branch .node { width:100%; min-height:78px; }
+    .return { margin-top:8px; color:#64748b; font-size:11px; text-align:center; }
+    .subflow { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:12px; }
+    .subflow .node { width:190px; }
+    .legend { display:flex; flex-wrap:wrap; gap:14px; margin:14px 2px 0; color:#475569; font-size:12px; }
     .legend span { display:flex; align-items:center; gap:6px; }
     .dot { width:13px; height:13px; display:inline-block; border:2px solid; border-radius:3px; }
     .dot.bot { background:var(--blue); border-color:var(--blue-border); }
@@ -45,18 +62,24 @@
     .dot.prov { background:var(--purple); border-color:var(--purple-border); }
     .dot.gate { background:var(--yellow); border-color:var(--yellow-border); transform:rotate(45deg); border-radius:2px; }
     .notes { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px; }
-    .note { padding:13px 15px; border-radius:12px; background:#fff; border:1px solid #cbd5e1; }
+    .note { padding:13px 15px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; }
     .note h2 { margin:0 0 5px; font-size:14px; }
     .note p { margin:0; color:var(--muted); font-size:12px; }
     footer { margin-top:18px; color:#94a3b8; font-size:12px; text-align:center; }
-    @media (max-width:700px) { body { padding:12px; } .notes { grid-template-columns:1fr; } }
+    @media (max-width:760px) {
+      body { padding:12px; }
+      .board { padding:10px; overflow-x:auto; }
+      .flow-row { justify-content:flex-start; min-width:750px; }
+      .branches, .branches.three { grid-template-columns:1fr; max-width:none; }
+      .notes { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
 <main class="wrap">
   <header>
     <h1>Flujo piloto de Vuelta Llena</h1>
-    <p>Formato operativo: cada rectángulo es una tarea, cada rombo es una decisión y cada flecha muestra el siguiente paso.</p>
+    <p>Lee cada fila de izquierda a derecha. Los rombos son decisiones; las cajas inferiores muestran qué ocurre cuando la respuesta cambia.</p>
   </header>
 
   <div class="scope" aria-label="Alcance del piloto">
@@ -68,139 +91,104 @@
     <span>Telegram primero · WhatsApp después</span>
   </div>
 
-  <section class="board" aria-label="Diagrama BPMN del piloto">
-    <svg viewBox="0 0 1180 900" role="img" aria-labelledby="diagram-title diagram-desc">
-      <title id="diagram-title">Flujo piloto de Vuelta Llena</title>
-      <desc id="diagram-desc">El camionero registra su vehículo y ruta, el proveedor publica una carga, el bot evalúa cabida y rentabilidad, y las decisiones conducen a oferta, confirmación, entrega o búsqueda de otra carga.</desc>
-      <defs>
-        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"></path>
-        </marker>
-      </defs>
+  <section class="board" aria-label="Diagrama BPMN">
+    <section class="stage">
+      <h2>1 · Entrada y configuración</h2>
+      <div class="flow-row">
+        <div class="node start"><span class="title">Inicio</span><span class="detail">Piloto activo</span></div>
+        <div class="arrow">→</div>
+        <div class="node operator"><span class="title">Operador configura</span><span class="detail">Gremio, corredor y reglas</span><span class="status">Control humano · pendiente</span></div>
+        <div class="arrow">→</div>
+        <div class="node bot"><span class="title">Camionero registra</span><span class="detail">Vehículo, capacidad y ruta</span><span class="status">Texto o audio</span></div>
+        <div class="arrow">→</div>
+        <div class="node provider"><span class="title">Proveedor publica</span><span class="detail">Origen, destino, peso y pago</span><span class="status">Datos confirmados</span></div>
+      </div>
+    </section>
 
-      <!-- Inicio y configuración -->
-      <circle class="start" cx="70" cy="85" r="22"></circle>
-      <text class="small" x="70" y="126" text-anchor="middle">Piloto activo</text>
-      <path class="arrow" d="M92 85 H145"></path>
+    <section class="stage">
+      <h2>2 · Filtro de la carga</h2>
+      <div class="flow-row">
+        <div class="node bot wide"><span class="title">Bot calcula</span><span class="detail">Cabida · ruta · costo · ganancia · retorno</span></div>
+        <div class="arrow">→</div>
+        <div class="decision-wrap"><div class="decision"><span>¿Está dentro del piloto?</span></div></div>
+      </div>
+      <div class="branches">
+        <div class="branch">
+          <span class="branch-label">NO · FUERA DE ALCANCE</span>
+          <div class="node operator"><span class="title">Revisión humana</span><span class="detail">Rechazar, derivar o corregir datos</span></div>
+          <div class="return">↩ vuelve a “Operador configura”</div>
+        </div>
+        <div class="branch">
+          <span class="branch-label">SÍ · SIGUE EL FLUJO</span>
+          <div class="node bot"><span class="title">¿Cabe y conviene?</span><span class="detail">Peso, volumen, tipo, desvío y mínimo</span></div>
+          <div class="return">↓ pasa a la decisión siguiente</div>
+        </div>
+      </div>
+      <div class="branches">
+        <div class="branch">
+          <span class="branch-label">NO · NO OFRECER</span>
+          <div class="node no"><span class="title">Registrar motivo</span><span class="detail">No cabe, bajo mínimo o ruta inviable</span></div>
+          <div class="return">↩ sigue buscando otra carga</div>
+        </div>
+        <div class="branch">
+          <span class="branch-label">SÍ · OFRECER</span>
+          <div class="node ok"><span class="title">Enviar oferta</span><span class="detail">Paga, gastos, ganancia y ruta</span></div>
+          <div class="return">↓ el camionero decide</div>
+        </div>
+      </div>
+    </section>
 
-      <rect class="node operator" x="145" y="45" width="190" height="80" rx="12"></rect>
-      <text class="title" x="240" y="72" text-anchor="middle">Operador configura</text>
-      <text class="small" x="240" y="92" text-anchor="middle">gremio, corredor, reglas</text>
-      <text class="tiny" x="240" y="110" text-anchor="middle">Pendiente · control humano</text>
-      <path class="arrow" d="M335 85 H390"></path>
+    <section class="stage">
+      <h2>3 · Decisión del camionero</h2>
+      <div class="flow-row">
+        <div class="node bot"><span class="title">Oferta recibida</span><span class="detail">ACEPTA · RECHAZA · NEGOCIA</span></div>
+        <div class="arrow">→</div>
+        <div class="decision-wrap"><div class="decision"><span>¿Qué responde?</span></div></div>
+      </div>
+      <div class="branches three">
+        <div class="branch">
+          <span class="branch-label">RECHAZA / TIMEOUT</span>
+          <div class="node no"><span class="title">No toma la carga</span><span class="detail">Se registra el motivo</span></div>
+          <div class="return">↩ vuelve a buscar</div>
+        </div>
+        <div class="branch">
+          <span class="branch-label">NEGOCIA</span>
+          <div class="node counter"><span class="title">Contraoferta</span><span class="detail">Nunca bajo del mínimo</span></div>
+          <div class="return">↩ vuelve a enviar oferta</div>
+        </div>
+        <div class="branch">
+          <span class="branch-label">ACEPTA</span>
+          <div class="node ok"><span class="title">Confirmar viaje</span><span class="detail">Proveedor + transportista</span></div>
+          <div class="return">↓ agenda operativa</div>
+        </div>
+      </div>
+    </section>
 
-      <rect class="node task" x="390" y="45" width="190" height="80" rx="12"></rect>
-      <text class="title" x="485" y="72" text-anchor="middle">Camionero registra</text>
-      <text class="small" x="485" y="92" text-anchor="middle">vehículo, capacidad y ruta</text>
-      <text class="tiny" x="485" y="110" text-anchor="middle">Texto o audio</text>
-      <path class="arrow" d="M580 85 H635"></path>
-
-      <rect class="node provider" x="635" y="45" width="190" height="80" rx="12"></rect>
-      <text class="title" x="730" y="72" text-anchor="middle">Proveedor publica</text>
-      <text class="small" x="730" y="92" text-anchor="middle">origen, destino, peso, pago</text>
-      <text class="tiny" x="730" y="110" text-anchor="middle">Datos confirmados</text>
-      <path class="arrow" d="M825 85 H880"></path>
-
-      <rect class="node task" x="880" y="45" width="220" height="80" rx="12"></rect>
-      <text class="title" x="990" y="72" text-anchor="middle">Bot calcula</text>
-      <text class="small" x="990" y="92" text-anchor="middle">cabida, ruta, costo y ganancia</text>
-      <text class="tiny" x="990" y="110" text-anchor="middle">Filtro duro antes de ofrecer</text>
-
-      <!-- Gateway de alcance -->
-      <path class="arrow" d="M990 125 V185"></path>
-      <polygon class="decision" points="990,185 1055,240 990,295 925,240"></polygon>
-      <text class="title" x="990" y="236" text-anchor="middle">¿Está dentro</text>
-      <text class="title" x="990" y="255" text-anchor="middle">del piloto?</text>
-
-      <path class="arrow" d="M925 240 H800 V350"></path>
-      <text class="branch" x="854" y="230" text-anchor="middle" fill="#b45309">NO</text>
-      <rect class="node operator" x="700" y="350" width="200" height="78" rx="12"></rect>
-      <text class="title" x="800" y="377" text-anchor="middle">Revisión humana</text>
-      <text class="small" x="800" y="397" text-anchor="middle">rechazar, derivar o ampliar</text>
-      <text class="tiny" x="800" y="415" text-anchor="middle">No automatizar fuera de alcance</text>
-      <path class="arrow" d="M700 389 H610 V85"></path>
-      <text class="tiny" x="624" y="270" text-anchor="middle">corregir datos</text>
-
-      <path class="arrow" d="M990 295 V345"></path>
-      <text class="branch" x="1010" y="325" fill="#15803d">SÍ</text>
-      <polygon class="decision" points="990,345 1055,400 990,455 925,400"></polygon>
-      <text class="title" x="990" y="396" text-anchor="middle">¿Cabe y</text>
-      <text class="title" x="990" y="415" text-anchor="middle">conviene?</text>
-
-      <path class="arrow" d="M925 400 H815 V525"></path>
-      <text class="branch" x="865" y="390" text-anchor="middle" fill="#b45309">NO</text>
-      <rect class="node failure" x="700" y="525" width="230" height="78" rx="12"></rect>
-      <text class="title" x="815" y="552" text-anchor="middle">No enviar oferta</text>
-      <text class="small" x="815" y="572" text-anchor="middle">registra motivo y sigue buscando</text>
-      <text class="tiny" x="815" y="590" text-anchor="middle">No cabe · bajo mínimo · ruta inviable</text>
-      <path class="arrow" d="M700 564 H610 V85"></path>
-      <text class="tiny" x="624" y="470" text-anchor="middle">volver a buscar</text>
-
-      <path class="arrow" d="M990 455 V505"></path>
-      <text class="branch" x="1010" y="485" fill="#15803d">SÍ</text>
-      <rect class="node task" x="880" y="505" width="220" height="78" rx="12"></rect>
-      <text class="title" x="990" y="532" text-anchor="middle">Enviar oferta</text>
-      <text class="small" x="990" y="552" text-anchor="middle">paga, gastos, ganancia y ruta</text>
-      <text class="tiny" x="990" y="570" text-anchor="middle">ACEPTA · RECHAZA · NEGOCIA</text>
-      <path class="arrow" d="M990 583 V635"></path>
-
-      <polygon class="decision" points="990,635 1055,690 990,745 925,690"></polygon>
-      <text class="title" x="990" y="686" text-anchor="middle">¿Acepta el</text>
-      <text class="title" x="990" y="705" text-anchor="middle">camionero?</text>
-
-      <path class="arrow" d="M925 690 H815 V790"></path>
-      <text class="branch" x="865" y="680" text-anchor="middle" fill="#b45309">NO</text>
-      <rect class="node failure" x="700" y="790" width="230" height="76" rx="12"></rect>
-      <text class="title" x="815" y="817" text-anchor="middle">Sigue buscando</text>
-      <text class="small" x="815" y="837" text-anchor="middle">timeout, rechazo o dato incompleto</text>
-      <path class="arrow" d="M700 828 H610 V85"></path>
-
-      <path class="arrow" d="M1055 690 H1135 V505"></path>
-      <text class="branch" x="1082" y="680" fill="#d97706">NEGOCIA</text>
-      <text class="tiny" x="1135" y="600" text-anchor="middle">contraoferta</text>
-      <path class="arrow dashed" d="M1135 505 H1100"></path>
-
-      <path class="arrow" d="M990 745 V790 H515"></path>
-      <text class="branch" x="1010" y="775" fill="#15803d">SÍ</text>
-      <rect class="node success" x="305" y="790" width="210" height="76" rx="12"></rect>
-      <text class="title" x="410" y="817" text-anchor="middle">Confirmar viaje</text>
-      <text class="small" x="410" y="837" text-anchor="middle">proveedor + transportista</text>
-      <text class="tiny" x="410" y="855" text-anchor="middle">precio y condiciones congelados</text>
-      <path class="arrow" d="M305 828 H205 V690"></path>
-
-      <rect class="node operator" x="85" y="610" width="240" height="78" rx="12"></rect>
-      <text class="title" x="205" y="637" text-anchor="middle">Agenda + excepciones</text>
-      <text class="small" x="205" y="657" text-anchor="middle">operador confirma prioridad</text>
-      <text class="tiny" x="205" y="675" text-anchor="middle">cercanía · ventana · atraso · urgencia</text>
-      <path class="arrow" d="M205 610 V520 H370"></path>
-
-      <rect class="node task" x="370" y="480" width="220" height="78" rx="12"></rect>
-      <text class="title" x="480" y="507" text-anchor="middle">Retiro y entrega</text>
-      <text class="small" x="480" y="527" text-anchor="middle">foto, fecha y estado del viaje</text>
-      <text class="tiny" x="480" y="545" text-anchor="middle">Pendiente del piloto</text>
-      <path class="arrow" d="M480 480 V405 H570"></path>
-
-      <polygon class="decision" points="635,350 700,405 635,460 570,405"></polygon>
-      <text class="title" x="635" y="401" text-anchor="middle">¿Entrega</text>
-      <text class="title" x="635" y="420" text-anchor="middle">confirmada?</text>
-      <path class="arrow" d="M570 405 H480 V350"></path>
-      <text class="branch" x="520" y="395" fill="#b45309">NO</text>
-      <rect class="node failure" x="370" y="275" width="220" height="75" rx="12"></rect>
-      <text class="title" x="480" y="302" text-anchor="middle">Incidencia</text>
-      <text class="small" x="480" y="322" text-anchor="middle">avisar, registrar y reprogramar</text>
-      <text class="tiny" x="480" y="340" text-anchor="middle">operador decide</text>
-      <path class="arrow" d="M590 312 H635 V350"></path>
-      <path class="arrow" d="M700 405 H770"></path>
-      <text class="branch" x="735" y="395" fill="#15803d">SÍ</text>
-
-      <rect class="node success" x="770" y="367" width="225" height="76" rx="12"></rect>
-      <text class="title" x="882" y="394" text-anchor="middle">Cierre del viaje</text>
-      <text class="small" x="882" y="414" text-anchor="middle">acuse, factura y pago</text>
-      <text class="tiny" x="882" y="432" text-anchor="middle">métrica del piloto registrada</text>
-      <path class="arrow" d="M995 405 H1050"></path>
-      <circle class="end" cx="1080" cy="405" r="22"></circle>
-      <text class="small" x="1080" y="447" text-anchor="middle">Fin</text>
-    </svg>
+    <section class="stage">
+      <h2>4 · Ejecución y control</h2>
+      <div class="subflow">
+        <div class="node operator"><span class="title">Agenda operativa</span><span class="detail">Cercanía, ventana, atraso y urgencia</span><span class="status">Operador corrige excepciones</span></div>
+        <div class="arrow">→</div>
+        <div class="node bot"><span class="title">Retiro y entrega</span><span class="detail">Estado, foto y fecha real</span><span class="status">Pendiente del piloto</span></div>
+        <div class="arrow">→</div>
+        <div class="decision-wrap"><div class="decision"><span>¿Entrega confirmada?</span></div></div>
+      </div>
+      <div class="branches">
+        <div class="branch">
+          <span class="branch-label">NO · INCIDENCIA</span>
+          <div class="node no"><span class="title">Avisar y reprogramar</span><span class="detail">El operador registra la causa</span></div>
+          <div class="return">↩ vuelve a ejecución</div>
+        </div>
+        <div class="branch">
+          <span class="branch-label">SÍ · CIERRE</span>
+          <div class="node ok"><span class="title">Acuse, factura y pago</span><span class="detail">Registrar métrica del piloto</span></div>
+          <div class="return">↓ viaje cerrado</div>
+        </div>
+      </div>
+      <div class="subflow">
+        <div class="node end"><span class="title">Fin</span><span class="detail">Viaje cerrado</span></div>
+      </div>
+    </section>
   </section>
 
   <div class="legend">
@@ -211,18 +199,9 @@
   </div>
 
   <section class="notes">
-    <article class="note">
-      <h2>Automático en el piloto</h2>
-      <p>Registro conversacional, extracción de datos, filtro de cabida, cálculo de costos, oferta, precio mínimo y registro de eventos.</p>
-    </article>
-    <article class="note">
-      <h2>Humano en el piloto</h2>
-      <p>Ingreso de gremio y corredores, excepciones, documentación dudosa, atrasos, conflictos y cargas fuera del alcance.</p>
-    </article>
-    <article class="note">
-      <h2>Después del piloto</h2>
-      <p>Agenda totalmente automática, pagos integrados, adaptadores por país, cargas especiales y expansión internacional.</p>
-    </article>
+    <article class="note"><h2>Automático en el piloto</h2><p>Registro conversacional, extracción, filtro de cabida, cálculo, oferta y registro de eventos.</p></article>
+    <article class="note"><h2>Humano en el piloto</h2><p>Ingreso del gremio, excepciones, documentos dudosos, atrasos, conflictos y cargas fuera de alcance.</p></article>
+    <article class="note"><h2>Después del piloto</h2><p>Agenda totalmente automática, pagos integrados, adaptadores por país, cargas especiales y expansión internacional.</p></article>
   </section>
 
   <footer>Vuelta Llena · BPMN piloto · Maxi · 2026-12-06</footer>
