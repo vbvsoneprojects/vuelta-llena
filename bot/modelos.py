@@ -153,6 +153,12 @@ class Pedido(BaseModel):
     acuse_en: Optional[str] = None
     incidencia: Optional[str] = None
     actualizado: float = Field(default_factory=time.time)
+    # Trazabilidad: timestamps de respuesta por actor
+    oferta_en: Optional[float] = None          # cuándo se envió la oferta
+    aceptacion_en: Optional[float] = None      # cuándo el camionero aceptó
+    recepcion_en: Optional[float] = None       # cuándo el camionero confirmó recepción
+    entrega_en: Optional[float] = None         # cuándo el camionero confirmó entrega
+    pago_en: Optional[float] = None            # cuándo el proveedor pagó
 
     def abierto(self) -> bool:
         return self.estado in ("planificando", "buscando", "con_ofertas")
@@ -160,6 +166,18 @@ class Pedido(BaseModel):
     def ofertas_ordenadas(self) -> list[Oferta]:
         """Ofertas vigentes de la más barata a la más cara. La numeración que ve el proveedor sale de aquí."""
         return sorted((o for o in self.ofertas if o.estado == "pendiente"), key=lambda o: o.precio)
+
+    def sla_expirado(self, paso: str) -> bool:
+        """¿El paso excedió su SLA?"""
+        import time as _time
+        ahora = _time.time()
+        if paso == "oferta" and self.oferta_en:
+            return (ahora - self.oferta_en) > 7200   # 2 horas
+        if paso == "recepcion" and self.recepcion_en:
+            return (ahora - self.recepcion_en) > 14400  # 4 horas
+        if paso == "acuse" and self.entrega_en:
+            return (ahora - self.entrega_en) > 86400   # 24 horas
+        return False
 
 
 Usuario.model_rebuild()

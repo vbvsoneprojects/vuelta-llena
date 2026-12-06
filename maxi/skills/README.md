@@ -12,3 +12,13 @@ skills/<nombre>/
   recursos/
 ```
 
+
+## Skills entrenadas (2026-12-06)
+
+| Skill | Qué resuelve | Estado |
+|-------|--------------|--------|
+| `cabida-exacta` | Verificar que una carga cabe en el camión | BORRADOR |
+| `evidencia-entrega` | Capturar, guardar y enviar evidencia | BORRADOR |
+| `flujo-carga` | Implementar y validar el flujo end-to-end | BORRADOR |
+| `reclamos-y-sla-respuesta` | Registrar, clasificar y hacer cumplir reclamos + SLA | BORRADOR |
+| `metricas-camionero` | Mostrar estadísticas del camionero por ventana temporal | BORRADOR |

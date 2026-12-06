@@ -83,6 +83,28 @@
 | S5 | Si NO cabe: ¿el bot envía la oferta? | ✅ respondida |
 | S6 | Si el camionero NO acepta: ¿qué pasa? | ✅ respondida |
 
+## Reclamos y SLA de respuesta
+
+| # | Pregunta | Estado |
+|---|----------|--------|
+| R1 | ¿Cómo registra el bot un reclamo? (razón, severidad, evidencia, SLA) | 🟡 pendiente |
+| R2 | ¿Cuál es el SLA de respuesta por paso del flujo? (oferta, recepción, entrega, acuse, reclamo, pago) | 🟡 pendiente |
+| R3 | ¿Qué pasa si un actor no responde dentro del SLA? | 🟡 pendiente |
+| R4 | ¿El reclamo escala a un tercero (mediador) o se queda en el chat? | 🟡 pendiente |
+| R5 | ¿Los SLA son configurables por proveedor o fijos? | 🟡 pendiente |
+| R6 | ¿Cómo se prueba el reclamo? (evidencia + timestamps + hash) | 🟡 pendiente |
+
+## Métricas del camionero
+
+| # | Pregunta | Estado |
+|---|----------|--------|
+| M1 | ¿Qué métricas debe ver el camionero? (entregas, ganancias, horas, tasa a tiempo) | 🟡 pendiente |
+| M2 | ¿Qué ventanas temporales (hoy, 7 días, 30 días)? | 🟡 pendiente |
+| M3 | ¿Las ganancias son brutas o netas (descontando gastos)? | 🟡 pendiente |
+| M4 | ¿Las horas trabajadas son estimación o real? | 🟡 pendiente |
+| M5 | ¿El camionero puede ver métricas de otros camioneros (ranking)? | 🟡 pendiente |
+| M6 | ¿Qué métricas debe ver el proveedor sobre el camionero? (tasa a tiempo, entregas, reclamos) | 🟡 pendiente |
+
 ## Cabos sueltos
 
 | # | Pregunta | Estado |

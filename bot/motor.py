@@ -606,6 +606,8 @@ class Motor:
             return False
         p.estado, p.chofer_tel, p.precio_final = "asignado", ch.telefono, oferta.precio
         p.actualizado = time.time()
+        p.oferta_en = p.actualizado
+        p.aceptacion_en = p.actualizado
         p.km_vacios_antes_estimados = round(km_ruta(ch.ubicacion, ch.destino) or 0, 1)
         p.km_vacios_despues_estimados = round(km_ruta(p.destino, ch.destino) or 0, 1)
         p.km_evitados_estimados = round(max(0, p.km_vacios_antes_estimados - p.km_vacios_despues_estimados), 1)
@@ -662,6 +664,10 @@ class Motor:
         p.evidencias.append(evidencia)
         p.estado = "retirado" if tipo == "recepcion" else "entregado"
         p.actualizado = time.time()
+        if tipo == "recepcion":
+            p.recepcion_en = time.time()
+        else:
+            p.entrega_en = time.time()
         store.persistir()
         prov = store.usuarios.get(p.proveedor_tel)
         if prov:
@@ -687,6 +693,28 @@ class Motor:
             await self._decir(ch, f"✅ El proveedor confirmó el acuse de entrega de {p.id}. ¡Viaje cerrado!")
         self.publicar_estado()
         return p
+
+    async def registrar_reclamo(self, pedido_id: str, razon: str, severidad: str, actor_que_reclama: str,
+                                actor_reclamado: str, motivo: str = "", evidencia: Optional[list[str]] = None) -> Pedido:
+        from bot.reclamos import crear as crear_reclamo
+        p = store.pedidos.get(pedido_id)
+        if not p:
+            raise ValueError("No existe ese pedido")
+        reclamo = crear_reclamo(pedido_id, razon, severidad, actor_que_reclama, actor_reclamado, motivo, evidencia)
+        p.incidencia = motivo or razon
+        p.actualizado = time.time()
+        store.persistir()
+        prov = store.usuarios.get(p.proveedor_tel)
+        if prov and actor_que_reclama == "camionero":
+            await self._decir(prov, f"⚠️ Reclamo registrado para {p.id}: {razon}. Te respondemos en 48 horas.")
+        self.publicar_estado()
+        return p
+
+    async def metricas_camionero(self, tel: str, ventana: str = "hoy") -> dict:
+        from bot.metricas import metricas
+        ch = store.usuario(tel)
+        pedidos = store.lista_pedidos()
+        return metricas(ch, pedidos, ventana)
 
     async def _resumen_proveedor(self, u: Usuario) -> None:
         mios = store.pedidos_de(u.telefono)

@@ -187,3 +187,40 @@ def test_store_persiste_y_recupera_estado(tmp_path, monkeypatch):
     primero.persistir()
     segundo = Store()
     assert segundo.pedidos[pedido.id].estado == "en_transito"
+
+
+def test_reclamo_estructurado():
+    from bot.reclamos import crear
+    from bot.modelos import Pedido
+
+    p = store.nuevo_pedido(proveedor_tel=PR, origen="Chillán", destino="Santiago", peso_kg=500, volumen_m3=1)
+    reclamo = crear(p.id, "pago_tarde", "alta", "camionero", "proveedor", "me pagaron 3 días tarde")
+    assert reclamo.razon == "pago_tarde"
+    assert reclamo.severidad == "alta"
+    assert reclamo.actor_que_reclama == "camionero"
+    assert reclamo.actor_reclamado == "proveedor"
+    assert reclamo.sla_expirado() is False
+    assert reclamo.escalado_por_sla() is False
+
+
+def test_metricas_camionero():
+    from bot.metricas import metricas
+
+    ch = store.usuario(CH)
+    ch.rol = "chofer"
+    ch.simulado = True
+    ch.camion = store.usuarios["+56900000101"].camion.model_copy(deep=True)
+    ch.ubicacion, ch.destino = "Chillán", "Santiago"
+    p = store.nuevo_pedido(proveedor_tel=PR, descripcion="sacos", origen="Chillán", destino="Santiago",
+                           peso_kg=1000, volumen_m3=3, precio=120000)
+    p.chofer_tel = CH
+    p.estado = "acuse_recibido"
+    p.precio_final = 120000
+    p.acuse_en = "2026-12-06T10:00:00"
+    p.actualizado = __import__("time").time()
+    p.creado = __import__("time").time() - 3600
+
+    m = metricas(ch, store.lista_pedidos(), "hoy")
+    assert m["entregas"] >= 1
+    assert m["ganancias_clp"] >= 120000
+    assert m["ventana"] == "hoy"
