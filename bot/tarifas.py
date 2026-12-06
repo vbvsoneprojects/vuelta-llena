@@ -72,6 +72,36 @@ def cotizar(chofer: Usuario, p: Pedido, km_a_cargar: float) -> dict:
     }
 
 
+def estimar_costo(p: Pedido) -> dict:
+    """Estimado del costo real del trayecto para una carga, sin camionero específico.
+
+    Devuelve el desglose de gastos (diésel, peajes, operación) y el precio sugerido.
+    Se usa para avisar al proveedor cuando su precio ofrecido está muy por debajo del costo real.
+    """
+    km = km_ruta(p.origen, p.destino) or 0
+    # Estimación con valores de referencia (sin camionero específico)
+    litros = km / 2.7                     # rendimiento típico de un camión cargado
+    diesel = litros * settings.DIESEL_CLP_LITRO
+    peajes = km * settings.PEAJE_CLP_KM
+    operacion = km * settings.OPERACION_CLP_KM
+    costo = diesel + peajes + operacion
+    # El proveedor paga solo su espacio, pero nunca menos que el 40% del tramo
+    parte = max(USO_MINIMO, min(1.0, (p.peso_kg or 0) / 28000))
+    subtotal = costo * parte
+    ganancia = subtotal * 0.25            # margen típico del 25%
+    precio = max(80000, redondear(subtotal + ganancia))
+    return {
+        "km": round(km, 1),
+        "litros": round(litros, 1),
+        "diesel": redondear(diesel, 1000),
+        "peajes": redondear(peajes, 1000),
+        "operacion": redondear(operacion, 1000),
+        "costo_tramo": redondear(costo, 1000),
+        "parte_pct": round(parte * 100),
+        "precio_sugerido": precio,
+    }
+
+
 def resumen(d: dict) -> str:
     """Una línea para WhatsApp: '128 km · 46 L de diésel ($48.000) · retira ~15:20'."""
     from negotiation.policy import clp

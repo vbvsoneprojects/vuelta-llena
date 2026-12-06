@@ -497,6 +497,18 @@ class Motor:
         cabecera = (f"📦 Publiqué tu carga {p.id}: {p.descripcion}, {kg(p.peso_kg)} ({vol}), {p.origen} → "
                     f"{p.destino}, {p.fecha}, {precio_txt(p) if p.precio else 'pides tarifas'}.")
         u.pendiente = {"tipo": "elegir_oferta", "pedido": p.id}
+        # Regla de negocio: si el precio ofrecido está muy por debajo del costo real del trayecto,
+        # avisar al proveedor con el desglose de gastos y el precio sugerido.
+        if p.precio:
+            from bot.tarifas import estimar_costo
+            from negotiation.policy import clp
+            est = estimar_costo(p)
+            if p.precio < est["precio_sugerido"] * 0.8:
+                await self._decir(u, f"⚠️ Ojo: tu precio de {clp(p.precio)} está muy por debajo del costo real del trayecto. "
+                                     f"Estimado: {est['km']:.0f} km · diésel {clp(est['diesel'])} · peajes {clp(est['peajes'])} · "
+                                     f"operación {clp(est['operacion'])} · costo total ~{clp(est['costo_tramo'])} "
+                                     f"(tu parte ~{est['parte_pct']}%) · precio sugerido ~{clp(est['precio_sugerido'])}. "
+                                     f"¿Quieres ajustarlo?")
         if calces:
             reales = await self._convocar(p, calces)
             await self._decir(u, cabecera + "\n\n" + self._texto_ofertas(p, reales))
@@ -620,8 +632,7 @@ class Motor:
         await self._decir(prov, f"✅ Listo: {ch.nombre} lleva tu carga {p.id} ({p.descripcion}) por {clp(oferta.precio)}.\n"
                                 f"{emoji(fch['nivel'])} {fch['frase']}.\nSu WhatsApp: {ch.telefono}. Te aviso cuando la retire.")
         occ = ocupacion(ch, store.lista_pedidos())
-        if not ch.simulado:
-            ch.pendiente = {"tipo": "seguir_buscando"}
+        ch.pendiente = {"tipo": "seguir_buscando"}
         await self._decir(ch, f"✅ ¡Confirmado! {prov.nombre} aceptó: {p.descripcion}, {kg(p.peso_kg)}, {p.origen} → "
                               f"{p.destino}, {p.fecha}, por {clp(oferta.precio)}.\n{emoji(fprov['nivel'])} {fprov['frase']}. "
                               f"Contacto: {prov.telefono}.\nLlevas {kg(occ['kg'])} de {kg(occ['cap_kg'])} y "
