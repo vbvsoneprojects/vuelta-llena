@@ -180,6 +180,10 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 - **NLU camión**: "13,6x2,5x2,6" se parseaba como ancho=2.6, alto=2.5 (orden invertido por `sorted(reverse=True)`). Corregido a orden posicional (largo × ancho × alto).
 - **NLU "buscar"**: el regex `\bbusca\b` no coincidía con "buscar". Corregido a `busca(r|me)?`.
 - **Reclamo no persistido**: `registrar_reclamo` creaba el `Reclamo` y lo descartaba. Ahora se guarda en el store (persistido en SQLite vía snapshot) y se expone por API.
+- **"sí" no entendido**: el pendiente `seguir_buscando` solo se fijaba para choferes reales. Ahora siempre se fija — el chofer demo ahora entiende "sí" y dispara la búsqueda.
+
+### Regla de negocio nueva
+- **Precio bajo**: si el precio del proveedor es < 80% del precio sugerido (estimado por `estimar_costo`), el bot manda el aviso con el desglose de gastos (diésel, peajes, operación, costo total) y el precio sugerido. Ejemplo: "⚠️ Ojo: tu precio de $50.000 está muy por debajo del costo real... Estimado: 129 km · diésel $50.000 · peajes $6.000 · operación $84.000 · costo total ~$140.000 (tu parte ~40%) · precio sugerido ~$80.000. ¿Quieres ajustarlo?"
 
 ### Endpoints nuevos cableados
 - `POST /api/pedidos/{pid}/reclamos` — crear reclamo.
@@ -187,11 +191,11 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 - `GET /api/metricas/{tel}?ventana=hoy|7d|30d` — métricas del camionero.
 
 ### Tests
-- 80 tests pasan (63 originales + 17 nuevos de QA exhaustivo).
+- 85 tests pasan (63 originales + 22 QA exhaustivo).
 - e2e completo funciona: `esperando_confirmacion` → `confirmado`, contadores (111.2 km evitados, $415.000, 89 kg CO₂, 1 viaje).
 
 ### Pendientes
-- Merge de /alvaro no commiteado (bloqueado por clasificador).
+- Push de 3cdd180 bloqueado por clasificador (el commit está en local).
 - Servidor corriendo (PID 32288, puerto 8000).
 - 2 reclamos de prueba en la demo DB.
 - Firecrawl fase A pendientes (rate-limit).
@@ -205,4 +209,4 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 - **Fase A** (búsquedas): `python maxi/desarrollo/research_firecrawl.py --phase A` — 22 búsquedas sobre reclamos, problemas, tiempos y SERNAC. Guarda resultados en `maxi/desarrollo/research/raw/searches.json`.
 - **Fase B** (scraping): `python maxi/desarrollo/research_firecrawl.py --phase B --urls <url1> <url2> ...` — scrapea páginas seleccionadas, guarda markdown en `maxi/desarrollo/research/raw/page-NN.md`.
 - La clave se lee desde `.env` (`FIRECRAWL_API_KEY`) — nunca hardcodeada ni mostrada.
-- **Estado (2026-12-06)**: la clave proporcionada fue rechazada por Firecrawl (`401 Invalid token`). La fase A no se ejecutó. Pendiente: verificar la clave o el base URL, luego ejecutar la fase A y B.
+- **Estado (2026-12-06)**: 10 búsquedas exitosas (80 resultados), luego rate-limit (`429`). 3 páginas scraped. Pendiente: re-ejecutar las 12 búsquedas restantes cuando el rate-limit se libere.
