@@ -69,3 +69,9 @@ def test_determinista():
     a = evaluar(PERFIL, carga())
     b = evaluar(PERFIL, carga())
     assert a.model_dump() == b.model_dump()
+
+
+def test_entiende_ciudades_del_norte():
+    from extraction.mock_parser import extraer_perfil
+    p = extraer_perfil("De La Serena a Santiago, refrigerado 24 pallets")
+    assert (p.origen, p.destino) == ("La Serena", "Santiago")

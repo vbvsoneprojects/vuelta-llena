@@ -1,4 +1,4 @@
-"""Geografía aproximada de la zona central de Chile. Sin APIs de rutas: haversine x factor de camino."""
+"""Geografía aproximada de Chile (zona central con detalle, y las ciudades grandes del norte y del sur). Sin APIs de rutas: haversine x factor de camino."""
 import math
 import re
 import unicodedata
@@ -53,6 +53,25 @@ LUGARES: dict[str, tuple[float, float]] = {
     "Linares": (-35.8460, -71.5930),
     "Chillán": (-36.6060, -72.1030),
     "Concepción": (-36.8270, -73.0500),
+    # Norte (Ruta 5 Norte)
+    "Los Vilos": (-31.9110, -71.5100),
+    "Illapel": (-31.6340, -71.1650),
+    "Ovalle": (-30.6015, -71.1990),
+    "Coquimbo": (-29.9533, -71.3436),
+    "La Serena": (-29.9027, -71.2519),
+    "Vallenar": (-28.5750, -70.7590),
+    "Copiapó": (-27.3668, -70.3322),
+    "Antofagasta": (-23.6509, -70.3975),
+    "Calama": (-22.4560, -68.9290),
+    "Iquique": (-20.2141, -70.1524),
+    "Arica": (-18.4783, -70.3126),
+    # Sur
+    "Talcahuano": (-36.7249, -73.1168),
+    "Los Ángeles": (-37.4690, -72.3540),
+    "Temuco": (-38.7359, -72.5904),
+    "Valdivia": (-39.8142, -73.2459),
+    "Osorno": (-40.5739, -73.1336),
+    "Puerto Montt": (-41.4689, -72.9411),
 }
 
 # abreviaciones y formas como se escriben en los grupos (ya normalizadas: minúsculas, sin tildes)
@@ -68,6 +87,8 @@ ALIAS_EXTRA: dict[str, str] = {
     "sn felipe": "San Felipe", "sn fernando": "San Fernando",
     "lo espejo": "Lo Espejo", "p alto": "Puente Alto",
     "calera": "La Calera", "chillan": "Chillán", "conce": "Concepción",
+    "serena": "La Serena", "la serena": "La Serena", "copiapo": "Copiapó", "antofa": "Antofagasta",
+    "pto montt": "Puerto Montt", "p montt": "Puerto Montt", "los angeles": "Los Ángeles",
 }
 
 
