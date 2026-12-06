@@ -31,6 +31,8 @@ button, input, select { font: inherit; color: inherit; }
 .ctl select option { color: #000; }
 
 /* pipeline */
+.supuestos { padding: .3rem 1rem; font-size: .74rem; color: var(--mute); background: #0b0f11; border-bottom: 1px solid var(--line); }
+.supuestos b { color: var(--ink); font-weight: 700; }
 .pipe { list-style: none; margin: 0; padding: .45rem 1rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; background: #0e1315; border-bottom: 1px solid var(--line); }
 .pipe li { display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem; border-radius: 8px; background: var(--panel); color: var(--mute); font-weight: 700; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pipe li b { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--line); color: var(--ink); flex: none; font-size: .8rem; }
@@ -173,3 +175,4 @@ body.publico .ctl, body.publico .inject, body.publico .chofer-in, body.publico .
 /* modo grupo real (Telegram) */
 .tag.tg { background: #229ed9; color: #fff; }
 #b-modo.real { background: #229ed9; border-color: #229ed9; color: #fff; }
+.tag.inc { background: #b7791f; color: #fff; }

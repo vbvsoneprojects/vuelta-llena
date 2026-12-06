@@ -1,11 +1,7 @@
-"""Canal WhatsApp del chofer vía Twilio (Sandbox para la demo, número propio en producción).
-
-Entrante: Twilio hace POST (form-urlencoded) a /webhooks/whatsapp con From, Body, NumMedia, MediaUrl0...
-Saliente: POST https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages.json  (From/To con prefijo whatsapp:)
-Sandbox: solo responde a números que hicieron "join <código>", 1 mensaje cada 3 s, sesión de 72 h,
-y mensajes libres solo dentro de las 24 h desde el último mensaje del usuario.
-"""
-import asyncio
+"""Canal WhatsApp por Twilio: mensajes, audio y validación de firma."""
+import base64
+import hashlib
+import hmac
 import logging
 from typing import Optional
 
@@ -15,20 +11,17 @@ from app.config import settings
 
 log = logging.getLogger("whatsapp")
 API = "https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
-INTERVALO_SANDBOX_S = 3.1
-_cola: Optional[asyncio.Queue] = None
-_worker: Optional[asyncio.Task] = None
 
 
 def disponible() -> bool:
-    return not settings.MOCK_WHATSAPP and bool(settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN)
+    return (not settings.MOCK_WHATSAPP and
+            bool(settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and
+                 settings.TWILIO_WHATSAPP_FROM))
 
 
-def validar_firma(url: str, params: dict, firma: str) -> bool:
-    if not settings.TWILIO_VALIDATE_SIGNATURE:
-        return True
-    from twilio.request_validator import RequestValidator
-    return RequestValidator(settings.TWILIO_AUTH_TOKEN).validate(url, params, firma or "")
+def tel_de(origen: str) -> str:
+    tel = origen.replace("whatsapp:", "").strip()
+    return "+" + tel if tel.isdigit() else tel
 
 
 def enmascarar(numero: str) -> str:
@@ -36,42 +29,52 @@ def enmascarar(numero: str) -> str:
     return n[:-4].rstrip()[:6] + " •••• " + n[-4:] if len(n) > 8 else n
 
 
-async def descargar_media(url: str) -> bytes:
-    """Las URLs de media de Twilio pueden pedir Basic Auth; la mandamos siempre."""
-    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
-        r = await c.get(url, auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN))
-        r.raise_for_status()
-        return r.content
-
-
-async def _enviar_ahora(to: str, texto: str, media_url: Optional[str] = None) -> None:
-    datos = {"From": settings.TWILIO_WHATSAPP_FROM, "To": to, "Body": texto[:1500]}
+async def enviar(tel: str, texto: Optional[str] = None, media_url: Optional[str] = None) -> bool:
+    if not disponible() or not tel:
+        return False
+    destino = tel if tel.startswith("whatsapp:") else f"whatsapp:{tel}"
+    datos = {"From": settings.TWILIO_WHATSAPP_FROM, "To": destino}
+    if texto:
+        datos["Body"] = texto[:1500]
     if media_url:
         datos["MediaUrl"] = media_url
-    async with httpx.AsyncClient(timeout=15) as c:
-        r = await c.post(API.format(sid=settings.TWILIO_ACCOUNT_SID), data=datos,
-                         auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN))
-    if r.status_code >= 300:
-        log.warning("Twilio rechazó el mensaje (%s): %s", r.status_code, r.text[:300])
+    try:
+        async with httpx.AsyncClient(timeout=20) as cli:
+            r = await cli.post(API.format(sid=settings.TWILIO_ACCOUNT_SID), data=datos,
+                               auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN))
+        if r.status_code >= 300:
+            log.warning("Twilio respondió %s: %s", r.status_code, r.text[:300])
+            return False
+        return True
+    except httpx.HTTPError as e:
+        log.warning("No se pudo enviar el WhatsApp: %s", e)
+        return False
 
 
-async def _loop() -> None:
-    while True:
-        to, texto, media = await _cola.get()
-        try:
-            await _enviar_ahora(to, texto, media)
-        except Exception as e:
-            log.warning("No se pudo enviar por WhatsApp: %s", e)
-        await asyncio.sleep(INTERVALO_SANDBOX_S)
+async def bajar_media(url: str) -> Optional[bytes]:
+    try:
+        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as cli:
+            r = await cli.get(url, auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN))
+        r.raise_for_status()
+        return r.content
+    except httpx.HTTPError as e:
+        log.warning("No se pudo bajar la nota de voz: %s", e)
+        return None
 
 
-def enviar(to: str, texto: str, media_url: Optional[str] = None) -> None:
-    """Encola el mensaje (respeta el límite de 1 msg / 3 s del Sandbox)."""
-    global _cola, _worker
-    if not disponible() or not to:
-        return
-    if _cola is None:
-        _cola = asyncio.Queue()
-    if _worker is None or _worker.done():
-        _worker = asyncio.create_task(_loop())
-    _cola.put_nowait((to, texto, media_url))
+async def descargar_media(url: str) -> Optional[bytes]:
+    return await bajar_media(url)
+
+
+def firma_valida(url: str, params: dict, firma: str) -> bool:
+    if not settings.TWILIO_VALIDATE_SIGNATURE and not settings.TWILIO_VALIDAR:
+        return True
+    if not settings.TWILIO_AUTH_TOKEN:
+        return False
+    cadena = url + "".join(k + str(params[k]) for k in sorted(params))
+    esperado = base64.b64encode(hmac.new(settings.TWILIO_AUTH_TOKEN.encode(), cadena.encode(), hashlib.sha1).digest()).decode()
+    return hmac.compare_digest(esperado, firma or "")
+
+
+def validar_firma(url: str, params: dict, firma: str) -> bool:
+    return firma_valida(url, params, firma)

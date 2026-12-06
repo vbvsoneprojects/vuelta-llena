@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuelta Llena · Que tu camión no vuelva vacío</title>
+<meta name="description" content="Despachador con IA para camioneros independientes: lee los grupos de cargas, elige la que calza con tu vuelta, negocia el precio por ti y te confirma por voz.">
+<meta name="theme-color" content="#0b1412">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/landing.css">
+</head>
+<body>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="#inicio" aria-label="Vuelta Llena, ir al inicio">Vuelta Llena</a>
+  <nav aria-label="Secciones">
+    <a href="#problema">El problema</a>
+    <a href="#como">Cómo funciona</a>
+    <a href="#confianza">Confianza</a>
+    <a href="#probar" class="btn small">Probar la demo</a>
+  </nav>
+</header>
+
+<nav class="dots" id="dots" aria-label="Progreso de la página"></nav>
+
+<main>
+
+  <!-- 0 · Inicio -->
+  <section id="inicio" class="sec hero" data-i="0">
+    <div class="wrap">
+      <p class="eyebrow">Despachador con IA para camioneros independientes</p>
+      <h1>Que tu camión<br>no vuelva <em>vacío</em>.</h1>
+      <p class="lead">Vuelta Llena lee los grupos de cargas, elige la que calza con tu ruta, negocia el precio por ti y te confirma por voz. Todo desde tu chat, sin instalar ni aprender nada.</p>
+      <div class="cta">
+        <a class="btn" href="#probar">Probar la demo</a>
+        <a class="btn ghost" href="#como">Ver cómo funciona</a>
+      </div>
+    </div>
+    <a class="scrollcue" href="#problema" aria-label="Bajar a la siguiente sección"><span></span>Desliza</a>
+  </section>
+
+  <!-- 1 · Problema -->
+  <section id="problema" class="sec" data-i="1">
+    <div class="wrap">
+      <p class="eyebrow">El problema</p>
+      <h2>El camión descarga y vuelve vacío</h2>
+      <p class="lead">Las cargas de retorno existen. Están repartidas en grupos de WhatsApp con cientos de mensajes al día, y quien va manejando no puede leerlos.</p>
+      <div class="stats">
+        <div class="stat"><b data-count="92" data-suf="%">92%</b><span>de la carga nacional se mueve en camión <i>(DF, nov. 2026)</i></span></div>
+        <div class="stat"><b>30–40%</b><span>de los viajes de independientes vuelve sin carga <i>(según Carga.cl)</i></span></div>
+        <div class="stat"><b>$45.000–$160.000</b><span>se pierden en cada viaje de vuelta vacío <i>(según Carga.cl)</i></span></div>
+        <div class="stat"><b data-count="53.5" data-dec="1" data-pre="+" data-suf="%">+53,5%</b><span>acumulan los combustibles en lo que va de 2026, a octubre <i>(INE)</i></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Más problemas del chofer -->
+  <section id="problemas" class="sec" data-i="2">
+    <div class="wrap wide">
+      <p class="eyebrow">Lo que le pasa al chofer</p>
+      <h2>Cuatro problemas, cuatro respuestas</h2>
+      <div class="probs">
+        <article class="prob">
+          <h3>No usa las plataformas</h3>
+          <p class="fix"><b>Cómo lo resolvemos:</b> va a su chat y se maneja por voz.</p>
+          <p class="why">Fleteretorno, SubCargo y Carga.cl piden web o app. Ninguno que verificamos negocia por el chofer.</p>
+          <p class="lim"><b>Límite:</b> no hay estudio chileno que mida por qué las abandonan. Es una inferencia.</p>
+        </article>
+        <article class="prob">
+          <h3>No lee mensajes manejando</h3>
+          <p class="fix"><b>Cómo lo resolvemos:</b> botón de voz. Él habla y el agente responde con audio.</p>
+          <p class="why">Un transportista nos contó que no anda con computador. Casi toda la población de su edad usa smartphone y WhatsApp <i>(Subtel)</i>.</p>
+          <p class="lim"><b>Límite:</b> no hay encuesta de camioneros en concreto.</p>
+        </article>
+        <article class="prob">
+          <h3>Le pagan poco y hay intermediarios</h3>
+          <p class="fix"><b>Cómo lo resolvemos:</b> cotiza con los costos del viaje y nunca baja del costo ni del mínimo del chofer.</p>
+          <p class="why">Los paros de 2026 fueron por tarifas bajas e intermediarios.</p>
+          <p class="lim"><b>Límite:</b> el precio del diésel es un promedio estimado, y se declara en pantalla.</p>
+        </article>
+        <article class="prob">
+          <h3>Desconfía de quien ofrece la carga</h3>
+          <p class="fix"><b>Cómo lo resolvemos:</b> verifica al dueño de la carga (Poder Judicial, semáforo de confianza) y deja un comprobante de la tarifa.</p>
+          <p class="why">Los robos y las ofertas falsas son un dolor del sector.</p>
+          <p class="lim"><b>Límite:</b> parte de las verificaciones es simulada y está declarada.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Grupo -->
+  <section id="grupo" class="sec" data-i="3">
+    <div class="wrap">
+      <p class="eyebrow">Los grupos de cargas</p>
+      <h2>Cientos de mensajes y solo unas pocas cargas que sirven</h2>
+      <p class="lead">Un grupo típico mezcla cargas, saludos, spam y avisos repetidos. El agente separa cada cosa y deja solo lo que cabe en tu camión y en tu ruta.</p>
+      <ul class="legend">
+        <li><i class="k carga"></i>Carga útil</li>
+        <li><i class="k dup"></i>Duplicado</li>
+        <li><i class="k spam"></i>Spam y saludos</li>
+      </ul>
+      <p class="note">También entiende cómo se escribe de verdad: «400 lucas», «sn antonio», «hoy 17:00».</p>
+    </div>
+  </section>
+
+  <!-- 3 · Cómo funciona -->
+  <section id="como" class="sec" data-i="4">
+    <div class="wrap">
+      <p class="eyebrow">Cómo funciona</p>
+      <h2>Hablas tú, trabaja el agente</h2>
+      <ol class="steps">
+        <li><b>1</b><div><h3>Te escucha</h3><p>Mandas una nota de voz con las medidas y el peso del camión, dónde estás y adónde vas.</p></div></li>
+        <li><b>2</b><div><h3>Lee y elige</h3><p>Revisa los grupos y avisos de la web, y puntúa cada carga de 0 a 100 con una explicación. Las descartadas dicen por qué: «requiere cama baja», «dirección contraria».</p></div></li>
+        <li><b>3</b><div><h3>Negocia</h3><p>Llama al dueño de la carga y pide más que la oferta inicial. Nunca cierra por debajo de tu mínimo.</p></div></li>
+        <li><b>4</b><div><h3>Te confirma</h3><p>Te habla, tú dices «sí» y la vuelta queda reservada.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4 · Demo -->
+  <section id="demo" class="sec split" data-i="5">
+    <div class="wrap">
+      <p class="eyebrow">En acción</p>
+      <h2>De 115 km en vacío a 8</h2>
+      <p class="lead">Un chofer descarga en Santiago y su vuelta a San Antonio iba vacía. Esto pasa en la conversación.</p>
+      <div class="kms" id="kms">
+        <div><small>Antes</small><b data-count="115">115</b><span>km en vacío</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="after"><small>Después</small><b data-count="8" data-from="115">8</b><span>km en vacío</span></div>
+      </div>
+      <p class="note">Ejemplo de la demo, con datos ficticios.</p>
+    </div>
+    <div class="phone-wrap">
+      <div class="phone" id="phone" aria-label="Ejemplo de conversación por WhatsApp">
+        <div class="phone-top"><span class="av">VL</span><div><b>Vuelta Llena</b><small>despachador</small></div></div>
+        <div class="chat" id="chat">
+          <div class="m me voice" data-d="0"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><small>0:12</small><p>Descargué en Santiago, vuelvo a San Antonio. Tengo un camión de 12 toneladas.</p></div>
+          <div class="m bot" data-d="1"><p>Listo, te escuché. Hay 3 cargas que caben en tu camión y en tu ruta.</p></div>
+          <div class="m bot card" data-d="2"><b>1 · Cemento, Santiago → San Antonio</b><p>20 pallets · $415.000 · 8 km en vacío</p><div class="sem"><span class="dot g"></span>Puntaje 92/100 · RUT verificado</div></div>
+          <div class="m me" data-d="3"><p>la 1</p></div>
+          <div class="m bot" data-d="4"><p>Llamando al dueño de la carga…</p></div>
+          <div class="m bot" data-d="5"><p>Pedí $440.000 y cerramos en $415.000. ¿Confirmas?</p></div>
+          <div class="m me" data-d="6"><p>sí</p></div>
+          <div class="m bot ok" data-d="7"><p>Vuelta reservada. Evitaste 107 km en vacío.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Confianza -->
+  <section id="confianza" class="sec" data-i="6">
+    <div class="wrap">
+      <p class="eyebrow">Confianza</p>
+      <h2>Cada oferta llega con su semáforo</h2>
+      <p class="lead">Antes de cerrar nada, el agente revisa a quien ofrece la carga y se lo muestra al chofer de forma simple.</p>
+      <ul class="checks">
+        <li><span class="dot g"></span><div><b>RUT validado de verdad</b><p>Se comprueba el dígito verificador.</p></div></li>
+        <li><span class="dot y"></span><div><b>SII y vehículos con encargo por robo</b><p>Consultas simuladas en esta versión.</p></div></li>
+        <li><span class="dot y"></span><div><b>Antecedentes en el Poder Judicial</b><p>Vía Croma, cuando se activa la clave. En la demo es simulado.</p></div></li>
+        <li><span class="dot g"></span><div><b>Un piso de precio que no se negocia</b><p>El mínimo del chofer lo hace cumplir el código, no el modelo de lenguaje.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6 · Canal -->
+  <section id="canal" class="sec" data-i="7">
+    <div class="wrap">
+      <p class="eyebrow">Por qué no es otra página web</p>
+      <h2>Trabaja donde el chofer ya está</h2>
+      <p class="lead">Una web pide sentarse, buscar y comparar. Vuelta Llena responde en el chat, con notas de voz y llamadas.</p>
+      <div class="stats one">
+        <div class="stat"><b data-count="96.8" data-dec="1" data-suf="%">96,8%</b><span>de quienes usan internet en Chile chatea por WhatsApp <i>(Subtel, 2025)</i></span></div>
+      </div>
+      <div class="two">
+        <article><h3>Para el chofer</h3><p>Una nota de voz con su camión y su ruta. Recibe solo cargas que caben, elige con una palabra («la 1», «todas») y pregunta cuánto le queda libre.</p></article>
+        <article><h3>Para quien tiene la carga</h3><p>Describe la carga por mensaje. El bot avisa a los camioneros que pueden llevarla y le manda las ofertas a medida que llegan. También hay una plataforma web para varias cargas.</p></article>
+      </div>
+      <p class="note">Que los camioneros prefieran voz y WhatsApp a una web es una hipótesis del equipo, todavía sin medición propia. La demo en vivo usa Telegram; el simulador de WhatsApp muestra cómo se vería ahí.</p>
+    </div>
+  </section>
+
+  <!-- 7 · Probar -->
+  <section id="probar" class="sec last" data-i="8">
+    <div class="wrap">
+      <p class="eyebrow">Pruébalo</p>
+      <h2>Haz de chofer desde tu celular</h2>
+      <p class="lead">Escanea el código, escribe como lo haría un camionero y mira cómo el agente arma la vuelta.</p>
+      <div class="try">
+        <div class="qr"><img src="/qr.svg" alt="Código QR para abrir el bot de Telegram de la demo" width="170" height="170" onerror="this.closest('.qr').style.display='none'"></div>
+        <div class="links">
+          <a class="btn" id="bot-link" href="/qr.svg" hidden>Abrir el bot</a>
+          <a class="btn" href="/">Demo en vivo</a>
+          <a class="btn ghost" href="/whatsapp">Simulador de WhatsApp</a>
+          <a class="btn ghost" href="/proveedor">Plataforma del proveedor</a>
+        </div>
+      </div>
+      <p class="foot">Vuelta Llena · Hecho en Chile. Los nombres, empresas, teléfonos y cifras de impacto de la demo son ficticios.<br>
+      Fuentes de las cifras de arriba y su estado de verificación: <code>docs/contexto-y-evidencia.md</code>.</p>
+    </div>
+  </section>
+
+</main>
+
+<script type="module" src="/static/landing.js"></script>
+</body>
+</html>

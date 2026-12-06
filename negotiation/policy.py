@@ -22,8 +22,13 @@ class Limites:
 
 
 def limites(perfil: PerfilViaje, carga: Carga) -> Limites:
-    oferta = carga.precio or perfil.precio_minimo
-    return Limites(oferta=oferta, objetivo=precio_objetivo(perfil, carga), minimo=perfil.precio_minimo)
+    """El mínimo real es el mayor entre lo que dijo el chofer y lo que le cuesta el viaje (+5%)."""
+    from matching.costos import cotizar
+    cot = cotizar(perfil, carga)
+    minimo = cot["minimo_efectivo"] if cot else perfil.precio_minimo
+    objetivo = precio_objetivo(perfil, carga)
+    oferta = carga.precio or objetivo
+    return Limites(oferta=oferta, objetivo=objetivo, minimo=minimo)
 
 
 def responder_contraoferta(precio: int, lim: Limites) -> str:

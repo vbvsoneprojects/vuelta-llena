@@ -9,6 +9,7 @@ from typing import Optional
 from app.config import settings
 from app.geo import canonico, km_ruta
 from app.models import Carga, Match, PerfilViaje
+from matching import costos
 
 VEL_PROMEDIO_KMH = 50          # para estimar cuánto demora en llegar a cargar
 VENTANA_HORAS = 5              # acepta cargas que partan hasta 5 h después de quedar libre
@@ -33,9 +34,13 @@ def _redondear(n: float, paso: int = 5000) -> int:
 
 
 def precio_objetivo(perfil: PerfilViaje, carga: Carga) -> int:
-    """Precio al que el agente apunta al negociar. Nunca bajo el mínimo del chofer."""
-    base = carga.precio or perfil.precio_minimo
-    return max(perfil.precio_minimo, _redondear(base * 1.10))
+    """Precio al que el agente apunta al negociar: la cotización por costos (o lo publicado + 10%).
+    Nunca bajo el mínimo del chofer."""
+    cot = costos.cotizar(perfil, carga)
+    piso = cot["minimo_efectivo"] if cot else perfil.precio_minimo
+    if carga.precio:
+        return max(piso, _redondear(carga.precio * 1.10))
+    return max(piso, cot["sugerido"] if cot else perfil.precio_minimo)
 
 
 def evaluar(perfil: PerfilViaje, carga: Carga, max_desvio_km: Optional[float] = None) -> Match:
@@ -106,8 +111,10 @@ def evaluar(perfil: PerfilViaje, carga: Carga, max_desvio_km: Optional[float] = 
         exp.append(f"calza ruta, desvío {m.desvio_km:.0f} km")
 
     if carga.precio is None:
-        p_precio = 12
-        exp.append("sin precio publicado, hay que negociar")
+        cot = costos.cotizar(perfil, carga)
+        p_precio = 25
+        if cot:
+            exp.append(f"cotizo {_fmt_clp(precio_objetivo(perfil, carga))} ({costos.resumen(cot)})")
     elif minimo and carga.precio < minimo:
         p_precio = 5
         exp.append(f"paga {_fmt_clp(carga.precio)}, bajo tu mínimo: se negocia")
@@ -139,6 +146,7 @@ def evaluar(perfil: PerfilViaje, carga: Carga, max_desvio_km: Optional[float] = 
     m.puntaje = int(round(max(0, min(100, p_desvio + p_precio + p_hora + p_cap))))
     m.explicacion = exp
     m.precio_objetivo = precio_objetivo(perfil, carga)
+    m.cotizacion = costos.cotizar(perfil, carga)
     return m
 
 
