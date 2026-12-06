@@ -17,6 +17,11 @@ ESPERA_S = 150          # cuánto espera la respuesta del dueño antes de pasar 
 CAMION = {"refrigerado": "rampla refrigerada", "seco": "rampla seca", "cama_baja": "cama baja"}
 SI = re.compile(r"\b(si|sí|dale|ok|okey|trato|acepto|listo|hecho|de acuerdo|perfecto|ya)\b", re.I)
 NO = re.compile(r"\b(no|nop|imposible|muy caro|caro|paso)\b", re.I)
+BARATO = re.compile(r"barat|rebaj|descuent|menos|mejor precio|mas bajo|más bajo|caro|alto|mucho|bajar|baje|achic", re.I)
+
+
+def _redondear(n: float, paso: int = 5000) -> int:
+    return int(round(n / paso) * paso)
 
 
 def es_de_telegram(carga: Carga) -> bool:
@@ -63,17 +68,49 @@ async def negociar(perfil: PerfilViaje, carga: Carga) -> AsyncIterator[LineaConv
         f"{carga.tipo_carga or 'carga'}: le cotizo {lucas(lim.objetivo)} por el flete, con petróleo y peajes incluidos. "
         "¿Le parece? Respóndame aquí mismo.", citar=msg_id)
 
-    respuesta = await telegram.esperar_respuesta(chat_id, user_id, ESPERA_S)
-    if respuesta is None:
-        yield await agente(f"Sin respuesta de {nombre}; sigo con otra carga. Si le interesa, escríbame.")
-        yield fin(False)
-        return
-    yield dueno(respuesta)
+    # Regateo: hasta 3 rondas. Baja de a poco hacia el mínimo del chofer, nunca más abajo.
+    oferta = lim.objetivo
+    precio: Optional[int] = None
+    ultimo_dicho = False
+    for ronda in range(3):
+        respuesta = await telegram.esperar_respuesta(chat_id, user_id, ESPERA_S)
+        if respuesta is None:
+            yield await agente(f"Sin respuesta de {nombre}; sigo con otra carga. Si le interesa, escríbame.")
+            yield fin(False)
+            return
+        yield dueno(respuesta)
 
-    precio = _leer_precio(respuesta)
-    if precio is None and SI.search(respuesta) and not NO.search(respuesta):
-        precio = lim.objetivo
-    if precio is None or responder_contraoferta(precio, lim) == "rechazar":
+        pedido = _leer_precio(respuesta)
+        if pedido is not None:
+            if pedido >= lim.minimo:                       # su contraoferta cubre los costos del chofer
+                precio = pedido
+                break
+            if not ultimo_dicho and ronda < 2:
+                oferta, ultimo_dicho = lim.minimo, True
+                yield await agente(f"{lucas(pedido)} no le alcanza al chofer para el petróleo, los peajes y su tiempo. "
+                                   f"Lo más bajo que puedo es {lucas(oferta)}. ¿Lo cerramos?")
+                continue
+            break                                         # insiste bajo el mínimo: no hay trato
+        if BARATO.search(respuesta) or NO.search(respuesta):
+            if ronda == 2 or (oferta <= lim.minimo and ultimo_dicho):
+                break
+            if oferta <= lim.minimo:
+                ultimo_dicho = True
+                yield await agente(f"{lucas(oferta)} ya es lo más bajo que puedo: cubre petróleo, peajes y el "
+                                   "tiempo del chofer. ¿Lo cerramos?")
+                continue
+            nueva = max(lim.minimo, _redondear((oferta + lim.minimo) / 2))
+            ultimo = nueva == lim.minimo
+            oferta, ultimo_dicho = nueva, ultimo
+            yield await agente(f"Le puedo dejar el flete en {lucas(oferta)}"
+                               + (", y es lo último que puedo." if ultimo else ".") + " ¿Lo cerramos?")
+            continue
+        if SI.search(respuesta):
+            precio = oferta
+            break
+        yield await agente(f"¿Le parece {lucas(oferta)}? Respóndame sí, o dígame cuánto ofrece.")
+
+    if precio is None:
         yield await agente(f"Gracias {nombre}. Con menos de {lucas(lim.minimo)} no le conviene al chofer. "
                            "Si cambia algo, me avisa.")
         yield fin(False)
