@@ -161,6 +161,47 @@ def extraer_carga(msg: Mensaje) -> ClasificacionMensaje:
     return ClasificacionMensaje(tipo="carga", carga=carga)
 
 
+_VUELTA = r"\b(traer|traerme|traigo|traermela|devolverme|devuelvo|devolver|de vuelta|de regreso|volverme|vuelvo|volver|regreso|regresar|retorno)\b"
+
+
+def libre_y_vuelta(texto: str) -> tuple[str, str] | None:
+    """Dónde queda libre el chofer y adónde vuelve, cuando lo cuenta como viaje de ida.
+
+    "Voy de Santiago a San Antonio y puedo traerme carga" -> (San Antonio, Santiago)
+    "Voy a La Serena, me devuelvo a Santiago"           -> (La Serena, Santiago)
+    "Quedo libre en Coquimbo, vuelvo a Santiago"         -> (Coquimbo, Santiago)
+    None si no se puede saber con seguridad.
+    """
+    t = normalizar(texto)
+    lugares = buscar_lugares(texto)
+    if len({n for _, n in lugares}) < 2:
+        return None
+
+    def antes(pos, n=14):
+        return t[max(0, pos - n):pos]
+    # 1) Lo dice explícito: "quedo libre en X", "descargo en X"
+    libre = next((n for p, n in lugares if re.search(r"\b(libre en|descargo en|descargando en|dejo la carga en)\s*$", antes(p, 22))), None)
+    # adónde vuelve: el lugar que sigue a "vuelvo a", "devolverme a", "traerme carga a"...
+    vuelta = next((n for p, n in lugares if n != libre and re.search(_VUELTA + r"[^,.;]{0,25}\b(a|pa|para|hacia|hasta)\s*$", antes(p, 40))), None)
+    if libre:
+        return (libre, vuelta or next((n for _, n in lugares if n != libre), None))
+    # 2) Viaje de ida + ganas de volver: "voy de A a B ... traerme carga" -> libre en B, vuelve a A
+    if not re.search(_VUELTA, t):
+        return None
+    m = re.search(r"\b(voy|vamos|llevo|llevando|viajo|salgo|saliendo|ando)\b", t)
+    if not m:
+        return None
+    despues = [(p, n) for p, n in lugares if p > m.start()]
+    if len(despues) >= 2 and re.search(r"\b(de|desde)\s*$", antes(despues[0][0], 8)) \
+            and re.search(r"\b(a|pa|para|hacia|hasta)\s*$", antes(despues[1][0], 8)):
+        return (despues[1][1], vuelta if vuelta and vuelta != despues[1][1] else despues[0][1])
+    if despues and re.search(r"\b(a|pa|para|hacia|hasta)\s*$", antes(despues[0][0], 8)):
+        destino_ida = despues[0][1]
+        otro = vuelta if vuelta and vuelta != destino_ida else next((n for _, n in lugares if n != destino_ida), None)
+        return (destino_ida, otro) if otro else None
+    return None
+
+
 def extraer_perfil(texto: str) -> PerfilViaje:
     t = normalizar(texto)
     lugares = buscar_lugares(texto)
@@ -178,6 +219,8 @@ def extraer_perfil(texto: str) -> PerfilViaje:
     if destino and not origen:
         resto = [n for _, n in lugares if n != destino]
         origen = resto[0] if resto else None
+    if lv := libre_y_vuelta(texto):
+        origen, destino = lv
 
     if _contiene(t, CAMA_BAJA):
         tipo = "cama_baja"

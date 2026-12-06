@@ -86,3 +86,11 @@ def test_carga_parcial_se_cobra_proporcional():
     mucha = extraer_carga(Mensaje(id=2, autor="F", texto="Coquimbo a Santiago 20 pallets hoy 18:00", hora="13:00", fuente="grupo")).carga
     a, b = rankear(p, [poca])[0], rankear(p, [mucha])[0]
     assert a.precio_objetivo < b.precio_objetivo / 2
+
+
+def test_viaje_de_ida_queda_libre_en_el_destino():
+    from extraction.mock_parser import extraer_perfil
+    p = extraer_perfil("Voy de Santiago a San Antonio y puedo traerme carga a las 18:00 horas.")
+    assert (p.origen, p.destino) == ("San Antonio", "Santiago")
+    p = extraer_perfil("Descargo en Santiago a las 15:00, quiero volver a San Antonio")
+    assert (p.origen, p.destino) == ("Santiago", "San Antonio")
