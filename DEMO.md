@@ -17,11 +17,11 @@ La idea: Alvaro vive el problema como camionero, Cristóbal muestra el "cerebro"
 ## Textos listos (copiar en las notas del celular)
 
 - **Maximiliano**, 1er mensaje (incompleto a propósito): `necesito camión quilicura a rancagua`
-- **Maximiliano**, cuando el bot le pida datos: `18 pallets de vino, hoy 16:30`
-- **Felipe**, su carga: `Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00`
+- **Maximiliano**, cuando el bot le pida datos: `18 pallets de vino, hoy 16:30, Viña Demo SpA, RUT 22.222.222-2`
+- **Felipe**, su carga: `Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00, Frutícola Demo SpA, RUT 11.111.111-1`
 - **Felipe**, cuando el bot le cotice: `puede ser más barato`, luego `más barato?` y luego `ok`
 - **Felipe**, cuando le pida la dirección: `Bodega 5, Buin`
-- **Alvaro**, con el **botón de voz** de su pantalla de inicio: *"Quedo libre en Santiago a las tres, vuelvo a San Antonio, refrigerado de 24 pallets, patente HJKL 23"*
+- **Alvaro**, con el **botón de voz** de su pantalla de inicio: *"Quedo libre en Santiago a las tres y vuelvo a San Antonio"* (el camión, la patente y la licencia ya están en su registro)
 - **Alvaro**, cuando le pregunte si confirma: *"sí"*
 
 Nadie pone precio: el agente cotiza con los km, el petróleo y los peajes del viaje. La carga de Maximiliano va a Rancagua (dirección contraria), así que el agente la descarta y explica por qué. La de Felipe es la que se negocia.
@@ -29,7 +29,7 @@ Nadie pone precio: el agente cotiza con los km, el petróleo y los peajes del vi
 ## 10 minutos antes
 
 1. Cristóbal: dashboard en **"Modo: grupo real"** → **Reiniciar demo** → F11.
-2. Alvaro ya tiene el **botón de voz** en su pantalla de inicio (se pide escribiendo `/boton` al bot) y lo probó una vez.
+2. Alvaro ya está **registrado** (`/registro` en el bot: nombre, RUT, licencia A5, patente, camión, capacidad, rendimiento) y tiene el **botón de voz** en su pantalla de inicio (`/boton`). Ojo: cada vez que se publica una versión nueva, el registro se borra y hay que repetirlo.
 3. Celulares con volumen alto (el agente responde en audio).
 
 ## Guion (3:00)
