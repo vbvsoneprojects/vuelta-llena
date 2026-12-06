@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 data/*.db
 data/audio/
+data/evidencia/
 .pytest_cache/
 .opencode/
 data/*.log

@@ -110,6 +110,11 @@ class Aceptar(BaseModel):
     chofer_tel: str
 
 
+class CambioEstado(BaseModel):
+    estado: str
+    motivo: str = ""
+
+
 @router.post("/api/pedidos")
 async def crear_pedido(body: NuevoPedido):
     p, falta = await motor.publicar_desde_plataforma(body.proveedor_tel, body.texto)
@@ -138,6 +143,67 @@ async def buscar_mas(pid: str):
         raise HTTPException(404, "No existe ese pedido")
     n = await motor.buscar_mas(p, avisar_si_nada=False)
     return {"avisados": n}
+
+
+@router.post("/api/pedidos/{pid}/estado")
+async def cambiar_estado(pid: str, body: CambioEstado):
+    try:
+        p = await motor.cambiar_estado(pid, body.estado, body.motivo)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return p.model_dump()
+
+
+@router.post("/api/pedidos/{pid}/evidencia")
+async def evidencia(pid: str, tipo: str = Form(...), archivo: UploadFile = File(...)):
+    contenido = await archivo.read()
+    if not contenido:
+        raise HTTPException(400, "La evidencia está vacía")
+    if len(contenido) > 15 * 1024 * 1024:
+        raise HTTPException(413, "La evidencia supera 15 MB")
+    try:
+        p = await motor.registrar_evidencia(pid, tipo, contenido, archivo.filename or "evidencia.bin",
+                                            archivo.content_type or "application/octet-stream")
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return p.model_dump()
+
+
+@router.get("/api/pedidos/{pid}/evidencias")
+def listar_evidencias(pid: str):
+    p = store.pedidos.get(pid)
+    if not p:
+        raise HTTPException(404, "No existe ese pedido")
+    return [e.model_dump() | {"url": f"/api/pedidos/{pid}/evidencias/{e.id}"} for e in p.evidencias]
+
+
+@router.get("/api/pedidos/{pid}/evidencias/{eid}")
+def descargar_evidencia(pid: str, eid: str):
+    p = store.pedidos.get(pid)
+    evidencia = next((e for e in p.evidencias if e.id == eid), None) if p else None
+    if not evidencia:
+        raise HTTPException(404, "No existe esa evidencia")
+    ruta = ROOT / evidencia.ruta
+    if not ruta.is_file() or ruta.parent.name != pid:
+        raise HTTPException(404, "Archivo de evidencia no disponible")
+    return FileResponse(ruta, media_type=evidencia.mime, filename=evidencia.nombre)
+
+
+@router.post("/api/pedidos/{pid}/acuse")
+async def acuse(pid: str):
+    try:
+        p = await motor.registrar_acuse(pid)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return p.model_dump()
+
+
+@router.get("/api/agenda/{tel}")
+def agenda(tel: str):
+    pedidos = [p.model_dump() for p in store.lista_pedidos() if p.chofer_tel == tel and
+               p.estado in ("asignado", "retirado", "en_transito", "incidencia")]
+    pedidos.sort(key=lambda p: (p["estado"] == "incidencia", p.get("hora_retiro") or "99:99", p["creado"]))
+    return {"chofer_tel": tel, "pedidos": pedidos, "siguiente": pedidos[0] if pedidos else None}
 
 
 # ---------- solicitud de transporte profesional (formulario) ----------

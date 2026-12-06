@@ -22,7 +22,8 @@ class Calce:
 
 
 def asignados(chofer: Usuario, pedidos: list[Pedido]) -> list[Pedido]:
-    return [p for p in pedidos if p.estado == "asignado" and p.chofer_tel == chofer.telefono]
+    return [p for p in pedidos if p.estado in ("asignado", "retirado", "en_transito", "incidencia")
+            and p.chofer_tel == chofer.telefono]
 
 
 def ocupacion(chofer: Usuario, pedidos: list[Pedido]) -> dict:

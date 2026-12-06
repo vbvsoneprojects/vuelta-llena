@@ -13,6 +13,7 @@ import asyncio
 import logging
 import random
 import re
+import time
 from collections import defaultdict
 from typing import Optional
 
@@ -23,7 +24,8 @@ from bot import canal, nlu
 from bot.confianza import emoji, ficha_chofer, ficha_proveedor, formatear_rut, validar_rut
 from bot.consolidacion import (asignados, choferes_para_pedido, evaluar, ocupacion, pedidos_para_chofer,
                                que_cabe_junto)
-from bot.modelos import Camion, Interpretacion, Oferta, Pedido, Usuario
+from bot.modelos import Camion, Evidencia, Interpretacion, Oferta, Pedido, Usuario
+from bot.evidencia import guardar as guardar_evidencia
 from bot.store import store
 from bot.tarifas import cotizar, resumen
 from extraction.mock_parser import _precio
@@ -64,13 +66,19 @@ def precio_txt(p: Pedido) -> str:
 
 def kpis() -> dict:
     """Indicadores de la demo: cada carga asignada son km que el camión habría hecho vacío."""
-    asignadas = [p for p in store.lista_pedidos() if p.estado == "asignado"]
+    pedidos = store.lista_pedidos()
+    activas = [p for p in pedidos if p.estado in ("asignado", "retirado", "en_transito", "incidencia")]
+    completadas = [p for p in pedidos if p.estado in ("entregado", "acuse_recibido")]
     # Solo cargas publicadas en vivo: las de ejemplo existen desde que arrancó el servidor.
     tiempos = [p.primera_oferta_s for p in store.lista_pedidos() if p.primera_oferta_s is not None
                and not getattr(store.usuarios.get(p.proveedor_tel), "simulado", True)]
-    return {"asignadas": len(asignadas),
-            "km_evitados": round(sum(km_ruta(p.origen, p.destino) or 0 for p in asignadas)),
-            "plata": sum(p.precio_final or 0 for p in asignadas),
+    return {"asignadas": len(activas) + len(completadas),
+            "activas": len(activas), "viajes_completados": len(completadas),
+            "km_evitados": round(sum((p.km_evitados_estimados or km_ruta(p.origen, p.destino) or 0)
+                                     for p in activas + completadas)),
+            "plata": sum(p.precio_final or 0 for p in activas + completadas),
+            "evidencias": sum(len(p.evidencias) for p in pedidos),
+            "acuses": sum(bool(p.acuse_en) for p in pedidos),
             "primera_oferta_s": round(sum(tiempos) / len(tiempos), 1) if tiempos else None}
 
 
@@ -123,6 +131,7 @@ class Motor:
             except Exception:
                 log.exception("Fallo procesando el mensaje de %s", tel)
                 await self._decir(u, "Uy, algo falló de mi lado. ¿Me lo repites?")
+        store.persistir()
         self.publicar_estado()
 
     async def audio_no_entendido(self, tel: str, nombre: str = "") -> None:
@@ -172,6 +181,22 @@ class Motor:
         pend = u.pendiente or {}
         tipo = pend.get("tipo")
         precio_dicho = _precio(normalizar(texto))
+        texto_normalizado = normalizar(texto)
+
+        if re.search(r"\b(agenda|siguiente|proximo|próximo|ruta del dia|ruta de hoy)\b", texto_normalizado):
+            await self._agenda_chofer(u)
+            return
+        if estado := next((e for palabra, e in (("retiro", "retirado"), ("retire", "retirado"),
+                                                  ("transito", "en_transito"), ("entregue", "entregado"),
+                                                  ("incidencia", "incidencia")) if palabra in texto_normalizado), None):
+            pid = re.search(r"\b(p[- ]?\d+)\b", texto_normalizado)
+            if pid:
+                try:
+                    await self.cambiar_estado(pid.group(1).replace(" ", "-"), estado, texto)
+                    await self._decir(u, f"✅ Actualicé {pid.group(1).upper()} a {estado.replace('_', ' ')}.")
+                except ValueError as exc:
+                    await self._decir(u, str(exc))
+                return
 
         if tipo == "elegir_carga" and (i.intencion in ("elegir", "afirmar", "negar") or i.elecciones):
             await self._chofer_elige(u, i, pend["opciones"], precio_dicho)
@@ -210,6 +235,12 @@ class Motor:
                 u.destino = i.destino
             if i.ubicacion and not i.destino and u.destino == u.ubicacion:
                 u.destino = None
+            if "pasado manana" in texto_normalizado:
+                u.fecha_vuelta = "pasado mañana"
+            elif "manana" in texto_normalizado:
+                u.fecha_vuelta = "mañana"
+            else:
+                u.fecha_vuelta = "hoy"
             await self._buscar_para_chofer(u)
         elif i.intencion == "mis_pedidos":
             await self._resumen_chofer(u)
@@ -220,6 +251,21 @@ class Motor:
         else:
             await self._decir(u, "Te escucho. Puedes decirme dónde estás y para dónde vas, preguntarme "
                                  "\"¿qué viajes hay?\" o \"¿cuántos pedidos tengo?\".")
+
+    async def _agenda_chofer(self, u: Usuario) -> None:
+        pedidos = [p for p in store.lista_pedidos() if p.chofer_tel == u.telefono and
+                   p.estado in ("asignado", "retirado", "en_transito", "incidencia")]
+        pedidos.sort(key=lambda p: (p.estado == "incidencia", p.hora_retiro or "99:99", p.creado))
+        if not pedidos:
+            await self._decir(u, "Tu agenda está libre. Si quieres, dime dónde estás y a dónde vuelves y busco una carga.")
+            return
+        lineas = []
+        for p in pedidos:
+            estado = p.estado.replace("_", " ")
+            hora = f" · retiro {p.hora_retiro}" if p.hora_retiro else ""
+            lineas.append(f"{p.id}: {estado}{hora} · {p.origen} → {p.destino} · {p.descripcion}")
+        await self._decir(u, "Tu agenda operativa:\n" + "\n".join(lineas) +
+                          "\nPuedes enviar evidencia de retiro o entrega desde el enlace del pedido.")
 
     async def _registrar_camion(self, u: Usuario, i: Interpretacion) -> None:
         nuevo = i.camion
@@ -269,6 +315,8 @@ class Motor:
             await self._decir(u, "¿Dónde estás ahora y para dónde vas?")
             return
         pedidos = store.lista_pedidos()
+        if u.fecha_vuelta != "hoy":
+            pedidos = [p for p in pedidos if p.fecha in (u.fecha_vuelta, "hoy")]
         occ = ocupacion(u, pedidos)
         calces = pedidos_para_chofer(u, pedidos)[:3]
         ruta = f"{u.ubicacion} → {u.destino}" if u.destino else f"cerca de {u.ubicacion}"
@@ -333,7 +381,8 @@ class Motor:
 
     async def _resumen_chofer(self, u: Usuario) -> None:
         pedidos = store.lista_pedidos()
-        mios = asignados(u, pedidos)
+        mios = [p for p in pedidos if p.chofer_tel == u.telefono and
+                p.estado in ("asignado", "retirado", "en_transito", "entregado", "incidencia")]
         esperando = [p for p in pedidos if p.abierto() and any(o.chofer_tel == u.telefono and o.estado == "pendiente" for o in p.ofertas)]
         if not u.camion or not u.camion.completo():
             await self._decir(u, "Todavía no tienes pedidos. Primero cuéntame de tu camión: medidas y peso.")
@@ -346,7 +395,7 @@ class Motor:
                                  f"({kg(occ['cap_kg'])} y {m3(occ['cap_m3'])} libres).{extra}\n¿Quieres que te busque cargas ahora?")
             return
         lineas = [f"{n}) {p.descripcion}, {kg(p.peso_kg)} y {m3(p.volumen_m3)}, {p.origen} → {p.destino}, "
-                  f"{clp(p.precio_final or 0)}" for n, p in enumerate(mios, 1)]
+                  f"{clp(p.precio_final or 0)} · {p.estado.replace('_', ' ')}" for n, p in enumerate(mios, 1)]
         total = sum(p.precio_final or 0 for p in mios)
         u.pendiente = {"tipo": "seguir_buscando"}
         await self._decir(u, f"Tienes {len(mios)} pedido{'s' if len(mios) > 1 else ''} confirmado{'s' if len(mios) > 1 else ''}:\n" +
@@ -361,6 +410,20 @@ class Motor:
     async def _proveedor(self, u: Usuario, i: Interpretacion, texto: str) -> None:
         pend = u.pendiente or {}
         tipo = pend.get("tipo")
+        texto_normalizado = normalizar(texto)
+        if "acuse" in texto_normalizado or "confirmo la entrega" in texto_normalizado:
+            pid = re.search(r"\b(p[- ]?\d+)\b", texto_normalizado)
+            candidatos = [p for p in store.pedidos_de(u.telefono) if p.estado == "entregado"]
+            p = store.pedidos.get(pid.group(1).replace(" ", "-").upper()) if pid else (candidatos[-1] if candidatos else None)
+            if p:
+                try:
+                    await self.registrar_acuse(p.id)
+                    await self._decir(u, f"✅ Acuse registrado para {p.id}. Gracias por confirmar.")
+                except ValueError as exc:
+                    await self._decir(u, str(exc))
+            else:
+                await self._decir(u, "No encuentro una entrega pendiente de acuse.")
+            return
         if tipo == "elegir_oferta":
             p = store.pedidos.get(pend["pedido"])
             if p and p.abierto():
@@ -417,12 +480,18 @@ class Motor:
             return None
         u.pendiente = None
         estimado = not datos.get("volumen_m3")
+        extra = extra or {}
+        detalle = extra.get("detalle")
         p = store.nuevo_pedido(
             proveedor_tel=u.telefono, descripcion=datos.get("descripcion") or "carga general",
             origen=datos["origen"], destino=datos["destino"], peso_kg=int(datos["peso_kg"]),
             volumen_m3=datos.get("volumen_m3") or round(datos["peso_kg"] / KG_POR_M3_ESTIMADO, 1),
             pallets=datos.get("pallets"), requiere_frio=bool(datos.get("requiere_frio")),
-            precio=datos.get("precio"), fecha=datos.get("fecha") or "hoy", fuente=fuente, **(extra or {}))
+            precio=datos.get("precio"), fecha=datos.get("fecha") or "hoy", fuente=fuente,
+            estado="planificando" if (datos.get("fecha") or "hoy") not in ("hoy", "") else "buscando",
+            reserva_anticipada=(datos.get("fecha") or "hoy") not in ("hoy", ""),
+            hora_retiro=datos.get("hora_retiro") or getattr(detalle, "hora_desde", None),
+            hora_entrega=datos.get("hora_entrega"), **extra)
         calces = choferes_para_pedido(p, store.choferes(), store.lista_pedidos())
         vol = f"~{m3(p.volumen_m3)}, estimado" if estimado else m3(p.volumen_m3)
         cabecera = (f"📦 Publiqué tu carga {p.id}: {p.descripcion}, {kg(p.peso_kg)} ({vol}), {p.origen} → "
@@ -536,6 +605,11 @@ class Motor:
             self.publicar_estado()
             return False
         p.estado, p.chofer_tel, p.precio_final = "asignado", ch.telefono, oferta.precio
+        p.actualizado = time.time()
+        p.km_vacios_antes_estimados = round(km_ruta(ch.ubicacion, ch.destino) or 0, 1)
+        p.km_vacios_despues_estimados = round(km_ruta(p.destino, ch.destino) or 0, 1)
+        p.km_evitados_estimados = round(max(0, p.km_vacios_antes_estimados - p.km_vacios_despues_estimados), 1)
+        p.reserva_anticipada = p.fecha not in ("hoy", "") or getattr(ch, "fecha_vuelta", "hoy") != "hoy"
         for o in p.ofertas:
             o.estado = "aceptada" if o is oferta else "rechazada"
         if (prov.pendiente or {}).get("pedido") == p.id:
@@ -555,7 +629,64 @@ class Motor:
             if o.estado == "rechazada" and o is not oferta and (otro := store.usuarios.get(o.chofer_tel)) and not otro.simulado:
                 await self._decir(otro, f"La carga {p.id} ({p.descripcion}) la tomó otro camionero. Sigo buscando para ti.")
         self.publicar_estado()
+        store.persistir()
         return True
+
+    async def cambiar_estado(self, pedido_id: str, estado: str, motivo: str = "") -> Pedido:
+        p = store.pedidos.get(pedido_id)
+        if not p:
+            raise ValueError("No existe ese pedido")
+        permitidos = {
+            "asignado": {"retirado", "incidencia"}, "retirado": {"en_transito", "entregado", "incidencia"},
+            "en_transito": {"entregado", "incidencia"}, "entregado": {"acuse_recibido", "incidencia"},
+            "incidencia": {"asignado", "retirado", "en_transito", "entregado"},
+        }
+        if estado not in permitidos.get(p.estado, set()):
+            raise ValueError(f"Transición no permitida: {p.estado} → {estado}")
+        p.estado = estado
+        p.incidencia = motivo or None if estado == "incidencia" else p.incidencia
+        p.actualizado = time.time()
+        store.persistir()
+        self.publicar_estado()
+        return p
+
+    async def registrar_evidencia(self, pedido_id: str, tipo: str, contenido: bytes, nombre: str, mime: str) -> Pedido:
+        p = store.pedidos.get(pedido_id)
+        if not p:
+            raise ValueError("No existe ese pedido")
+        if tipo == "recepcion" and p.estado != "asignado":
+            raise ValueError("La recepción solo se registra después de asignar el pedido")
+        if tipo == "entrega" and p.estado not in ("retirado", "en_transito"):
+            raise ValueError("La entrega requiere retiro confirmado o pedido en tránsito")
+        evidencia: Evidencia = guardar_evidencia(pedido_id, tipo, contenido, nombre, mime)
+        p.evidencias.append(evidencia)
+        p.estado = "retirado" if tipo == "recepcion" else "entregado"
+        p.actualizado = time.time()
+        store.persistir()
+        prov = store.usuarios.get(p.proveedor_tel)
+        if prov:
+            await self._decir(prov, f"✅ Evidencia de {tipo} recibida para {p.id} ({evidencia.creada_en}). "
+                                  "Puedes confirmar el acuse cuando revises la entrega." if tipo == "entrega" else
+                                  f"✅ Evidencia de retiro recibida para {p.id} ({evidencia.creada_en}).")
+        self.publicar_estado()
+        return p
+
+    async def registrar_acuse(self, pedido_id: str) -> Pedido:
+        p = store.pedidos.get(pedido_id)
+        if not p:
+            raise ValueError("No existe ese pedido")
+        if p.estado != "entregado":
+            raise ValueError("El acuse requiere una entrega registrada")
+        from datetime import datetime, timezone
+        p.acuse_en = datetime.now(timezone.utc).astimezone().isoformat()
+        p.estado = "acuse_recibido"
+        p.actualizado = time.time()
+        store.persistir()
+        ch = store.usuarios.get(p.chofer_tel or "")
+        if ch:
+            await self._decir(ch, f"✅ El proveedor confirmó el acuse de entrega de {p.id}. ¡Viaje cerrado!")
+        self.publicar_estado()
+        return p
 
     async def _resumen_proveedor(self, u: Usuario) -> None:
         mios = store.pedidos_de(u.telefono)

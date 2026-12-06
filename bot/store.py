@@ -1,7 +1,10 @@
 """Estado en memoria del bot, con datos de demo. Todos los nombres, empresas, RUT, patentes y teléfonos son
 ficticios (los teléfonos +56 9 0000 xxxx no existen)."""
+import json
+import sqlite3
 import time
 
+from app.config import settings
 from bot.modelos import Camion, Oferta, Pedido, Usuario
 
 DEMO_CHOFER = "+56911111111"       # celular de demo del camionero en el simulador
@@ -20,9 +23,12 @@ def _proveedor(tel, nombre, rut, viajes, cal) -> Usuario:
 
 class Store:
     def __init__(self) -> None:
-        self.reiniciar()
+        self._cargando = False
+        if not self._cargar():
+            self.reiniciar()
 
     def reiniciar(self) -> None:
+        self._cargando = True
         self.usuarios: dict[str, Usuario] = {}
         self.pedidos: dict[str, Pedido] = {}
         self.chats: list[dict] = []          # {tel, dir: in|out, texto, audio, ts}
@@ -51,6 +57,36 @@ class Store:
         ):
             self.nuevo_pedido(proveedor_tel=d[0], descripcion=d[1], origen=d[2], destino=d[3], peso_kg=d[4],
                               volumen_m3=d[5], pallets=d[6], requiere_frio=d[7], precio=d[8], fuente=d[9])
+        self._cargando = False
+        self.persistir()
+
+    def _cargar(self) -> bool:
+        try:
+            with sqlite3.connect(str(settings.DB_PATH)) as db:
+                row = db.execute("SELECT estado FROM bot_estado WHERE id = 1").fetchone()
+        except sqlite3.Error:
+            return False
+        if not row:
+            return False
+        try:
+            estado = json.loads(row[0])
+            self.usuarios = {u["telefono"]: Usuario.model_validate(u) for u in estado["usuarios"]}
+            self.pedidos = {p["id"]: Pedido.model_validate(p) for p in estado["pedidos"]}
+            self.chats = estado.get("chats", [])[-400:]
+            self._seq = estado.get("seq", 100)
+            return True
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            return False
+
+    def persistir(self) -> None:
+        if getattr(self, "_cargando", False):
+            return
+        settings.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(self.snapshot(), ensure_ascii=False, separators=(",", ":"))
+        with sqlite3.connect(str(settings.DB_PATH)) as db:
+            db.execute("CREATE TABLE IF NOT EXISTS bot_estado (id INTEGER PRIMARY KEY CHECK (id = 1), estado TEXT NOT NULL, actualizado REAL NOT NULL)")
+            db.execute("INSERT INTO bot_estado(id, estado, actualizado) VALUES(1, ?, ?) ON CONFLICT(id) DO UPDATE SET estado=excluded.estado, actualizado=excluded.actualizado",
+                       (payload, time.time()))
 
     # ---------- usuarios ----------
     def usuario(self, tel: str, nombre: str = "") -> Usuario:
@@ -59,6 +95,7 @@ class Store:
         u = self.usuarios[tel]
         if nombre and u.nombre.startswith("Usuario "):
             u.nombre = nombre
+        self.persistir()
         return u
 
     def choferes(self) -> list[Usuario]:
@@ -71,6 +108,7 @@ class Store:
         p = Pedido(id=f"P-{self._seq}", proveedor_tel=proveedor_tel,
                    proveedor_nombre=prov.nombre if prov else proveedor_tel, **datos)
         self.pedidos[p.id] = p
+        self.persistir()
         return p
 
     def lista_pedidos(self) -> list[Pedido]:
@@ -85,11 +123,13 @@ class Store:
             p.estado = "con_ofertas"
         if p.primera_oferta_s is None:
             p.primera_oferta_s = round(time.time() - p.creado, 1)
+        p.actualizado = time.time()
+        self.persistir()
 
     def snapshot(self) -> dict:
         return {"usuarios": [u.model_dump() for u in self.usuarios.values()],
                 "pedidos": [p.model_dump() for p in self.pedidos.values()],
-                "chats": self.chats[-400:]}
+                "chats": self.chats[-400:], "seq": self._seq}
 
 
 store = Store()

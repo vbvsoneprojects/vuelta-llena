@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 
 Rol = Literal["chofer", "proveedor"]
 TipoCamion = Literal["seco", "refrigerado", "cama_baja"]
-EstadoPedido = Literal["buscando", "con_ofertas", "asignado", "cancelado"]
+EstadoPedido = Literal["planificando", "buscando", "con_ofertas", "asignado", "retirado",
+                       "en_transito", "entregado", "acuse_recibido", "incidencia", "cancelado"]
 
 ANCHO_DEFECTO_M = 2.5
 ALTO_DEFECTO_M = 2.6
@@ -49,6 +50,8 @@ class Usuario(BaseModel):
     camion: Optional[Camion] = None
     ubicacion: Optional[str] = None
     destino: Optional[str] = None
+    fecha_vuelta: str = "hoy"
+    hora_disponible: str = ""
     rut: str = ""
     calificacion: float = 0.0
     viajes: int = 0
@@ -74,6 +77,19 @@ class Oferta(BaseModel):
     estado: Literal["pendiente", "aceptada", "rechazada"] = "pendiente"
     desglose: Optional[dict] = None          # de dónde sale el precio (km, litros, diésel, peajes...)
     ts: float = Field(default_factory=time.time)
+
+
+class Evidencia(BaseModel):
+    """Registro verificable de recepción o entrega."""
+    id: str
+    pedido_id: str
+    tipo: Literal["recepcion", "entrega"]
+    creada_en: str
+    nombre: str
+    ruta: str
+    mime: str = "application/octet-stream"
+    tamano: int = 0
+    sha256: str = ""
 
 
 class Detalle(BaseModel):
@@ -117,7 +133,7 @@ class Pedido(BaseModel):
     precio: Optional[int] = None             # lo que ofrece el proveedor (None = a convenir)
     fecha: str = "hoy"
     estado: EstadoPedido = "buscando"
-    ofertas: list[Oferta] = []
+    ofertas: list[Oferta] = Field(default_factory=list)
     chofer_tel: Optional[str] = None
     precio_final: Optional[int] = None
     fuente: str = "WhatsApp"                 # WhatsApp, Plataforma o una bolsa externa agregada
@@ -127,9 +143,19 @@ class Pedido(BaseModel):
     tipo_camion_req: Optional[TipoCamion] = None   # None = cualquiera
     exclusivo: bool = False                  # camión completo, no se comparte con otras cargas
     detalle: Detalle = Field(default_factory=Detalle)
+    reserva_anticipada: bool = False
+    hora_retiro: Optional[str] = None
+    hora_entrega: Optional[str] = None
+    km_vacios_antes_estimados: Optional[float] = None
+    km_vacios_despues_estimados: Optional[float] = None
+    km_evitados_estimados: Optional[float] = None
+    evidencias: list[Evidencia] = Field(default_factory=list)
+    acuse_en: Optional[str] = None
+    incidencia: Optional[str] = None
+    actualizado: float = Field(default_factory=time.time)
 
     def abierto(self) -> bool:
-        return self.estado in ("buscando", "con_ofertas")
+        return self.estado in ("planificando", "buscando", "con_ofertas")
 
     def ofertas_ordenadas(self) -> list[Oferta]:
         """Ofertas vigentes de la más barata a la más cara. La numeración que ve el proveedor sale de aquí."""
@@ -155,6 +181,6 @@ class Interpretacion(BaseModel):
     fecha: Optional[str] = None
     descripcion: Optional[str] = None
     requiere_frio: bool = False
-    elecciones: list[int] = []               # índices 1..n que eligió; [0] = todas
+    elecciones: list[int] = Field(default_factory=list)  # índices 1..n que eligió; [0] = todas
     afirmacion: Optional[bool] = None
     rut: Optional[str] = None

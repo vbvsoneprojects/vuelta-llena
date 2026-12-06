@@ -143,3 +143,47 @@ def test_requisitos_del_camion_filtran():
     p = store.nuevo_pedido(proveedor_tel=PR, origen="Rancagua", destino="San Antonio", peso_kg=3000,
                            volumen_m3=8, tipo_camion_req="refrigerado")
     assert choferes_para_pedido(p, store.choferes(), store.lista_pedidos()) == []   # Marcelo y Pedro son secos
+
+
+def test_ciclo_operativo_evidencia_y_acuse():
+    from bot.consolidacion import evaluar
+    from bot.modelos import Oferta
+
+    ch = store.usuario(CH)
+    ch.rol = "chofer"
+    ch.simulado = True
+    ch.camion = store.usuarios["+56900000101"].camion.model_copy(deep=True)
+    ch.ubicacion, ch.destino = "Chillán", "Santiago"
+    prov = store.usuario(PR)
+    prov.rol, prov.simulado = "proveedor", True
+    p = store.nuevo_pedido(proveedor_tel=PR, descripcion="sacos", origen="Chillán", destino="Santiago",
+                           peso_kg=1000, volumen_m3=3, precio=120000)
+    calce = evaluar(ch, p, store.lista_pedidos())
+    oferta = Oferta(chofer_tel=CH, chofer_nombre=ch.nombre, precio=120000,
+                    km_a_cargar=calce.km_a_cargar, desvio_km=calce.desvio_km)
+    store.agregar_oferta(p, oferta)
+
+    async def correr():
+        assert await motor.asignar(p, oferta)
+        assert await motor.registrar_evidencia(p.id, "recepcion", b"retiro", "retiro.txt", "text/plain")
+        assert p.estado == "retirado"
+        await motor.cambiar_estado(p.id, "en_transito")
+        await motor.registrar_evidencia(p.id, "entrega", b"entrega", "entrega.txt", "text/plain")
+        assert p.estado == "entregado" and len(p.evidencias) == 2
+        await motor.registrar_acuse(p.id)
+
+    asyncio.run(correr())
+    assert p.estado == "acuse_recibido" and p.acuse_en
+    assert p.km_evitados_estimados is not None
+
+
+def test_store_persiste_y_recupera_estado(tmp_path, monkeypatch):
+    from bot.store import Store
+
+    monkeypatch.setattr(settings, "DB_PATH", tmp_path / "bot.db")
+    primero = Store()
+    pedido = primero.nuevo_pedido(proveedor_tel=PR, origen="Chillán", destino="Santiago", peso_kg=500, volumen_m3=1)
+    pedido.estado = "en_transito"
+    primero.persistir()
+    segundo = Store()
+    assert segundo.pedidos[pedido.id].estado == "en_transito"
