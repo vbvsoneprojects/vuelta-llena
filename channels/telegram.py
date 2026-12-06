@@ -13,9 +13,10 @@ from app.config import settings
 
 log = logging.getLogger("telegram")
 API = "https://api.telegram.org"
-BIENVENIDA = ("Hola, soy Vuelta Llena, tu despachador. Dime hacia dónde vas, por ejemplo:\n"
-              "\"voy saliendo de Santiago a San Antonio, quedo libre a las 3, refrigerado 24 pallets, mínimo 350 lucas\".\n"
-              "Yo reviso los grupos de carga, negocio por ti y solo te pregunto si aceptas.")
+from extraction.formatos import FORMATO_CHOFER, FORMATO_CLIENTE
+
+BIENVENIDA = ("Hola, soy Vuelta Llena, tu despachador. Yo reviso los grupos de carga, negocio por ti "
+              "y solo te pregunto si aceptas.\n\n" + FORMATO_CHOFER)
 
 
 def disponible() -> bool:
@@ -66,6 +67,21 @@ async def enviar(chat_id: str, texto: str, responder_a: Optional[int] = None) ->
         log.warning("No se pudo enviar a Telegram: %s", e)
 
 
+async def enviar_voz(chat_id: str, archivo) -> None:
+    """Nota de voz (MP3) para que el chofer escuche sin mirar el celular."""
+    if not disponible() or not chat_id:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=40) as c:
+            datos = archivo.read_bytes()
+            r = await c.post(_url("sendVoice"), data={"chat_id": chat_id}, files={"voice": ("vuelta_llena.mp3", datos, "audio/mpeg")})
+            if r.status_code != 200:   # algunas versiones solo aceptan OGG en sendVoice: va como audio
+                await c.post(_url("sendAudio"), data={"chat_id": chat_id, "title": "Vuelta Llena"},
+                             files={"audio": ("vuelta_llena.mp3", datos, "audio/mpeg")})
+    except Exception as e:
+        log.warning("No se pudo enviar la voz a Telegram: %s", e)
+
+
 async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
     r = await c.get(_url("getFile"), params={"file_id": file_id})
     ruta = r.json()["result"]["file_path"]
@@ -103,6 +119,11 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                     if autor.get("is_bot"):
                         continue
                     if texto and _entregar(chat_id, user_id, texto):     # respuesta a una negociación en curso
+                        continue
+                    if chat.get("type") in ("group", "supergroup") and (
+                            any(m.get("is_bot") for m in msg.get("new_chat_members") or [])
+                            or texto.startswith(("/formato", "/start"))):
+                        await enviar(chat_id, FORMATO_CLIENTE)       # al entrar al grupo o con /formato
                         continue
                     if chat.get("type") in ("group", "supergroup"):
                         if texto and not texto.startswith("/") and al_recibir_grupo:
