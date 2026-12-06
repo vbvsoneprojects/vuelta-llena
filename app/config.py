@@ -40,6 +40,14 @@ class Settings:
     TWILIO_VALIDATE_SIGNATURE = _bool("TWILIO_VALIDATE_SIGNATURE", True)
     MOCK_WHATSAPP = _bool("MOCK_WHATSAPP")
 
+    TELEGRAM_BOT_TOKEN = _str("TELEGRAM_BOT_TOKEN")
+    MOCK_TELEGRAM = _bool("MOCK_TELEGRAM")
+    TELEGRAM_BOT_USER = _str("TELEGRAM_BOT_USER", "Vueltallena_demo_bot")
+
+    AUTOPLAY = _bool("AUTOPLAY", False)
+    MODO_REAL = _bool("MODO_REAL", False)   # arranca leyendo solo el grupo real de Telegram   # publicado: el grupo simulado arranca solo al iniciar
+    ADMIN_TOKEN = _str("ADMIN_TOKEN")   # si está definido, los controles de la demo lo exigen (header X-Admin-Token)
+
     CROMA_API_KEY = _str("CROMA_API_KEY")
     CROMA_BASE_URL = _str("CROMA_BASE_URL", "https://api.croma.run")
     MOCK_CROMA = _bool("MOCK_CROMA")

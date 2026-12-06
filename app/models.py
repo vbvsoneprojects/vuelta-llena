@@ -14,6 +14,7 @@ class Mensaje(BaseModel):
     es_audio: bool = False              # audio ya transcrito
     fuente: str = "grupo"              # "grupo" (WhatsApp) o "web" (scraping)
     url: Optional[str] = None
+    ref: Optional[str] = None           # "tg:<chat_id>:<message_id>:<user_id>" si vino de un grupo real de Telegram
 
 
 class PerfilViaje(BaseModel):
@@ -46,6 +47,7 @@ class Carga(BaseModel):
     duplicada_de: Optional[str] = None
     fuente: str = "grupo"              # de dónde salió: "grupo" o "web"
     url: Optional[str] = None
+    ref: Optional[str] = None
 
 
 class ClasificacionMensaje(BaseModel):
@@ -78,4 +80,4 @@ class ResultadoNegociacion(BaseModel):
     hora_carga: Optional[str] = None
     direccion: Optional[str] = None
     transcript: list[LineaConversacion] = []
-    modo: Literal["mock", "navegador", "telefono"] = "mock"
+    modo: Literal["mock", "navegador", "telefono", "telegram"] = "mock"

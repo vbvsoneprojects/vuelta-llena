@@ -7,3 +7,4 @@ httpx>=0.27
 openai>=1.50
 pytest>=8.0
 twilio>=9.0
+qrcode>=7.4
