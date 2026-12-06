@@ -261,6 +261,12 @@ class Agente:
             if registro.en_curso(numero):
                 respuesta, ficha, pendiente = registro.responder(numero, texto)
                 await self._decir_al_chofer(respuesta)
+                if ficha and ficha.get("licencia_ok"):     # registrado: le entrego su botón de voz para trabajar
+                    from channels import boton
+                    boton.NOMBRES[str(numero)] = ficha["nombre"]
+                    await telegram.enviar(numero, "🎙️ Tu botón para trabajar sin escribir:\n" + boton.link(numero) +
+                                          "\n\nÁbrelo y agrégalo a tu pantalla de inicio (menú del navegador → "
+                                          "\"Agregar a pantalla de inicio\"). Desde ahí tocas el botón y me hablas.")
                 if not (pendiente and ficha and ficha.get("licencia_ok")):
                     return
                 texto = pendiente
