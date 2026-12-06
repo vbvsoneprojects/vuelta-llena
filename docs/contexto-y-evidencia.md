@@ -9,6 +9,8 @@ Cada dato lleva una etiqueta:
 - **ANTIGUO**: la fuente tiene más de 3 años.
 - **SUPUESTO**: lo decidimos nosotros y debe verse como tal en pantalla.
 
+Relación con `investigacion/`: este documento no reemplaza la carpeta `investigacion/` del equipo, que ya tiene la recomendación (Vuelta Anticipada), el análisis de jurado y competidores como FlexOS, HappyRobot y Roduno. Aquí se agrega lo que allí falta: la evidencia de esperas y marejadas, el costo de esperar, el perfil del usuario con su estado de verificación, y la respuesta a "por qué no una web común". Si una cifra aparece en ambos lados con valores distintos, vale la que tenga etiqueta VERIFICADO.
+
 Regla del equipo: si un dato no tiene etiqueta VERIFICADO, el demo y el pitch lo atribuyen a su fuente ("según la CNDC...") o no lo usan.
 
 ---
