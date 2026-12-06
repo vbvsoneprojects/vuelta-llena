@@ -77,6 +77,18 @@ h3 { margin: 0 0 .2rem; font-size: 1.15rem; font-weight: 800; }
 .stat span { display: block; margin-top: .3rem; font-size: .84rem; color: #cfdcd6; line-height: 1.35; }
 .stat i { color: var(--mute); font-style: normal; }
 
+/* problemas del chofer */
+.wrap.wide { max-width: 46rem; }
+.probs { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.prob { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--orange); border-radius: 14px; padding: .85rem 1rem; backdrop-filter: blur(10px); }
+.prob h3 { color: var(--ink); margin-bottom: .35rem; }
+.prob p { margin: .3rem 0 0; font-size: .85rem; line-height: 1.4; color: #cfdcd6; }
+.prob .fix b { color: var(--green2); }
+.prob .why { color: #b9cbc4; }
+.prob .why i { color: var(--mute); font-style: normal; }
+.prob .lim { color: var(--mute); font-size: .8rem; }
+.prob .lim b { color: #f2b630; }
+
 /* leyenda */
 .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.2rem; font-weight: 600; font-size: .95rem; }
 .legend li { display: flex; align-items: center; gap: .5rem; }
@@ -160,6 +172,7 @@ h3 { margin: 0 0 .2rem; font-size: 1.15rem; font-weight: 800; }
   .dots { display: none; }
   .stats { grid-template-columns: 1fr 1fr; }
   .two { grid-template-columns: 1fr; }
+  .probs { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) { .stats { grid-template-columns: 1fr; } }
 
