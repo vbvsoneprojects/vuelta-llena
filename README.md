@@ -9,7 +9,11 @@ elige la que calza con su vuelta, negocia el precio por teléfono y le confirma 
 
 - **Camionero:** se registra una vez en el bot de Telegram (`/registro`): nombre, RUT validado, licencia
   profesional (se exige A5 para rampla o cama baja), patente, camión, capacidad y rendimiento. Al terminar
-  recibe su **botón de voz** para la pantalla de inicio. Después solo dice dónde queda libre y adónde vuelve.
+  recibe su **botón de voz** y su **asistente directo** para la pantalla de inicio. Después solo dice dónde
+  queda libre y adónde vuelve.
+- **Asistente de voz:** escucha «Oye Vuelta Llena» de forma continua en el navegador (sin tocar nada) y
+  actúa sobre lo que dices. También funciona sin abrir la aplicación: en Telegram, una nota de voz o un
+  texto «Oye Vuelta Llena, quiero una carga a San Antonio» ya activa al asistente.
 - **Cliente (dueño de la carga):** se registra con empresa y RUT, o los escribe en su aviso. Publica en el
   grupo de cargas; si falta un dato, el bot se lo pide citando el aviso.
 - **Agente:** lee el grupo y la web, descarta lo que no calza (con el motivo), verifica a la empresa (RUT +
@@ -22,6 +26,7 @@ elige la que calza con su vuelta, negocia el precio por teléfono y le confirma 
 | `/` | Dashboard en vivo (con `?admin=CLAVE` muestra los controles) |
 | `/registros?admin=CLAVE` | Choferes y clientes registrados |
 | `/boton?t=...` | Botón de voz del chofer (cada chofer lo recibe por el bot) |
+| `/asistente?t=...` | Asistente directo: escucha «Oye Vuelta Llena» y actúa sobre lo que dices |
 
 Datos: SQLite en `data/vuelta_llena.db`. En Railway, montar un volumen en `/app/data` para que los
 registros no se borren con cada versión nueva.
