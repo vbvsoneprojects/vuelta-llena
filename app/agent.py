@@ -489,7 +489,7 @@ class Agente:
         tel_cliente = (cli or {}).get("telefono")
         tel_chofer = (self.ficha or {}).get("telefono")
         link_chofer = telegram.contacto(self.chofer_tg) if self.chofer_tg else ""
-        mail_chofer = await self._correo_confirmacion(c, carga, cli, tel_cliente, tel_chofer)
+        mail_chofer, mail_cliente = await self._correo_confirmacion(c, carga, cli, tel_cliente, tel_chofer)
         if real:
             nombre_chofer = self.chofer_nombre or "el chofer"
             aviso = [f"🤝 Trato cerrado. Ponte en contacto con {nombre_chofer} para coordinar el retiro y recibir su factura."]
@@ -497,7 +497,9 @@ class Agente:
                 aviso.append(f"📞 Su celular: {tel_chofer}. Te llamará cuando llegue y esté estacionado.")
             if link_chofer:
                 aviso.append(f"💬 Telegram: {link_chofer}")
-            aviso.append("Cualquier duda, responde aquí.")
+            if mail_cliente:
+                aviso.append("📧 Te mandé la confirmación a tu correo. Si tienes dudas, revísala: ahí está toda la información del viaje.")
+            aviso.append("Cualquier otra duda, responde aquí.")
             await telegram.enviar(chat_id, "\n".join(aviso))
         await self._decir_al_chofer(
             f"Listo, confirmado con {cliente}. Te espera en {r.direccion} a las {r.hora_carga}. "
@@ -507,10 +509,11 @@ class Agente:
             + ". " + (f"Cuando llegues a {r.direccion} y estés estacionado, llama a {carga.contacto} al {tel_cliente} "
                       "para que te reciban. " if tel_cliente else
                       f"Cuando llegues a {r.direccion} y estés estacionado, avísale a {carga.contacto} para que te reciban. ")
-            + ("Te mandé la confirmación a tu correo. " if mail_chofer else "")
+            + ("Te mandé la confirmación a tu correo: si tienes dudas, revísala, ahí está toda la información del viaje. "
+               if mail_chofer else "")
             + "¡Buen viaje de vuelta!")
 
-    async def _correo_confirmacion(self, c, carga, cli, tel_cliente, tel_chofer) -> bool:
+    async def _correo_confirmacion(self, c, carga, cli, tel_cliente, tel_chofer) -> tuple[bool, bool]:
         """Registro por escrito del trato: un correo al chofer y otro al cliente (si dieron correo al registrarse)."""
         from channels import correo
         asunto = f"Vuelta Llena · Viaje confirmado {c['folio']} · {c['ruta']}"
@@ -528,10 +531,10 @@ class Agente:
             c, self.chofer_nombre or "", datos_cliente,
             "Ponte en contacto con el cliente para generar la factura. Cuando llegues y estés estacionado, llámalo"
             + (f" al {tel_cliente}." if tel_cliente else ".")))
-        await correo.enviar((cli or {}).get("correo"), asunto, correo.comprobante_html(
+        ok_cliente = await correo.enviar((cli or {}).get("correo"), asunto, correo.comprobante_html(
             c, carga.contacto, datos_chofer,
             "El chofer te llamará cuando llegue y esté estacionado. Coordina con él la factura del flete."))
-        return ok_chofer
+        return ok_chofer, ok_cliente
 
 
 agente = Agente()
