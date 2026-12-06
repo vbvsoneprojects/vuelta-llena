@@ -305,6 +305,36 @@ async def crear_solicitud(s: Solicitud):
     return {"pedido": pedido.model_dump(), "estado": estado}
 
 
+# ---------- reclamos y métricas ----------
+class ReclamoIn(BaseModel):
+    razon: str
+    severidad: str = "media"
+    actor_que_reclama: str = "camionero"
+    actor_reclamado: str = "proveedor"
+    motivo: str = ""
+    evidencia: Optional[list[str]] = None
+
+
+@router.post("/api/pedidos/{pid}/reclamos")
+async def crear_reclamo(pid: str, body: ReclamoIn):
+    p = await motor.registrar_reclamo(pid, body.razon, body.severidad, body.actor_que_reclama,
+                                      body.actor_reclamado, body.motivo, body.evidencia)
+    reclamos = store.reclamos_de(pid)
+    return {"pedido": p.model_dump(), "reclamos": [r.model_dump() for r in reclamos]}
+
+
+@router.get("/api/pedidos/{pid}/reclamos")
+def listar_reclamos(pid: str):
+    return {"reclamos": [r.model_dump() for r in store.reclamos_de(pid)]}
+
+
+@router.get("/api/metricas/{tel}")
+async def metricas_camionero(tel: str, ventana: str = "hoy"):
+    if ventana not in ("hoy", "7d", "30d"):
+        raise HTTPException(422, "ventana debe ser hoy, 7d o 30d")
+    return await motor.metricas_camionero(tel, ventana)
+
+
 # ---------- páginas ----------
 @router.get("/whatsapp")
 def pagina_whatsapp():

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b6e4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vuelta Llena">
+<title>Vuelta Llena</title>
+<link rel="apple-touch-icon" href="/boton/icono.png">
+<link rel="icon" href="/boton/icono.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0b1f17; color: #fff; font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 24px 18px 30px; text-align: center; }
+  h1 { margin: 0; font-size: 1.4rem; letter-spacing: .02em; }
+  #estado { margin-top: 6px; color: #9fe5c8; font-size: 1.05rem; min-height: 1.4em; }
+  #mic { width: 72vmin; height: 72vmin; max-width: 340px; max-height: 340px; border-radius: 50%; border: 0;
+         background: #e8590c; color: #fff; font-size: 1.6rem; font-weight: 800; box-shadow: 0 0 0 14px rgba(232,89,12,.25);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  #mic svg { width: 34%; height: 34%; }
+  #mic.on { background: #c92a2a; animation: pulso 1s infinite; }
+  #mic:disabled { opacity: .5; }
+  @keyframes pulso { 50% { box-shadow: 0 0 0 28px rgba(201,42,42,.25); } }
+  #ultimo { width: 100%; max-width: 420px; background: #12362a; border-radius: 14px; padding: 14px; font-size: 1.05rem; line-height: 1.35; min-height: 3em; }
+  .yn { display: flex; gap: 14px; width: 100%; max-width: 420px; }
+  .yn[hidden] { display: none; }
+  .yn button { flex: 1; padding: 22px 0; font-size: 1.6rem; font-weight: 800; border: 0; border-radius: 14px; color: #fff; }
+  .si { background: #2b8a3e; } .no { background: #495057; }
+  #error { color: #ffa8a8; }
+</style>
+</head>
+<body>
+  <div>
+    <h1>Vuelta Llena</h1>
+    <div id="estado">Toca y dime hacia dónde vas</div>
+  </div>
+  <button id="mic" aria-label="Hablar con Vuelta Llena">
+    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z"/></svg>
+    <span id="mic-t">Hablar</span>
+  </button>
+  <div class="yn" id="yn" hidden>
+    <button class="si" data-r="sí">SÍ</button>
+    <button class="no" data-r="no">NO</button>
+  </div>
+  <div id="ultimo">Ejemplo: "Quedo libre en Santiago a las tres, vuelvo a San Antonio, refrigerado de 24 pallets"</div>
+  <div id="error"></div>
+<script>
+const T = new URLSearchParams(location.search).get("t") || "";
+const $ = (id) => document.getElementById(id);
+if (!T) { $("estado").textContent = "Pídele tu botón al bot escribiendo /boton"; $("mic").disabled = true; }
+
+// manifest con el link personal, para "Agregar a pantalla de inicio"
+const man = document.createElement("link"); man.rel = "manifest"; man.href = "/boton/manifest.json?t=" + encodeURIComponent(T);
+document.head.appendChild(man);
+
+let rec = null, trozos = [], visto = 0, corte = null;
+// Un solo reproductor, "desbloqueado" al primer toque: así el celular deja sonar las respuestas después
+const voz = new Audio(); let cola = [], sonando = false;
+const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+function desbloquear() { if (!voz.src) { voz.src = SILENCIO; voz.play().catch(() => {}); } }
+function tocar(url) { cola.push(url); if (!sonando) siguiente(); }
+function siguiente() {
+  const url = cola.shift(); if (!url) { sonando = false; return; }
+  sonando = true; voz.src = url; voz.onended = siguiente; voz.play().catch(() => { sonando = false; });
+}
+document.addEventListener("touchstart", desbloquear, { once: true });
+document.addEventListener("click", desbloquear, { once: true });
+const ESTADOS = { escuchando: "Entendiendo tu audio…", leyendo: "Revisando los grupos de carga…", buscando_web: "Buscando en la web…",
+  matching: "Eligiendo la mejor carga…", esperando_cargas: "Atento a nuevas cargas…", llamando: "Hablando con el cliente…",
+  negociando: "Negociando el precio…", esperando_confirmacion: "¿Confirmo la carga?", confirmando_cliente: "Confirmando con el cliente…",
+  confirmado: "Viaje confirmado ✅" };
+
+async function enviar(blob, ext) {
+  const fd = new FormData(); fd.append("audio", blob, "voz." + ext);
+  $("estado").textContent = "Enviando…";
+  const r = await fetch("/api/boton/audio?t=" + encodeURIComponent(T), { method: "POST", body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $("estado").textContent = j.detail || "No te escuché bien, intenta de nuevo"; return; }
+  $("ultimo").textContent = "Tú: " + j.texto;
+}
+
+$("mic").addEventListener("click", async () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const tipo = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+    rec = new MediaRecorder(stream, { mimeType: tipo }); trozos = [];
+    rec.ondataavailable = (e) => trozos.push(e.data);
+    rec.onstop = () => {
+      clearTimeout(corte); stream.getTracks().forEach((t) => t.stop());
+      $("mic").classList.remove("on"); $("mic-t").textContent = "Hablar";
+      enviar(new Blob(trozos, { type: tipo }), tipo.includes("webm") ? "webm" : "m4a");
+    };
+    rec.start(); $("mic").classList.add("on"); $("mic-t").textContent = "Toca para enviar";
+    $("estado").textContent = "Te escucho…";
+    corte = setTimeout(() => rec.state === "recording" && rec.stop(), 25000);   // máximo 25 s
+  } catch (e) { $("error").textContent = "Permite el micrófono para poder hablar"; }
+});
+
+document.querySelectorAll(".yn button").forEach((b) => b.addEventListener("click", async () => {
+  $("yn").hidden = true;
+  await fetch("/api/boton/texto?t=" + encodeURIComponent(T), { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texto: b.dataset.r }) });
+}));
+
+// Consulta el estado cada 2 s y reproduce la respuesta del agente
+async function sondear() {
+  try {
+    const r = await fetch("/api/boton/estado?t=" + encodeURIComponent(T));
+    if (r.ok) {
+      const s = await r.json();
+      if (s.estado && ESTADOS[s.estado]) $("estado").textContent = ESTADOS[s.estado];
+      $("yn").hidden = s.estado !== "esperando_confirmacion";
+      const nuevos = (s.mensajes || []).filter((m) => m.ts > visto);
+      for (const m of nuevos) {
+        visto = Math.max(visto, m.ts);
+        $("ultimo").textContent = m.texto;
+        if (m.audio && primera === false) tocar(m.audio);
+      }
+      primera = false;
+    }
+  } catch (e) {}
+  setTimeout(sondear, 2000);
+}
+let primera = true;
+if (T) sondear();
+</script>
+</body>
+</html>

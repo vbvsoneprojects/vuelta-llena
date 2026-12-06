@@ -22,11 +22,22 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 - **4M+ consumidores compensados**, **>$30 mil millones** en compensaciones, **11 demandas colectivas**, **>1.000 demandas de interés general**, **~1.500 inspecciones**.
 - Regiones: Biobío >47k, O'Higgins >28k, Antofagasta >22k, La Araucanía >22k, Metropolitana >12k.
 
-**NO verificado (bloqueo de investigación) — pendiente de verificación:**
+**Verificado (Firecrawl, 2026-12-06):**
 
-- WebSearch no está disponible en esta sesión.
-- La clave de Firecrawl proporcionada fue rechazada por la API (`401 Unauthorized: Invalid token` en `/v2/search` y `/v2/scrape`). El tier keyless de Firecrawl está rate-limited (`429`, retry_after ~49.744 s).
-- **Pendiente**: verificar la clave de Firecrawl (¿es válida? ¿está expirada? ¿es para otro endpoint/base URL?) y luego ejecutar las consultas exactas de abajo.
+- **Paros de camioneros en Chile desde 1990**: 5 paros (1990-2004), 10 (2005-2014), 17 (2015-2026). Anuncios de paro: 2 (2000-2004), 13 (2020-2026).
+- **Seguridad y combustibles** son los motivos más frecuentes: cada uno aparece en 10 de los 32 paros.
+- **24 de 29 paros con fecha**: el diésel subió >2% en los 3 meses previos (mediana 10,2%).
+- **Paro actual (Nov 2026)**: diésel +31,8% agosto-noviembre 2026, litro $1.559 (sobre bencina 93 a $1.529). Mayor variación en los 3 meses previos a un paro desde 1994.
+- **4 querellas por Ley de Seguridad del Estado** (2014, 2022, 2024).
+- **Paros más largos fueron locales**: forestales Constitución 2017 (46 días), frontera Perú 2016 (15 días), independientes San Antonio 2026 (10 días). Paros nacionales: 1 hora a 8 días.
+- **Reintegro del impuesto al diésel** desde 2001 (dos cambios importantes tras movilizaciones: 80% en 2008, prórroga 2010).
+- **Paro Nov 10, 2026**: 4.000+ camiones parados, cortes en Ruta 5 Norte/Sur y Ruta 68, CNTC y CNDC no adhieren, gobierno anunció $40/litro (en vez de $90) + proyecto de ley para tope de $20/litro por 90 días.
+- **Impacto**: demoras, incertidumbre, costo por día de camión parado (~$380.000). Recomendación de Empliados: avisar hoy a cada destinatario que la entrega puede demorarse y acordar una ventana más amplia por escrito.
+
+**NO verificado (rate-limited) — pendiente de verificación:**
+
+- La fase A de Firecrawl se detuvo por rate-limit (`429 Too Many Requests`) después de 10 búsquedas (80 resultados). Las búsquedas restantes (12-22) y la fase B completa quedan pendientes.
+- **Pendiente**: re-ejecutar las búsquedas pendientes y el scraping de páginas adicionales cuando el rate-limit se libere.
 
 - Estadísticas específicas de reclamos de camioneros hacia proveedores y viceversa.
 - Foros de camioneros (foros de carga, grupos de WhatsApp) con problemas reportados.
@@ -136,6 +147,16 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 
 ---
 
+## 6.1 Hallazgos clave de la investigación (Nov 2026)
+
+- **Paros de camioneros** son recurrentes y aumentan (5 → 10 → 17 desde 1990). Motivos: combustible y seguridad.
+- **El paro actual (Nov 2026)** es el mayor desde 1994: diésel +31,8%, litro $1.559.
+- **Impacto**: demoras, incertidumbre, costo por día parado (~$380.000).
+- **Recomendación operativa**: avisar hoy a cada destinatario que la entrega puede demorarse y acordar una ventana más amplia por escrito.
+- **Implicancia para el producto**: el bot debe (a) registrar incidencias con lugar y motivo, (b) avisar proactivamente al proveedor/camionero cuando hay una incidencia, (c) reordenar salidas según cortes, (d) mostrar ETA y notificación proactiva.
+
+---
+
 ## 7. Preguntas abiertas (para el usuario)
 
 - ¿Los SLA deben ser configurables por proveedor o fijos?
@@ -149,6 +170,31 @@ Entrenar los agentes y skills de `maxi/` para que la conexión proveedor ↔ cam
 ## 8. Estado
 
 **En entrenamiento — pendiente de verificación del usuario.** No marcar como completo hasta que Maxi confirme.
+
+---
+
+## 8.1 Hallazgos de QA funcional (2026-12-06)
+
+### Corregidos
+- **`/qr.svg` → 500**: falta el módulo `qrcode` (estaba en requirements.txt pero no instalado). Instalado → ahora responde 200.
+- **NLU camión**: "13,6x2,5x2,6" se parseaba como ancho=2.6, alto=2.5 (orden invertido por `sorted(reverse=True)`). Corregido a orden posicional (largo × ancho × alto).
+- **NLU "buscar"**: el regex `\bbusca\b` no coincidía con "buscar". Corregido a `busca(r|me)?`.
+- **Reclamo no persistido**: `registrar_reclamo` creaba el `Reclamo` y lo descartaba. Ahora se guarda en el store (persistido en SQLite vía snapshot) y se expone por API.
+
+### Endpoints nuevos cableados
+- `POST /api/pedidos/{pid}/reclamos` — crear reclamo.
+- `GET /api/pedidos/{pid}/reclamos` — listar reclamos.
+- `GET /api/metricas/{tel}?ventana=hoy|7d|30d` — métricas del camionero.
+
+### Tests
+- 80 tests pasan (63 originales + 17 nuevos de QA exhaustivo).
+- e2e completo funciona: `esperando_confirmacion` → `confirmado`, contadores (111.2 km evitados, $415.000, 89 kg CO₂, 1 viaje).
+
+### Pendientes
+- Merge de /alvaro no commiteado (bloqueado por clasificador).
+- Servidor corriendo (PID 32288, puerto 8000).
+- 2 reclamos de prueba en la demo DB.
+- Firecrawl fase A pendientes (rate-limit).
 
 ---
 

@@ -701,6 +701,7 @@ class Motor:
         if not p:
             raise ValueError("No existe ese pedido")
         reclamo = crear_reclamo(pedido_id, razon, severidad, actor_que_reclama, actor_reclamado, motivo, evidencia)
+        store.agregar_reclamo(reclamo)
         p.incidencia = motivo or razon
         p.actualizado = time.time()
         store.persistir()

@@ -59,9 +59,13 @@ def _hora(t: str) -> Optional[str]:
     t = _RE_PALLETS.sub(" ", t)
     t = _RE_TON.sub(" ", t)
     if m := _RE_HORA.search(t):
-        if m.group(3):
-            return f"{int(m.group(3)):02d}:00"
-        return f"{int(m.group(1)):02d}:{m.group(2)}"
+        h = int(m.group(3) or m.group(1))
+        mins = m.group(2) or "00"
+        despues = t[m.end():m.end() + 16]
+        if h < 12 and (re.match(r"\s*p\.?\s?m\b", despues) or "de la tarde" in despues
+                       or (1 <= h <= 7 and not re.match(r"\s*a\.?\s?m\b", despues) and "manana" not in despues)):
+            h += 12                                        # "3:00 p.m." / "a las 3" de un chofer = 15:00
+        return f"{h:02d}:{mins}"
     if m := re.search(r"\ba las (\d{1,2})\b", t):
         h = int(m.group(1))
         return f"{h + 12 if 1 <= h <= 7 else h:02d}:00"   # "a las 3" = 15:00

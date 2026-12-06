@@ -35,8 +35,8 @@ def test_acepta_contraoferta_sobre_minimo():
 
 
 def test_rechaza_bajo_minimo():
-    res, enviados = _correr(["300 lucas máximo"])
-    assert not res.acuerdo and "350 lucas" in enviados[-1]
+    res, enviados = _correr(["300 lucas máximo", "no, 300"])
+    assert not res.acuerdo and "350 lucas" in enviados[1] and "350 lucas" in enviados[-1]
 
 
 def test_dale_acepta_el_objetivo():
@@ -47,3 +47,40 @@ def test_dale_acepta_el_objetivo():
 def test_sin_respuesta():
     res, _ = _correr([])
     assert not res.acuerdo
+
+
+def test_regatea_si_pide_mas_barato():
+    global PERFIL
+    sin_precio = CARGA.model_copy(update={"precio": None})
+    orig, PERFIL = PERFIL, extraer_perfil("Quedo libre en Santiago a las 15:00, vuelvo a San Antonio, refrigerado 24 pallets")
+    try:
+        lim = telegram_neg.limites(PERFIL, sin_precio)
+        res, enviados = _correr_con(sin_precio, ["Puede ser más barato?", "ok", "Bodega 5, Buin"])
+    finally:
+        PERFIL = orig
+    assert res.acuerdo and lim.minimo <= res.precio_final < lim.objetivo
+    assert "Le puedo dejar el flete" in enviados[1]
+
+
+def test_sin_margen_dice_que_es_lo_minimo():
+    global PERFIL
+    orig, PERFIL = PERFIL, extraer_perfil("Quedo libre en Santiago a las 15:00, vuelvo a San Antonio, refrigerado 24 pallets, minimo 500 lucas")
+    try:
+        res, enviados = _correr_con(CARGA.model_copy(update={"precio": None}), ["muy caro", "ok", "Bodega 5"])
+    finally:
+        PERFIL = orig
+    assert "lo más bajo que puedo" in enviados[1] and res.acuerdo and res.precio_final == 500_000
+
+
+def test_rechazo_bajo_minimo_ofrece_minimo_y_cierra_si_acepta():
+    res, enviados = _correr(["300 lucas máximo", "ya, 350", "Bodega 5, Buin"])
+    assert res.acuerdo and res.precio_final == 350_000
+
+
+def _correr_con(carga, respuestas):
+    global CARGA
+    orig, CARGA = CARGA, carga
+    try:
+        return _correr(respuestas)
+    finally:
+        CARGA = orig

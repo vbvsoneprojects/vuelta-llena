@@ -13,9 +13,11 @@ from app.config import settings
 
 log = logging.getLogger("telegram")
 API = "https://api.telegram.org"
-BIENVENIDA = ("Hola, soy Vuelta Llena, tu despachador. Dime hacia dónde vas, por ejemplo:\n"
-              "\"voy saliendo de Santiago a San Antonio, quedo libre a las 3, refrigerado 24 pallets, mínimo 350 lucas\".\n"
-              "Yo reviso los grupos de carga, negocio por ti y solo te pregunto si aceptas.")
+from extraction.formatos import FORMATO_CHOFER, FORMATO_CLIENTE
+
+BIENVENIDA = ("Hola, soy Vuelta Llena, tu despachador. Yo reviso los grupos de carga, negocio por ti "
+              "y solo te pregunto si aceptas.\n\n" + FORMATO_CHOFER +
+              "\n\n🎙️ ¿Prefieres no escribir? Escribe /boton y te doy un botón de voz para tu pantalla de inicio.")
 
 
 def disponible() -> bool:
@@ -66,6 +68,30 @@ async def enviar(chat_id: str, texto: str, responder_a: Optional[int] = None) ->
         log.warning("No se pudo enviar a Telegram: %s", e)
 
 
+async def enviar_voz(chat_id: str, archivo) -> None:
+    """Nota de voz (MP3) para que el chofer escuche sin mirar el celular."""
+    if not disponible() or not chat_id:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=40) as c:
+            datos = archivo.read_bytes()
+            r = await c.post(_url("sendVoice"), data={"chat_id": chat_id}, files={"voice": ("vuelta_llena.mp3", datos, "audio/mpeg")})
+            if r.status_code != 200:   # algunas versiones solo aceptan OGG en sendVoice: va como audio
+                await c.post(_url("sendAudio"), data={"chat_id": chat_id, "title": "Vuelta Llena"},
+                             files={"audio": ("vuelta_llena.mp3", datos, "audio/mpeg")})
+    except Exception as e:
+        log.warning("No se pudo enviar la voz a Telegram: %s", e)
+
+
+async def hablar(chat_id: str, texto: str) -> None:
+    """Responde al chofer siempre con nota de voz y además el texto."""
+    from voice import tts
+    url = await tts.sintetizar(texto)
+    if url:
+        await enviar_voz(chat_id, tts.ruta(url))
+    await enviar(chat_id, texto)
+
+
 async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
     r = await c.get(_url("getFile"), params={"file_id": file_id})
     ruta = r.json()["result"]["file_path"]
@@ -104,6 +130,11 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                         continue
                     if texto and _entregar(chat_id, user_id, texto):     # respuesta a una negociación en curso
                         continue
+                    if chat.get("type") in ("group", "supergroup") and (
+                            any(m.get("is_bot") for m in msg.get("new_chat_members") or [])
+                            or texto.startswith(("/formato", "/start"))):
+                        await enviar(chat_id, FORMATO_CLIENTE)       # al entrar al grupo o con /formato
+                        continue
                     if chat.get("type") in ("group", "supergroup"):
                         if texto and not texto.startswith("/") and al_recibir_grupo:
                             asyncio.create_task(al_recibir_grupo({
@@ -112,7 +143,14 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                         continue
                     voz = msg.get("voice") or msg.get("audio")
                     if texto.startswith("/start"):
-                        await enviar(chat_id, BIENVENIDA)
+                        await hablar(chat_id, BIENVENIDA)
+                        continue
+                    if texto.startswith("/boton"):
+                        from channels import boton
+                        boton.NOMBRES[chat_id] = nombre
+                        await hablar(chat_id, "🎙️ Este es tu botón para hablarme sin escribir:\n" + boton.link(chat_id) +
+                                     "\n\n1. Ábrelo.\n2. En el menú del navegador toca \"Agregar a pantalla de inicio\".\n"
+                                     "3. Listo: tocas el ícono Vuelta Llena, tocas el botón y hablas.")
                         continue
                     if voz and not texto:
                         if transcribir:
@@ -121,7 +159,7 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                             except Exception as e:
                                 log.warning("No se pudo transcribir la nota de voz: %s", e)
                         if not texto:
-                            await enviar(chat_id, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
+                            await hablar(chat_id, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
                             continue
                     if texto:
                         asyncio.create_task(al_recibir(chat_id, nombre, texto))

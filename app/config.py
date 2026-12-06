@@ -28,7 +28,7 @@ class Settings:
 
     ELEVENLABS_API_KEY = _str("ELEVENLABS_API_KEY")
     ELEVENLABS_VOICE_ID = _str("ELEVENLABS_VOICE_ID")
-    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v1")
+    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v3")
     ELEVENLABS_TTS_MODEL = _str("ELEVENLABS_TTS_MODEL", "eleven_multilingual_v2")
     ELEVENLABS_AGENT_ID = _str("ELEVENLABS_AGENT_ID")
     ELEVENLABS_AGENT_PHONE_NUMBER_ID = _str("ELEVENLABS_AGENT_PHONE_NUMBER_ID")
@@ -55,6 +55,7 @@ class Settings:
     FIRECRAWL_API_KEY = _str("FIRECRAWL_API_KEY")
     FIRECRAWL_BASE_URL = _str("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev")
     MOCK_SCRAPING = _bool("MOCK_SCRAPING")
+    WEB_TIMEOUT_S = float(_str("WEB_TIMEOUT_S", "12"))   # tope de la búsqueda web dentro del flujo
     TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
     TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
     PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")
@@ -65,6 +66,18 @@ class Settings:
     NEGOTIATION_STEP_S = float(_str("NEGOTIATION_STEP_S", "2.2"))
     MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
     CO2_KG_POR_KM = float(_str("CO2_KG_POR_KM", "0.8"))
+    # Costos del chofer para cotizar (estimaciones; ajustables por camión)
+    # Fuente oficial: CNE, Bencina en Línea (bencinaenlinea.cl), promedio nacional del diésel, diciembre 2026
+    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", "1500"))          # precio del petróleo por litro
+    RENDIMIENTO_KM_L = float(_str("RENDIMIENTO_KM_L", "2.6"))   # estimación: km por litro de un camión cargado
+    # Fuente oficial: tarifas Ruta 78 (autopistaruta78.cl/tarifas), camiones de más de dos ejes, horario normal:
+    # suma de los 8 pórticos Santiago–San Antonio = $13.422 / ~111 km ≈ $121 por km
+    TAG_CLP_KM = float(_str("TAG_CLP_KM", "121"))             # TAG de camión por km cargado
+    DESGASTE_CLP_KM = float(_str("DESGASTE_CLP_KM", "380"))    # estimación: neumáticos, mantención, depreciación
+    HORA_CHOFER_CLP = float(_str("HORA_CHOFER_CLP", "18000"))   # estimación: valor de la hora del chofer
+    HORAS_CARGA_DESCARGA = float(_str("HORAS_CARGA_DESCARGA", "3"))
+    FACTOR_FRIO = float(_str("FACTOR_FRIO", "1.2"))
+    MARGEN = float(_str("MARGEN", "0.25"))
     DIESEL_CLP_LITRO = int(_str("DIESEL_CLP_LITRO", "1050"))   # precio de referencia del diésel
     PEAJE_CLP_KM = int(_str("PEAJE_CLP_KM", "45"))             # peajes promedio de camión por km cargado
     OPERACION_CLP_KM = int(_str("OPERACION_CLP_KM", "650"))    # neumáticos, mantención, seguro, sueldo y depreciación por km

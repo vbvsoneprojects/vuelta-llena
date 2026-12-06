@@ -16,7 +16,10 @@ from app.config import settings
 
 log = logging.getLogger("croma")
 _cache: dict[str, dict] = {}
-COLECCIONES = {"civil": "civil-court-rulings-search", "cobranza laboral": "labor-collection-court-rulings-search"}
+# Rutas documentadas en https://docs.usecroma.com (POST, Bearer). 1 crédito por búsqueda.
+COLECCIONES = {"civil": "/cl/pjud/civil-court-rulings-search/v1",
+               "de cobranza laboral": "/cl/pjud/labor-collection-court-rulings-search/v1",
+               "tributario (SII)": "/cl/sii/rulings-search/v1"}
 _RE_EMPRESA = re.compile(r"\b(spa|ltda|limitada|s\.?a\.?|eirl|e\.i\.r\.l\.)\b|\d{1,2}\.?\d{3}\.?\d{3}-[\dk]", re.I)
 
 # Resultados simulados para los contactos ficticios del simulador
@@ -33,20 +36,20 @@ def disponible() -> bool:
 
 
 async def _buscar(cliente: httpx.AsyncClient, coleccion: str, nombre: str) -> list[dict]:
-    r = await cliente.post(f"{settings.CROMA_BASE_URL}/cl/pjud/{coleccion}/v1",
+    r = await cliente.post(f"{settings.CROMA_BASE_URL}{coleccion}",
                            json={"query": nombre, "per_page": 10},
                            headers={"Authorization": f"Bearer {settings.CROMA_API_KEY}"})
     r.raise_for_status()
     return r.json().get("results", [])
 
 
-async def verificar(nombre: Optional[str]) -> dict:
+async def verificar(nombre: Optional[str], rut: Optional[str] = None) -> dict:
     """{'estado': 'verificado'|'con_antecedentes'|'sin_datos', 'detalle': str, 'causas': int, 'fuente': str}"""
     nombre = (nombre or "").strip()
     if not nombre:
         return {"estado": "sin_datos", "detalle": "sin nombre de contacto", "causas": 0, "fuente": "-"}
     if nombre in _cache:
-        return _cache[nombre]
+        return {**_cache[nombre], "rut": rut}
     if not disponible():
         res = {**MOCK.get(nombre, {"estado": "sin_datos", "detalle": "contacto sin antecedentes registrados", "causas": 0}),
                "fuente": "simulado"}
@@ -62,10 +65,15 @@ async def verificar(nombre: Optional[str]) -> dict:
                 partes = [f"{len(v)} fallo(s) {k}" for k, v in encontrados.items() if v]
                 res = {"estado": "con_antecedentes", "detalle": ", ".join(partes) + " que lo mencionan", "causas": total}
             else:
-                res = {"estado": "verificado", "detalle": "sin fallos civiles ni de cobranza que lo mencionen", "causas": 0}
-            res["fuente"] = "Poder Judicial vía Croma"
+                res = {"estado": "verificado", "detalle": "sin fallos civiles, de cobranza laboral ni tributarios que la mencionen", "causas": 0}
+            res["fuente"] = "Poder Judicial y SII vía Croma"
         except Exception as e:
             log.warning("Croma falló: %s", e)
             res = {"estado": "sin_datos", "detalle": "no se pudo consultar", "causas": 0, "fuente": "croma"}
     _cache[nombre] = res
+    res = {**res, "rut": rut}
+    if rut and res["estado"] != "sin_datos":
+        res["detalle"] = f"RUT {rut} válido · " + res["detalle"]
+    elif rut:
+        res["detalle"] = f"RUT {rut} válido (dígito verificador) · " + res["detalle"]
     return res

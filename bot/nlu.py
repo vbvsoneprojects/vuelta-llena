@@ -64,7 +64,8 @@ def camion(texto: str) -> Optional[Camion]:
     c = Camion()
     hay = False
     if m := re.search(NUM + r"\s*(?:m|mts|metros)?\s*(?:x|por)\s*" + NUM + r"\s*(?:m|mts|metros)?\s*(?:x|por)\s*" + NUM, t):
-        largo, ancho, alto = sorted((_f(m.group(1)), _f(m.group(2)), _f(m.group(3))), reverse=True)
+        # orden posicional: largo x ancho x alto (no reordenar; 2,5x2,6 ≠ 2,6x2,5)
+        largo, ancho, alto = _f(m.group(1)), _f(m.group(2)), _f(m.group(3))
         c.largo_m, c.ancho_m, c.alto_m = largo, ancho, alto
         hay = True
     for campo, palabra in (("largo_m", "largo"), ("ancho_m", "ancho"), ("alto_m", "alto")):
@@ -175,7 +176,7 @@ def interpretar_reglas(texto: str, rol: Optional[str]) -> Interpretacion:
         if ubic or dest:
             r.ubicacion, r.destino, r.intencion = ubic, dest, "ubicacion"
             return r
-        if re.search(r"\b(viajes?|cargas?|opciones|busca|buscame|hay algo|que hay|trabajo|pega|ofertas?)\b", t):
+        if re.search(r"\b(viajes?|cargas?|opciones|busca(r|me)?|buscame|hay algo|que hay|trabajo|pega|ofertas?)\b", t):
             r.intencion = "buscar"
             return r
 

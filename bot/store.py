@@ -6,6 +6,7 @@ import time
 
 from app.config import settings
 from bot.modelos import Camion, Oferta, Pedido, Usuario
+from bot.reclamos import Reclamo
 
 DEMO_CHOFER = "+56911111111"       # celular de demo del camionero en el simulador
 DEMO_PROVEEDOR = "+56922222222"    # celular de demo del proveedor en el simulador
@@ -31,6 +32,7 @@ class Store:
         self._cargando = True
         self.usuarios: dict[str, Usuario] = {}
         self.pedidos: dict[str, Pedido] = {}
+        self.reclamos: list[Reclamo] = []
         self.chats: list[dict] = []          # {tel, dir: in|out, texto, audio, ts}
         self._seq = 100
         for u in (
@@ -72,6 +74,7 @@ class Store:
             estado = json.loads(row[0])
             self.usuarios = {u["telefono"]: Usuario.model_validate(u) for u in estado["usuarios"]}
             self.pedidos = {p["id"]: Pedido.model_validate(p) for p in estado["pedidos"]}
+            self.reclamos = [Reclamo.model_validate(r) for r in estado.get("reclamos", [])]
             self.chats = estado.get("chats", [])[-400:]
             self._seq = estado.get("seq", 100)
             return True
@@ -126,9 +129,17 @@ class Store:
         p.actualizado = time.time()
         self.persistir()
 
+    def agregar_reclamo(self, reclamo: Reclamo) -> None:
+        self.reclamos = [r for r in self.reclamos if r.id != reclamo.id] + [reclamo]
+        self.persistir()
+
+    def reclamos_de(self, pedido_id: str) -> list[Reclamo]:
+        return [r for r in self.reclamos if r.pedido_id == pedido_id]
+
     def snapshot(self) -> dict:
         return {"usuarios": [u.model_dump() for u in self.usuarios.values()],
                 "pedidos": [p.model_dump() for p in self.pedidos.values()],
+                "reclamos": [r.model_dump() for r in self.reclamos],
                 "chats": self.chats[-400:], "seq": self._seq}
 
 

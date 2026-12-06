@@ -173,3 +173,4 @@ body.publico .ctl, body.publico .inject, body.publico .chofer-in, body.publico .
 /* modo grupo real (Telegram) */
 .tag.tg { background: #229ed9; color: #fff; }
 #b-modo.real { background: #229ed9; border-color: #229ed9; color: #fff; }
+.tag.inc { background: #b7791f; color: #fff; }
