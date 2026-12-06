@@ -24,3 +24,15 @@ def test_parrafos_filtra_ruido():
 
 def test_consultas_usan_la_ruta():
     assert all("San Antonio" in q for q in web.consultas(PERFIL))
+
+
+def test_borrar_registro_de_chofer():
+    from fastapi.testclient import TestClient
+    from app import db
+    from app.main import app
+    db.guardar_chofer("999001", {"nombre": "Prueba"})
+    from app.config import settings
+    c = TestClient(app, headers={"X-Admin-Token": settings.ADMIN_TOKEN or ""})
+    assert c.delete("/api/registros/choferes/999001").status_code == 200
+    assert db.chofer("999001") is None
+    assert c.delete("/api/registros/choferes/999001").status_code == 404

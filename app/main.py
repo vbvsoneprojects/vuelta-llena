@@ -115,6 +115,22 @@ def registros():
     return {"choferes": db.choferes(), "clientes": db.clientes()}
 
 
+@app.delete("/api/registros/{tipo}/{clave}", dependencies=[Depends(admin)])
+def borrar_registro(tipo: str, clave: str):
+    """Borra un chofer o cliente: la próxima vez que le escriba al bot, se registra de nuevo."""
+    from app import db
+    from channels import registro
+    if tipo not in ("choferes", "clientes"):
+        raise HTTPException(404, "tipo debe ser choferes o clientes")
+    if not db.borrar_registro(tipo, clave):
+        raise HTTPException(404, "No hay registro con ese id")
+    registro._en_curso.pop(str(clave), None)
+    if tipo == "choferes" and agente.chofer_tg == str(clave):
+        agente._cambiar_chofer()
+        agente.chofer_tg = None
+    return {"ok": True}
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "estado": agente.estado}

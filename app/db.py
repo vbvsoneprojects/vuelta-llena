@@ -44,6 +44,14 @@ def cliente(user_id: str) -> dict | None:
     return json.loads(fila[0]) if fila else None
 
 
+def borrar_registro(tabla: str, clave: str) -> bool:
+    """Borra un chofer o un cliente registrado (para que se registre de nuevo)."""
+    col = {"choferes": "chat_id", "clientes": "user_id"}[tabla]
+    n = conn().execute(f"DELETE FROM {tabla} WHERE {col} = ?", (str(clave),)).rowcount
+    conn().commit()
+    return n > 0
+
+
 def clientes() -> list[dict]:
     return [{**json.loads(f[1]), "ts": f[0]} for f in conn().execute("SELECT ts, json FROM clientes ORDER BY ts DESC").fetchall()]
 
