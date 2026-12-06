@@ -81,6 +81,15 @@ function playChat() {
 function stopChat() { timers.forEach(clearTimeout); timers = []; msgs.forEach(m => m.classList.remove('show')); }
 new IntersectionObserver((es) => es.forEach(e => e.isIntersecting ? playChat() : stopChat()), { threshold: 0.45 }).observe($('#phone'));
 
+// Registro de cliente y camionero: los dos chats se escriben solos al entrar en pantalla
+$$('.reg .phone').forEach((ph) => {
+  const ms = $$('.m', ph); let ts = [];
+  const stop = () => { ts.forEach(clearTimeout); ts = []; ms.forEach(m => m.classList.remove('show')); };
+  const play = () => { stop(); if (reduce) { ms.forEach(m => m.classList.add('show')); return; }
+    ms.forEach((m, i) => ts.push(setTimeout(() => m.classList.add('show'), 300 + i * 850))); };
+  new IntersectionObserver((es) => es.forEach(e => e.isIntersecting ? play() : stop()), { threshold: 0.4 }).observe(ph);
+});
+
 // Enlace al bot de Telegram si el servidor lo tiene activo
 fetch('/api/config').then(r => r.json()).then(c => {
   if (c && c.bot) { const a = $('#bot-link'); a.href = 'https://t.me/' + c.bot; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false; }
@@ -118,6 +127,7 @@ function initScene(T) {
     { cam: [20, 3.4, 1],      look: [0, 2, .5],     speed: .7,  load: 0, chat: 0, sort: 0, sr: 1, tone: 'deep' },
     { cam: [1.5, 6.4, 20],    look: [0, 3.4, -3],   speed: .5,  load: 0, chat: 1, sort: 0, sr: 1, tone: 'deep' },
     { cam: [-13, 3.6, 12],    look: [0, 2, 0],      speed: 1.1, load: 1, chat: 1, sort: 1, sr: 1, tone: 'night' },
+    { cam: [-4, 5.5, 21],      look: [0, 2.4, -4],   speed: .8,  load: 1, chat: 0, sort: 1, sr: 0, tone: 'night' },   // registro
     { cam: [0, 11, 18],       look: [0, 0, -8],     speed: 1.3, load: 1, chat: 0, sort: 1, sr: 0, tone: 'night' },
     { cam: [-7.5, 2.5, -17],  look: [0, 2, -2],     speed: 1.2, load: 1, chat: 0, sort: 1, sr: 1, tone: 'night' },
     { cam: [15, 3.8, -9],     look: [0, 2, 0],      speed: 1,   load: 1, chat: 0, sort: 1, sr: 1, tone: 'deep' },

@@ -168,3 +168,17 @@ h3 { margin: 0 0 .2rem; font-size: 1.15rem; font-weight: 800; }
   .wrap > *, .phone-wrap, .m { transition: none; }
   .scrollcue span::after { animation: none; }
 }
+
+/* Registro: dos celulares estilo Telegram */
+#registro .wrap { max-width: 64rem; }
+.regs { display: flex; gap: 1.6rem; flex-wrap: wrap; margin-top: .8rem; }
+.reg h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.reg h3 small { color: #9fbfb1; font-weight: 600; font-size: .78rem; margin-left: .35rem; }
+.phone.tg { width: min(19.5rem, 86vw); height: min(31rem, 62vh); background: #0e1621; }
+.phone.tg .phone-top { background: #17212b; }
+.phone.tg .chat { background: #0e1621; gap: .32rem; }
+.phone.tg .m { font-size: .8rem; }
+.phone.tg .m.bot { background: #182533; }
+.phone.tg .m.me { background: #2b5278; }
+.phone.tg .m.ok { background: rgba(20, 162, 116, .26); border: 1px solid var(--green2); }
+@media (max-width: 860px) { .regs { justify-content: center; } .phone.tg { height: 26rem; } }
