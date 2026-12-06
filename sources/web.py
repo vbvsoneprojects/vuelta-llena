@@ -19,7 +19,12 @@ from app.config import settings
 from app.models import Mensaje, PerfilViaje
 
 log = logging.getLogger("web")
-EXCLUIR = ["facebook.com", "instagram.com", "whatsapp.com", "x.com", "twitter.com", "tiktok.com", "linkedin.com"]
+ultimo = {"consultas": 0, "paginas": 0, "candidatos": 0, "fuente": "simulado"}   # resumen de la última búsqueda
+EXCLUIR = ["facebook.com", "instagram.com", "whatsapp.com", "x.com", "twitter.com", "tiktok.com", "linkedin.com",
+           # portales de empleo: hablan de "carga y descarga" pero son ofertas de trabajo, no fletes
+           "indeed.com", "cl.indeed.com", "laborum.cl", "trabajando.cl", "computrabajo.com", "chiletrabajos.cl",
+           "bne.cl", "getonbrd.com", "glassdoor.com"]
+RUIDO = re.compile(r"https?://|empleo|contrato|renta|postula|operario|ayudante|vacante|sueldo|currículum|curriculum", re.I)
 SEMILLA = Path(__file__).with_name("web_simulada.json")
 SENALES = re.compile(r"camion|camión|flete|carga|pallet|ton|rampla|reefer|lucas|\$\s?\d", re.I)
 
@@ -29,22 +34,23 @@ def disponible() -> bool:
 
 
 def consultas(p: PerfilViaje) -> list[str]:
-    return [f"se necesita camión {p.origen} {p.destino} carga",
-            f"flete {p.origen} a {p.destino} hoy pallets",
-            f"busco transporte de carga a {p.destino}"]
+    return [f'"se necesita camión" {p.origen} {p.destino}',
+            f'"busco flete" {p.origen} {p.destino} pallets',
+            f'carga disponible {p.origen} a {p.destino} camión retorno']
 
 
 def _parrafos(markdown: str) -> list[str]:
     """Corta la página en párrafos cortos que parezcan aviso de carga."""
     bloques = re.split(r"\n\s*\n|\n[-*] ", markdown or "")
     limpios = [re.sub(r"\s+", " ", re.sub(r"[#*_>\[\]()]", " ", b)).strip() for b in bloques]
-    return [b for b in limpios if 25 <= len(b) <= 400 and len(SENALES.findall(b)) >= 2][:15]
+    return [b for b in limpios if 25 <= len(b) <= 400 and len(SENALES.findall(b)) >= 2 and not RUIDO.search(b)][:15]
 
 
 async def buscar(perfil: PerfilViaje, desde_id: int = 20_000) -> list[Mensaje]:
     """Devuelve avisos encontrados como Mensaje (autor = dominio, fuente = 'web')."""
     if not disponible():
         datos = json.loads(SEMILLA.read_text(encoding="utf-8"))
+        ultimo.update(consultas=0, paginas=len(datos), candidatos=len(datos), fuente="simulado")
         return [Mensaje(id=desde_id + i, **d) for i, d in enumerate(datos)]
 
     mensajes: list[Mensaje] = []
@@ -54,7 +60,7 @@ async def buscar(perfil: PerfilViaje, desde_id: int = 20_000) -> list[Mensaje]:
             try:
                 r = await c.post(f"{settings.FIRECRAWL_BASE_URL}/v2/search",
                                  headers={"Authorization": f"Bearer {settings.FIRECRAWL_API_KEY}"},
-                                 json={"query": q, "limit": 5, "country": "CL", "tbs": "qdr:d",
+                                 json={"query": q, "limit": 5, "country": "CL", "tbs": "qdr:w",
                                        "excludeDomains": EXCLUIR,
                                        "scrapeOptions": {"formats": ["markdown"], "onlyMainContent": True}})
                 r.raise_for_status()
@@ -71,5 +77,6 @@ async def buscar(perfil: PerfilViaje, desde_id: int = 20_000) -> list[Mensaje]:
                 for texto in _parrafos(res.get("markdown") or res.get("description") or ""):
                     mensajes.append(Mensaje(id=desde_id + len(mensajes), autor=dominio, texto=texto,
                                             hora="web", fuente="web", url=url))
-    log.info("Web: %s avisos candidatos", len(mensajes))
+    ultimo.update(consultas=len(consultas(perfil)), paginas=len(vistos), candidatos=len(mensajes), fuente="Firecrawl")
+    log.info("Web: %s páginas, %s avisos candidatos", len(vistos), len(mensajes))
     return mensajes[:40]

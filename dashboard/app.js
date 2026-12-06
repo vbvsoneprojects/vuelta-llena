@@ -238,6 +238,12 @@ const H = {
   negociacion_fin: resultadoNeg,
   comprobante: pintarComprobante,
   whatsapp: (d) => { S.wa = d.numero; pintarWa(); },
+  web: (d) => {
+    const txt = d.fuente === "simulado"
+      ? `Web (simulada): ${d.cargas} avisos de carga`
+      : `Web vía Firecrawl: ${d.consultas} búsquedas, ${d.paginas} páginas revisadas → ${d.cargas} cargas para tu ruta`;
+    $("feed").insertAdjacentHTML("beforeend", `<div class="msg web nota"><span class="tag w">web</span> ${esc(txt)}</div>`); $("feed").scrollTop = $("feed").scrollHeight;
+  },
   confirmado: (d) => pintarContadores(d.contadores),
 };
 

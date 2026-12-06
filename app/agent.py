@@ -216,6 +216,8 @@ class Agente:
                 await asyncio.sleep(0.25)
             if self._pendientes:
                 await asyncio.wait(list(self._pendientes), timeout=30)
+            n_web = sum(1 for c in self.cargas.values() if c.fuente == "web")
+            bus.publish("web", {**web.ultimo, "cargas": n_web})
 
             self._set_estado("matching", "Comparando cargas con tu viaje")
             await self._rankear()
