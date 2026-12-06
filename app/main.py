@@ -24,6 +24,10 @@ AUDIO.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
 
+# Demo visual del flujo (camionero -> asistente -> proveedor -> viaje): página /flujo
+from bot.flujo_demo import router as flujo_router  # noqa: E402
+app.include_router(flujo_router)
+
 
 def admin(x_admin_token: str = Header("")):
     """Controles de la demo: abiertos en local, protegidos con ADMIN_TOKEN cuando está publicado."""

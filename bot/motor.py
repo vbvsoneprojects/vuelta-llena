@@ -26,6 +26,7 @@ from bot.consolidacion import (asignados, choferes_para_pedido, evaluar, ocupaci
                                que_cabe_junto)
 from bot.modelos import Camion, Evidencia, Interpretacion, Oferta, Pedido, Usuario
 from bot.evidencia import guardar as guardar_evidencia
+from bot.pagos_flujo import DeudaPendiente, PagosMixin
 from bot.store import store
 from bot.tarifas import cotizar, resumen
 from extraction.mock_parser import _precio
@@ -79,10 +80,12 @@ def kpis() -> dict:
             "plata": sum(p.precio_final or 0 for p in activas + completadas),
             "evidencias": sum(len(p.evidencias) for p in pedidos),
             "acuses": sum(bool(p.acuse_en) for p in pedidos),
+            "en_garantia": sum(p.pago.retenido for p in pedidos if p.pago),
+            "pagado_a_choferes": sum(p.pago.pago_chofer for p in pedidos if p.pago and p.pago.estado == "liberado"),
             "primera_oferta_s": round(sum(tiempos) / len(tiempos), 1) if tiempos else None}
 
 
-class Motor:
+class Motor(PagosMixin):
     def __init__(self) -> None:
         self._locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._tareas: set[asyncio.Task] = set()
@@ -124,6 +127,7 @@ class Motor:
         u = store.usuario(tel, nombre)
         if es_audio:
             u.prefiere_voz = True
+        await self.liberar_vencidos()
         await canal.entrada(u, texto, audio, es_audio)
         async with self._locks[tel]:
             try:
@@ -140,6 +144,8 @@ class Motor:
         await self._decir(u, "Recibí tu audio, pero no lo pude escuchar bien. ¿Me lo repites o me lo escribes?")
 
     async def _procesar(self, u: Usuario, texto: str) -> None:
+        if u.rol and await self._pagos_whatsapp(u, texto):
+            return
         i = await nlu.interpretar(texto, u.rol)
         if u.rol is None:
             rol = i.rol
@@ -467,6 +473,11 @@ class Motor:
 
     async def _publicar(self, u: Usuario, datos: dict, borrador: bool = False, fuente: str = "WhatsApp",
                         extra: Optional[dict] = None) -> Optional[Pedido]:
+        if u.deuda > 0:
+            u.pendiente = None
+            await self._decir(u, f"⛔ Tienes una deuda de {clp(u.deuda)} y no puedes publicar cargas hasta pagarla. "
+                                 "Responde *pagar deuda* y quedas habilitado al tiro.")
+            return None
         falta = []
         if not datos.get("origen"):
             falta.append("desde dónde sale")
@@ -501,7 +512,6 @@ class Motor:
         # avisar al proveedor con el desglose de gastos y el precio sugerido.
         if p.precio:
             from bot.tarifas import estimar_costo
-            from negotiation.policy import clp
             est = estimar_costo(p)
             if p.precio < est["precio_sugerido"] * 0.8:
                 await self._decir(u, f"⚠️ Ojo: tu precio de {clp(p.precio)} está muy por debajo del costo real del trayecto. "
@@ -638,6 +648,7 @@ class Motor:
                               f"Contacto: {prov.telefono}.\nLlevas {kg(occ['kg'])} de {kg(occ['cap_kg'])} y "
                               f"{m3(occ['m3'])} de {m3(occ['cap_m3'])} ({occ['pct']}% del camión). "
                               "¿Quieres que siga buscando proveedores para llenar el camión?")
+        await self._iniciar_pago(p)
         for o in p.ofertas:
             if o.estado == "rechazada" and o is not oferta and (otro := store.usuarios.get(o.chofer_tel)) and not otro.simulado:
                 await self._decir(otro, f"La carga {p.id} ({p.descripcion}) la tomó otro camionero. Sigo buscando para ti.")
@@ -656,6 +667,8 @@ class Motor:
         }
         if estado not in permitidos.get(p.estado, set()):
             raise ValueError(f"Transición no permitida: {p.estado} → {estado}")
+        if estado == "retirado" and p.pago and not p.pago.listo_para_salir():
+            raise ValueError("El proveedor todavía no paga la garantía: el camionero no debe retirar")
         p.estado = estado
         p.incidencia = motivo or None if estado == "incidencia" else p.incidencia
         p.actualizado = time.time()
@@ -669,6 +682,8 @@ class Motor:
             raise ValueError("No existe ese pedido")
         if tipo == "recepcion" and p.estado != "asignado":
             raise ValueError("La recepción solo se registra después de asignar el pedido")
+        if tipo == "recepcion" and p.pago and not p.pago.listo_para_salir():
+            raise ValueError("El proveedor todavía no paga la garantía: el camionero no debe retirar")
         if tipo == "entrega" and p.estado not in ("retirado", "en_transito"):
             raise ValueError("La entrega requiere retiro confirmado o pedido en tránsito")
         evidencia: Evidencia = guardar_evidencia(pedido_id, tipo, contenido, nombre, mime)
@@ -702,6 +717,8 @@ class Motor:
         ch = store.usuarios.get(p.chofer_tel or "")
         if ch:
             await self._decir(ch, f"✅ El proveedor confirmó el acuse de entrega de {p.id}. ¡Viaje cerrado!")
+        await self._liberar(p, "acuse")
+        store.persistir()
         self.publicar_estado()
         return p
 
@@ -715,6 +732,7 @@ class Motor:
         store.agregar_reclamo(reclamo)
         p.incidencia = motivo or razon
         p.actualizado = time.time()
+        await self.congelar_pago(p, razon)
         store.persistir()
         prov = store.usuarios.get(p.proveedor_tel)
         if prov and actor_que_reclama == "camionero":
@@ -752,6 +770,7 @@ class Motor:
         d = plantilla.detalle
         u = store.usuario(plantilla.proveedor_tel, d.empresa or d.contacto_nombre)
         u.rol = u.rol or "proveedor"
+        self.verificar_deuda(u)
         if d.rut and validar_rut(d.rut):
             u.rut = formatear_rut(d.rut)
         datos = {k: getattr(plantilla, k) for k in ("origen", "destino", "peso_kg", "volumen_m3", "pallets", "precio",
@@ -768,6 +787,7 @@ class Motor:
     async def publicar_desde_plataforma(self, tel: str, texto: str) -> tuple[Optional[Pedido], list[str]]:
         u = store.usuario(tel)
         u.rol = u.rol or "proveedor"
+        self.verificar_deuda(u)
         datos = nlu.pedido(texto)
         falta = [n for k, n in (("origen", "origen"), ("destino", "destino"), ("peso_kg", "peso")) if not datos.get(k)]
         if falta:

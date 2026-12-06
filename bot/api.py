@@ -14,6 +14,7 @@ from bot.confianza import ficha_chofer, validar_rut
 from bot.consolidacion import choferes_para_pedido
 from bot.modelos import Detalle, Pedido
 from bot.motor import kpis, motor
+from bot.pagos_flujo import DeudaPendiente, resumen_billetera
 from bot.tarifas import cotizar, flete_dedicado
 from bot.store import DEMO_CHOFER, DEMO_PROVEEDOR, store
 from extraction import llm_client
@@ -117,7 +118,10 @@ class CambioEstado(BaseModel):
 
 @router.post("/api/pedidos")
 async def crear_pedido(body: NuevoPedido):
-    p, falta = await motor.publicar_desde_plataforma(body.proveedor_tel, body.texto)
+    try:
+        p, falta = await motor.publicar_desde_plataforma(body.proveedor_tel, body.texto)
+    except DeudaPendiente as exc:
+        raise HTTPException(402, f"{exc}. Págala para volver a publicar cargas.")
     if falta:
         raise HTTPException(422, "Falta: " + ", ".join(falta))
     return p.model_dump() if p else {}
@@ -204,6 +208,80 @@ def agenda(tel: str):
                p.estado in ("asignado", "retirado", "en_transito", "incidencia")]
     pedidos.sort(key=lambda p: (p["estado"] == "incidencia", p.get("hora_retiro") or "99:99", p["creado"]))
     return {"chofer_tel": tel, "pedidos": pedidos, "siguiente": pedidos[0] if pedidos else None}
+
+
+# ---------- pagos en garantía (simulados) ----------
+class Cancelacion(BaseModel):
+    quien: str                               # "chofer" o "proveedor"
+
+
+class Disputa(BaseModel):
+    a_favor: str                             # "chofer" o "proveedor"
+
+
+class FalloTarjeta(BaseModel):
+    falla: bool = True
+
+
+async def _pago(coro):
+    try:
+        return (await coro).model_dump()
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+
+
+@router.post("/api/pedidos/{pid}/pagar")
+async def pagar_garantia(pid: str):
+    return await _pago(motor.pagar_garantia(pid))
+
+
+@router.post("/api/pedidos/{pid}/cerrar-demo")
+async def cerrar_demo(pid: str):
+    """Atajo de la demo: retiro + entrega + acuse, para ver cómo se libera el pago."""
+    return await _pago(motor.cerrar_viaje_demo(pid))
+
+
+@router.post("/api/pedidos/{pid}/cancelar")
+async def cancelar(pid: str, body: Cancelacion):
+    return await _pago(motor.cancelar(pid, body.quien))
+
+
+@router.post("/api/pedidos/{pid}/disputa")
+async def resolver_disputa(pid: str, body: Disputa):
+    return await _pago(motor.resolver_disputa(pid, body.a_favor))
+
+
+@router.post("/api/pagos/liberar-vencidos")
+async def liberar_vencidos():
+    return {"liberados": await motor.liberar_vencidos()}
+
+
+@router.get("/api/billetera/{tel}")
+def billetera(tel: str):
+    u = store.usuarios.get(tel)
+    if not u:
+        raise HTTPException(404, "No existe ese usuario")
+    return resumen_billetera(u)
+
+
+@router.post("/api/proveedores/{tel}/pagar-deuda")
+async def pagar_deuda(tel: str):
+    try:
+        return {"pagado": await motor.pagar_deuda(tel)}
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+
+
+@router.post("/api/demo/tarjeta/{tel}")
+def demo_tarjeta(tel: str, body: FalloTarjeta):
+    """Solo demo: hace que el próximo cobro a la tarjeta de ese proveedor sea rechazado (genera deuda)."""
+    u = store.usuarios.get(tel)
+    if not u:
+        raise HTTPException(404, "No existe ese usuario")
+    u.tarjeta_falla = body.falla
+    store.persistir()
+    motor.publicar_estado()
+    return {"tarjeta_falla": u.tarjeta_falla}
 
 
 # ---------- solicitud de transporte profesional (formulario) ----------
@@ -301,7 +379,10 @@ async def crear_solicitud(s: Solicitud):
     p, errores = _pedido_desde(s)
     if errores:
         raise HTTPException(422, "; ".join(errores))
-    pedido, estado = await motor.publicar_solicitud(p, s.chofer_tel)
+    try:
+        pedido, estado = await motor.publicar_solicitud(p, s.chofer_tel)
+    except DeudaPendiente as exc:
+        raise HTTPException(402, f"{exc}. Págala para volver a publicar cargas.")
     return {"pedido": pedido.model_dump(), "estado": estado}
 
 

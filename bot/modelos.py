@@ -58,6 +58,12 @@ class Usuario(BaseModel):
     pendiente: Optional[dict] = None         # qué le preguntamos y qué respuesta esperamos
     prefiere_voz: bool = False
     tarifa: Optional["Tarifa"] = None        # cómo cobra el camionero; si no la dio, se estima por su camión
+    # Pagos (simulados): billetera del camionero, deuda y tarjeta del proveedor
+    billetera: int = 0                       # lo que la plataforma ya le pagó al camionero
+    multa_pendiente: int = 0                 # multa por cancelar; se descuenta de sus próximos pagos
+    deuda: int = 0                           # lo que el proveedor no pagó: mientras sea > 0 no puede publicar
+    tarjeta: bool = False                    # tiene tarjeta guardada (permite crédito si tiene buen historial)
+    tarjeta_falla: bool = False              # solo demo: simula que el cobro a la tarjeta es rechazado
     creado: float = Field(default_factory=time.time)
 
 
@@ -119,6 +125,31 @@ class Detalle(BaseModel):
     notas: str = ""
 
 
+NivelPago = Literal["prepago", "mitad", "credito"]
+EstadoPago = Literal["pendiente", "preautorizado", "en_garantia", "en_disputa", "liberado", "reembolsado",
+                     "parcial_reembolso"]
+
+
+class Pago(BaseModel):
+    """Pago en garantía de un viaje: la plata queda retenida y se libera al camionero cuando la carga llega."""
+    nivel: NivelPago
+    total: int
+    comision: int
+    adelanto: int                            # lo que el proveedor paga al reservar (0 si es crédito)
+    saldo: int                               # lo que se cobra al entregar
+    estado: EstadoPago = "pendiente"
+    retenido: int = 0                        # plata del proveedor que está en garantía
+    cobro_saldo: Literal["pendiente", "cobrado", "fallido", "na"] = "pendiente"
+    pago_chofer: int = 0                     # neto que recibió el camionero
+    pagado_en: Optional[float] = None
+    liberado_en: Optional[float] = None
+    nota: str = ""
+
+    def listo_para_salir(self) -> bool:
+        """El camionero puede retirar solo si el pago está garantizado."""
+        return self.estado in ("preautorizado", "en_garantia") and self.retenido >= self.adelanto
+
+
 class Pedido(BaseModel):
     id: str
     proveedor_tel: str
@@ -159,6 +190,7 @@ class Pedido(BaseModel):
     recepcion_en: Optional[float] = None       # cuándo el camionero confirmó recepción
     entrega_en: Optional[float] = None         # cuándo el camionero confirmó entrega
     pago_en: Optional[float] = None            # cuándo el proveedor pagó
+    pago: Optional[Pago] = None
 
     def abierto(self) -> bool:
         return self.estado in ("planificando", "buscando", "con_ofertas")

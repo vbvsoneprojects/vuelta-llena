@@ -19,7 +19,8 @@ def _chofer(tel, nombre, ubic, dest, tipo, largo, kg, patente, viajes, cal) -> U
 
 
 def _proveedor(tel, nombre, rut, viajes, cal) -> Usuario:
-    return Usuario(telefono=tel, nombre=nombre, rol="proveedor", simulado=True, rut=rut, viajes=viajes, calificacion=cal)
+    return Usuario(telefono=tel, nombre=nombre, rol="proveedor", simulado=True, rut=rut, viajes=viajes,
+                   calificacion=cal, tarjeta=viajes >= 10)
 
 
 class Store:

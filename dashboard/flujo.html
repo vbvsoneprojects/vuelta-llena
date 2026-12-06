@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuelta Llena · El flujo, paso a paso</title>
+<style>
+  :root{--bg:#0b1f17;--card:#12301f;--card2:#173a27;--line:#24533a;--tx:#eaf6ee;--mu:#9bb8a6;--ac:#2fd07a;--wa:#f5b942;--no:#ef6b5b;--blue:#6cb6ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:19px;margin:0}
+  header h1 small{display:block;font-weight:400;color:var(--mu);font-size:13px}
+  .chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mu);font-size:12px}
+  .chip.ia{color:var(--ac);border-color:var(--ac)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--ac);color:#04210f;font-weight:600}
+  button.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+  button:disabled{opacity:.4;cursor:default}
+  main{padding:18px 22px;display:grid;gap:18px;max-width:1500px;margin:auto}
+  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  @media(max-width:1000px){.cols{grid-template-columns:1fr}}
+  .col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:340px}
+  .col h2{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+  .col h2 .n{background:var(--ac);color:#04210f;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px}
+  .say{display:flex;gap:8px}
+  .say input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px 12px;font:inherit}
+  .mic{width:44px;padding:0;background:var(--card2);color:var(--tx);border:1px solid var(--line);font-size:18px}
+  .mic.on{background:var(--no);color:#fff;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .ej{display:flex;flex-wrap:wrap;gap:6px}
+  .ej button{background:transparent;border:1px dashed var(--line);color:var(--mu);font-weight:400;font-size:12.5px;padding:5px 9px;text-align:left}
+  .ej button:hover{color:var(--tx);border-color:var(--ac)}
+  .burbuja{background:var(--card2);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+  .burbuja.yo{border-color:var(--blue)}
+  .burbuja small{display:block;color:var(--mu);margin-bottom:2px;font-size:12px}
+  .entendio{border:1px solid var(--ac);border-radius:12px;padding:10px 12px;background:rgba(47,208,122,.07)}
+  .entendio h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ac)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px}
+  .tag b{color:var(--mu);font-weight:400;margin-right:4px}
+  .tag.falta{border-color:var(--wa);color:var(--wa)}
+  .log{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+  .ev{font-size:13.5px;padding:7px 10px;border-radius:10px;background:var(--card2)}
+  .ev small{color:var(--mu);margin-right:6px}
+  .ev.camionero{border-left:3px solid var(--blue)}.ev.proveedor{border-left:3px solid var(--wa)}.ev.asistente{border-left:3px solid var(--ac)}
+  .anot{display:flex;flex-direction:column;gap:6px}
+  .anot .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+  .anot .t.nuevo{border-color:var(--ac);animation:ent .5s}
+  @keyframes ent{from{transform:translateY(8px);opacity:0}}
+  .t small{color:var(--mu)}
+  section.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  section.panel h2{margin:0 0 4px;font-size:16px}
+  section.panel>p{margin:0 0 12px;color:var(--mu);font-size:13.5px}
+  .cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .cand{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;opacity:.55}
+  .cand.listo{opacity:1}
+  .cand.gana{border-color:var(--ac);box-shadow:0 0 0 2px rgba(47,208,122,.25)}
+  .cand.pierde.listo{border-color:#5a2f29}
+  .cand h4{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;gap:6px}
+  .cand .ruta{color:var(--mu);font-size:12.5px;margin-bottom:8px}
+  .f{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:5px 0;border-top:1px solid var(--line);font-size:13px;opacity:0;transform:translateY(4px);transition:.35s}
+  .f.v{opacity:1;transform:none}
+  .f .i{font-weight:700}.f.ok .i{color:var(--ac)}.f.no .i{color:var(--no)}
+  .f b{display:block;font-weight:600}.f span{color:var(--mu)}
+  .veredicto{margin-top:8px;font-weight:700;font-size:13.5px}
+  .veredicto.ok{color:var(--ac)}.veredicto.no{color:var(--no)}
+  .cierre{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:12px;border-radius:12px;background:rgba(47,208,122,.08);border:1px solid var(--ac)}
+  .cierre .num{font-size:22px;font-weight:800;color:var(--ac)}
+  .cierre div small{display:block;color:var(--mu);font-size:12px}
+  .pasos{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  @media(max-width:1000px){.pasos{grid-template-columns:1fr}}
+  .paso{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;opacity:.45;min-height:120px}
+  .paso.hecho{opacity:1;border-color:var(--ac)}
+  .paso.sig{opacity:.85;border-style:dashed}
+  .paso .k{width:24px;height:24px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:12px;margin-bottom:6px}
+  .paso.hecho .k{background:var(--ac);color:#04210f}
+  .paso b{font-size:13.5px}.paso p{margin:4px 0 0;color:var(--mu);font-size:12.5px}
+  .paso .d{color:var(--tx);margin-top:6px;font-size:12.5px}
+  .paso .h{color:var(--ac);font-size:12px;margin-top:4px}
+  .ev-img{display:inline-block;margin-top:6px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12px}
+  .acc{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .vacio{color:var(--mu);font-size:13.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Vuelta Llena · cómo piensa el asistente<small>Dos personas hablan; el asistente entiende, cruza y cierra el negocio.</small></h1>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="chip ia" id="ia">IA</span>
+    <label class="chip"><input type="checkbox" id="voz" checked> el asistente habla</label>
+    <button class="sec" id="reset">Reiniciar</button>
+  </div>
+</header>
+
+<main>
+  <div class="cols">
+    <div class="col" id="c1">
+      <h2><span class="n">1</span> El camionero dice por dónde va</h2>
+      <div class="say"><input id="t-cam" placeholder="Habla o escribe…" autocomplete="off"><button class="mic" id="m-cam" title="Hablar">🎙</button><button id="b-cam">Enviar</button></div>
+      <div class="ej" id="e-cam"></div>
+      <div id="r-cam"></div>
+    </div>
+    <div class="col">
+      <h2><span class="n">2</span> El asistente entiende y anota</h2>
+      <div class="log" id="log"><div class="vacio">Aquí verás lo que el asistente entiende, decide y avisa.</div></div>
+      <div><div class="vacio" style="margin-bottom:6px">Camioneros anotados con ruta de vuelta:</div><div class="anot" id="anot"></div></div>
+    </div>
+    <div class="col" id="c3">
+      <h2><span class="n">3</span> El proveedor pide una carga</h2>
+      <div class="say"><input id="t-prov" placeholder="Habla o escribe…" autocomplete="off"><button class="mic" id="m-prov" title="Hablar">🎙</button><button id="b-prov">Enviar</button></div>
+      <div class="ej" id="e-prov"></div>
+      <div id="r-prov"></div>
+    </div>
+  </div>
+
+  <section class="panel" id="p-match" hidden>
+    <h2>4 · El asistente busca quién conviene a los dos</h2>
+    <p>Para cada camionero aplica cinco filtros. Solo si pasa todos hay negocio.</p>
+    <div class="cands" id="cands"></div>
+    <div id="cierre"></div>
+  </section>
+
+  <section class="panel">
+    <h2>5 · El viaje: evidencia, tiempos y pago</h2>
+    <p>Cada paso queda registrado con su hora. La plata queda en garantía hasta que la carga llega.</p>
+    <div class="pasos" id="pasos"></div>
+    <div class="acc"><button id="b-sig" disabled>Siguiente paso</button><button class="sec" id="b-auto" disabled>Reproducir el viaje completo</button></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pesos = n => "$" + Math.round(n).toLocaleString("es-CL");
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+let estado = null, trato = null;
+
+const EJ_CAM = ["Voy de Santiago a San Antonio, tengo una rampla de 24 toneladas", "Quedé libre en Santiago y vuelvo a San Antonio, me caben 20 toneladas"];
+const EJ_PROV = ["Necesito llevar 5 toneladas de fertilizante de Buin a San Antonio, pago 120 lucas",
+                 "Tengo 8 toneladas de cajas de Santiago a San Antonio para hoy, ofrezco 120 mil"];
+
+function ejemplos(id, lista, input) {
+  $(id).innerHTML = lista.map((t, i) => `<button data-i="${i}">“${esc(t)}”</button>`).join("");
+  $(id).onclick = e => { const b = e.target.closest("button"); if (b) $(input).value = lista[b.dataset.i]; };
+}
+ejemplos("#e-cam", EJ_CAM, "#t-cam"); ejemplos("#e-prov", EJ_PROV, "#t-prov");
+
+function hablar(texto) {
+  if (!$("#voz").checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto); u.lang = "es-CL"; speechSynthesis.speak(u);
+}
+
+function micro(btn, input, enviar) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { btn.disabled = true; btn.title = "Tu navegador no entiende voz: usa Chrome o escribe"; return; }
+  const r = new SR(); r.lang = "es-CL"; r.interimResults = true;
+  r.onresult = e => { input.value = [...e.results].map(x => x[0].transcript).join(""); if (e.results[e.results.length - 1].isFinal) enviar(); };
+  r.onend = () => btn.classList.remove("on");
+  btn.onclick = () => { if (btn.classList.contains("on")) return r.stop(); btn.classList.add("on"); r.start(); };
+}
+
+async function api(url, cuerpo) {
+  const r = await fetch(url, cuerpo === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || "Error " + r.status);
+  return d;
+}
+
+function tags(items) {
+  return `<div class="tags">${items.map(([k, v]) => `<span class="tag ${v ? "" : "falta"}"><b>${esc(k)}</b>${v ? esc(v) : "falta"}</span>`).join("")}</div>`;
+}
+
+function entendioCam(e) {
+  const c = e.camion || {};
+  return `<div class="entendio"><h3>Lo que entendí · ${esc(e.via)}</h3>${tags([["Sale de", e.desde], ["Va a", e.hasta], ["Capacidad", c.capacidad_kg ? c.capacidad_kg / 1000 + " t" : null]])}</div>`;
+}
+function entendioProv(e) {
+  return `<div class="entendio"><h3>Lo que entendí · ${esc(e.via)}</h3>${tags([
+    ["Retiro", e.origen], ["Entrega", e.destino], ["Peso", e.peso_kg ? e.peso_kg / 1000 + " t" : null], ["Carga", e.descripcion || "carga general"],
+    ["Ofrece", e.precio ? pesos(e.precio) : "a convenir"], ["Frío", e.frio ? "sí" : "no"]])}</div>`;
+}
+
+function pintaLog(eventos) {
+  const q = {camionero: "🚛", proveedor: "📦", asistente: "🧠"};
+  $("#log").innerHTML = eventos.length ? eventos.map(e => `<div class="ev ${e.quien}"><small>${q[e.quien]} ${e.quien}</small>${esc(e.texto)}</div>`).join("")
+    : `<div class="vacio">Aquí verás lo que el asistente entiende, decide y avisa.</div>`;
+  $("#log").scrollTop = 1e6;
+}
+function pintaAnot(lista, nuevoTel) {
+  $("#anot").innerHTML = lista.map(c => `<div class="t ${c.tel === nuevoTel ? "nuevo" : ""}"><span>🚛 <b>${esc(c.nombre)}</b> · ${esc(c.desde)} → ${esc(c.hasta)}</span><small>${c.kg / 1000} t</small></div>`).join("");
+}
+
+async function refrescar(nuevoTel) {
+  estado = await api("/api/flujo/estado");
+  $("#ia").textContent = "IA: " + estado.ia;
+  pintaLog(estado.eventos); pintaAnot(estado.camioneros, nuevoTel);
+  trato = estado.trato; pintaPasos();
+}
+
+async function enviarCam() {
+  const texto = $("#t-cam").value.trim(); if (!texto) return;
+  $("#b-cam").disabled = true; $("#r-cam").innerHTML = `<div class="burbuja yo"><small>Dijiste</small>${esc(texto)}</div><div class="vacio">Entendiendo…</div>`;
+  try {
+    const d = await api("/api/flujo/camionero", {texto});
+    $("#r-cam").innerHTML = `<div class="burbuja yo"><small>Dijiste</small>${esc(texto)}</div>${entendioCam(d.entendido)}
+      <div class="burbuja"><small>Asistente</small>${esc(d.respuesta)}${d.registro && d.registro.supuestos.length ? `<br><small>Supuse: ${esc(d.registro.supuestos.join(", "))}</small>` : ""}</div>`;
+    hablar(d.respuesta); await refrescar(d.registro && d.registro.tel);
+  } catch (e) { $("#r-cam").innerHTML = `<div class="burbuja">${esc(e.message)}</div>`; }
+  $("#b-cam").disabled = false;
+}
+
+async function enviarProv() {
+  const texto = $("#t-prov").value.trim(); if (!texto) return;
+  $("#b-prov").disabled = true; $("#r-prov").innerHTML = `<div class="burbuja yo"><small>Dijiste</small>${esc(texto)}</div><div class="vacio">Entendiendo…</div>`;
+  try {
+    const d = await api("/api/flujo/proveedor", {texto});
+    $("#r-prov").innerHTML = `<div class="burbuja yo"><small>Dijiste</small>${esc(texto)}</div>${entendioProv(d.entendido)}
+      <div class="burbuja"><small>Asistente</small>${esc(d.respuesta)}</div>`;
+    await refrescar();
+    if (d.analisis) await mostrarMatch(d);
+    hablar(d.respuesta);
+  } catch (e) { $("#r-prov").innerHTML = `<div class="burbuja">${esc(e.message)}</div>`; }
+  $("#b-prov").disabled = false;
+}
+
+async function mostrarMatch(d) {
+  $("#p-match").hidden = false; $("#cierre").innerHTML = "";
+  const gana = d.match ? d.match.camionero.tel : null;
+  $("#cands").innerHTML = d.analisis.map((a, n) => `<div class="cand ${a.camionero.tel === gana ? "gana" : ""} ${a.ok ? "" : "pierde"}" id="cd${n}">
+    <h4><span>🚛 ${esc(a.camionero.nombre)}</span><small class="chip">${esc(a.camionero.origen)}</small></h4>
+    <div class="ruta">${esc(a.camionero.desde)} → ${esc(a.camionero.hasta)} · ${a.camionero.kg / 1000} t</div>
+    ${a.filtros.map(f => `<div class="f ${f.ok ? "ok" : "no"}"><span class="i">${f.ok ? "✓" : "✕"}</span><div><b>${esc(f.titulo)}</b><span>${esc(f.detalle)}</span></div></div>`).join("")}
+    <div class="veredicto ${a.ok ? "ok" : "no"}" style="display:none">${a.camionero.tel === gana ? "✓ Elegido: el que menos se desvía" : a.ok ? "✓ Sirve, pero hay otro con menos desvío" : "✕ Descartado"}</div></div>`).join("");
+  $("#p-match").scrollIntoView({behavior: "smooth", block: "start"});
+  for (let n = 0; n < d.analisis.length; n++) {
+    const el = $("#cd" + n); el.classList.add("listo");
+    for (const f of el.querySelectorAll(".f")) { await dormir(320); f.classList.add("v"); }
+    el.querySelector(".veredicto").style.display = "block"; await dormir(250);
+  }
+  if (d.match) {
+    const t = d.trato;
+    $("#cierre").innerHTML = `<div class="cierre">
+      <div><span class="num">${esc(d.match.camionero.nombre)}</span><small>lleva tu carga ${esc(t.origen)} → ${esc(t.destino)}</small></div>
+      <div><span class="num">${pesos(t.total)}</span><small>precio acordado</small></div>
+      ${t.ahorro ? `<div><span class="num">${pesos(t.ahorro)}</span><small>menos que un flete solo para ti</small></div>` : ""}
+      <div><span class="num">${d.match.desvio.toFixed(0)} km</span><small>de desvío para el camionero</small></div>
+      <button id="b-cerrar">Cerrar el trato</button></div>`;
+    $("#b-cerrar").onclick = async () => { $("#b-cerrar").disabled = true; await avanzar(); document.getElementById("pasos").scrollIntoView({behavior: "smooth", block: "center"}); };
+  } else {
+    $("#cierre").innerHTML = `<div class="cierre" style="border-color:var(--wa);background:rgba(245,185,66,.08)"><div><b>Nadie calza todavía.</b><small>El asistente sigue buscando y avisa apenas aparezca alguien.</small></div></div>`;
+  }
+}
+
+function pintaPasos() {
+  const pasos = (estado && estado.pasos_totales) || [];
+  const hechos = trato ? trato.pasos : [];
+  $("#pasos").innerHTML = pasos.map((p, i) => {
+    const h = hechos[i];
+    const cls = h ? "hecho" : (trato && i === hechos.length ? "sig" : "");
+    const hora = h ? new Date(h.ts * 1000).toLocaleTimeString("es-CL", {hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "";
+    return `<div class="paso ${cls}"><div class="k">${h ? "✓" : i + 1}</div><b>${esc(p.titulo)}</b><p>${esc(p.descripcion)}</p>
+      ${h ? `<div class="d">${esc(h.detalle)}</div><div class="h">🕒 ${hora}</div>` : ""}</div>`;
+  }).join("");
+  const termino = trato && trato.paso >= pasos.length;
+  $("#b-sig").disabled = !trato || termino; $("#b-auto").disabled = !trato || termino;
+  $("#b-sig").textContent = trato && trato.paso === 0 ? "Confirmar el trato" : "Siguiente paso";
+}
+
+async function avanzar() {
+  trato = await api("/api/flujo/avanzar", {});
+  await refrescar(); hablar(trato.pasos[trato.pasos.length - 1].detalle);
+}
+
+$("#b-cam").onclick = enviarCam; $("#b-prov").onclick = enviarProv;
+$("#t-cam").onkeydown = e => e.key === "Enter" && enviarCam(); $("#t-prov").onkeydown = e => e.key === "Enter" && enviarProv();
+$("#b-sig").onclick = async () => { $("#b-sig").disabled = true; try { await avanzar(); } catch (e) { alert(e.message); } };
+$("#b-auto").onclick = async () => {
+  $("#b-auto").disabled = true; $("#b-sig").disabled = true;
+  while (trato && trato.paso < estado.pasos_totales.length) { await avanzar(); await dormir(1300); }
+};
+$("#reset").onclick = async () => {
+  await api("/api/flujo/reiniciar", {}); $("#r-cam").innerHTML = $("#r-prov").innerHTML = ""; $("#t-cam").value = $("#t-prov").value = "";
+  $("#p-match").hidden = true; await refrescar();
+};
+micro($("#m-cam"), $("#t-cam"), enviarCam); micro($("#m-prov"), $("#t-prov"), enviarProv);
+refrescar();
+// /flujo?auto corre el ejemplo completo solo (para ensayar o para grabar el video)
+if (new URLSearchParams(location.search).has("auto")) (async () => {
+  await api("/api/flujo/reiniciar", {}); await refrescar();
+  $("#t-cam").value = EJ_CAM[0]; await enviarCam(); await dormir(600);
+  $("#t-prov").value = EJ_PROV[0]; await enviarProv();
+})();
+</script>
+</body>
+</html>

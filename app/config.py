@@ -81,6 +81,9 @@ class Settings:
     DIESEL_CLP_LITRO = int(_str("DIESEL_CLP_LITRO", "1050"))   # precio de referencia del diésel
     PEAJE_CLP_KM = int(_str("PEAJE_CLP_KM", "45"))             # peajes promedio de camión por km cargado
     OPERACION_CLP_KM = int(_str("OPERACION_CLP_KM", "650"))    # neumáticos, mantención, seguro, sueldo y depreciación por km
+    COMISION_PCT = float(_str("COMISION_PCT", "8"))                    # comisión de la plataforma sobre cada viaje
+    MULTA_CANCELACION_PCT = float(_str("MULTA_CANCELACION_PCT", "10")) # penalidad por cancelar con el viaje reservado
+    PAGO_AUTOLIBERA_H = float(_str("PAGO_AUTOLIBERA_H", "24"))         # horas sin acuse para liberar el pago solo
     SIM_RESPUESTA_S = float(_str("SIM_RESPUESTA_S", "4"))   # cuánto tardan en responder los personajes simulados
     TWILIO_VALIDAR = _bool("TWILIO_VALIDAR", True)          # validar la firma de Twilio en el webhook
     DB_PATH = ROOT / _str("DB_PATH", "data/vuelta_llena.db")
