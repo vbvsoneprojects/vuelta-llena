@@ -11,6 +11,7 @@ from app.agent import agente
 from app.config import ROOT, settings
 from app.events import bus, sse
 from app.models import Mensaje
+from bot.api import router as bot_router
 from voice import stt
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -20,6 +21,7 @@ AUDIO = ROOT / "data" / "audio"
 AUDIO.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
+app.include_router(bot_router)
 
 
 @app.get("/")

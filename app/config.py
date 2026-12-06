@@ -46,6 +46,11 @@ class Settings:
     NEGOTIATION_STEP_S = float(_str("NEGOTIATION_STEP_S", "2.2"))
     MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
     CO2_KG_POR_KM = float(_str("CO2_KG_POR_KM", "0.8"))
+    DIESEL_CLP_LITRO = int(_str("DIESEL_CLP_LITRO", "1050"))   # precio de referencia del diésel
+    PEAJE_CLP_KM = int(_str("PEAJE_CLP_KM", "45"))             # peajes promedio de camión por km cargado
+    OPERACION_CLP_KM = int(_str("OPERACION_CLP_KM", "650"))    # neumáticos, mantención, seguro, sueldo y depreciación por km
+    SIM_RESPUESTA_S = float(_str("SIM_RESPUESTA_S", "4"))   # cuánto tardan en responder los personajes simulados
+    TWILIO_VALIDAR = _bool("TWILIO_VALIDAR", True)          # validar la firma de Twilio en el webhook
     DB_PATH = ROOT / _str("DB_PATH", "data/vuelta_llena.db")
 
 
