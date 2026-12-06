@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuelta Llena · Proveedores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/wa.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="logo">Vuelta Llena</div>
+    <div class="lema">Plataforma del proveedor · ¿quién me lleva esta carga?</div>
+  </div>
+  <div class="sp"></div>
+  <label class="muted" for="s-prov" style="color:#fff">Empresa</label>
+  <select id="s-prov" class="btn"></select>
+  <a class="btn" href="/whatsapp">← Simulador de WhatsApp</a>
+</header>
+
+<main class="prov2">
+  <form class="caja form" id="form" novalidate>
+    <div class="rapido">
+      <label for="t-rapido">Escríbela como hablas y completo el formulario</label>
+      <div class="fila">
+        <input id="t-rapido" placeholder="Ej: 5 toneladas de fertilizante de Rancagua a San Antonio hoy, 14 pallets">
+        <button type="button" class="btn" id="b-rapido">Completar</button>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend><b>1</b> Ruta</legend>
+      <div class="campos">
+        <label>Comuna de retiro *<input name="origen" list="l-lugares" required autocomplete="off"></label>
+        <label>Comuna de entrega *<input name="destino" list="l-lugares" required autocomplete="off"></label>
+        <label class="ancho">Dirección de retiro<input name="direccion_retiro" placeholder="Calle, número, bodega o andén"></label>
+        <label class="ancho">Dirección de entrega<input name="direccion_entrega" placeholder="Calle, número, recinto o puerto"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><b>2</b> Fechas</legend>
+      <div class="campos">
+        <label>Fecha de retiro *<input name="fecha_retiro" type="date" required></label>
+        <label>Entregar a más tardar<input name="fecha_entrega" type="date"></label>
+        <label>Retiro desde<input name="hora_desde" type="time" value="08:00"></label>
+        <label>Retiro hasta<input name="hora_hasta" type="time" value="18:00"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><b>3</b> Carga</legend>
+      <div class="campos">
+        <label class="ancho">¿Qué es?<input name="descripcion" list="l-tipos" placeholder="Fertilizante, abarrotes, materiales..."></label>
+        <label>Embalaje
+          <select name="embalaje"><option>Pallets</option><option>Cajas</option><option>Sacos</option><option>Granel</option>
+            <option>Bultos sueltos</option><option>Maquinaria</option><option>Contenedor</option></select></label>
+        <label>Cantidad de bultos o pallets<input name="pallets" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Peso total (kg) *<input name="peso_kg" type="number" min="1" step="1" required inputmode="numeric"></label>
+        <label>Volumen (m³)<input name="volumen_m3" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Se estima si lo dejas vacío"></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" name="apilable" checked> Apilable</label>
+        <label><input type="checkbox" name="fragil"> Frágil</label>
+        <label><input type="checkbox" name="requiere_frio"> Requiere frío</label>
+        <label><input type="checkbox" name="peligrosa"> Carga peligrosa</label>
+      </div>
+      <div class="campos">
+        <label data-si="requiere_frio">Temperatura<input name="temperatura" placeholder="Ej: 0 a 4 °C"></label>
+        <label data-si="peligrosa">Clase ONU<input name="clase_onu" placeholder="Ej: 3 (líquidos inflamables)"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><b>4</b> Camión</legend>
+      <div class="campos">
+        <label>Tipo de camión
+          <select name="tipo_camion_req"><option value="">Cualquiera que sirva</option><option value="seco">Seco / furgón</option>
+            <option value="refrigerado">Refrigerado</option><option value="cama_baja">Cama baja</option></select></label>
+        <label>Carga y descarga
+          <select name="carga_descarga"><option>Nosotros cargamos y descargamos</option><option>Necesito ayudante</option>
+            <option>Necesito grúa o grúa horquilla</option><option>Camión con rampa o pluma</option></select></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" name="exclusivo"> Camión exclusivo (no compartir con otras cargas)</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><b>5</b> Pago y seguro</legend>
+      <div class="campos">
+        <label>Precio que ofreces (CLP)<input name="precio" type="number" min="0" step="1000" inputmode="numeric" placeholder="Vacío = recibir tarifas"></label>
+        <label>Forma de pago
+          <select name="forma_pago"><option>Transferencia al entregar</option><option>Contado al cargar</option>
+            <option>Factura a 30 días</option><option>Factura a 60 días</option></select></label>
+        <label>Valor de la mercadería (CLP)<input name="valor_declarado" type="number" min="0" step="1000" inputmode="numeric"></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" name="seguro"> Necesito seguro de carga</label>
+        <label><input type="checkbox" name="factura" checked> Con factura y guía de despacho</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><b>6</b> Contacto</legend>
+      <div class="campos">
+        <label>Empresa<input name="empresa" autocomplete="organization"></label>
+        <label>RUT empresa<input name="rut" placeholder="77.654.321-7"></label>
+        <label>Nombre de contacto<input name="contacto_nombre" autocomplete="name"></label>
+        <label>WhatsApp<input name="contacto_tel" type="tel" autocomplete="tel" placeholder="+569..."></label>
+        <label class="ancho">Notas para el camionero<textarea name="notas" rows="2" placeholder="Horario de portería, EPP, contacto en destino..."></textarea></label>
+      </div>
+    </fieldset>
+
+    <div id="msg" role="status"></div>
+    <button type="submit" class="btn pri grande">Publicar y pedir tarifas a todos</button>
+    <p class="muted">También puedes reservar directo con uno de los camioneros recomendados →</p>
+  </form>
+
+  <section class="col">
+    <div class="caja">
+      <header class="cab"><h2>Camioneros recomendados</h2><span class="muted" id="rec-info">Completa ruta y peso para ver tarifas</span></header>
+      <div id="recomendados" class="recs"></div>
+    </div>
+    <div class="caja">
+      <header class="cab"><h2>Mis cargas</h2><span class="muted" id="kpis-prov"></span></header>
+      <div class="pedidos" id="pedidos"></div>
+    </div>
+  </section>
+</main>
+
+<datalist id="l-lugares"></datalist>
+<datalist id="l-tipos"><option>abarrotes</option><option>bebidas</option><option>cemento</option><option>fertilizante</option>
+  <option>harina</option><option>materiales de construcción</option><option>fruta</option><option>congelados</option>
+  <option>madera</option><option>maquinaria</option><option>vino</option><option>carga general</option></datalist>
+<script src="/static/proveedor.js"></script>
+</body>
+</html>

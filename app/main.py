@@ -11,6 +11,7 @@ from app.agent import agente
 from app.config import ROOT, settings
 from app.events import bus, sse
 from app.models import Mensaje
+from bot.api import router as bot_router
 from voice import stt
 from whatsapp import twilio_wa
 from channels import telegram
@@ -23,6 +24,7 @@ AUDIO = ROOT / "data" / "audio"
 AUDIO.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
+app.include_router(bot_router)
 
 
 def admin(x_admin_token: str = Header("")):
@@ -272,7 +274,7 @@ async def whatsapp_webhook(request: Request):
                 except Exception as e:
                     log.warning("No se pudo transcribir el audio: %s", e)
             if not texto:
-                twilio_wa.enviar(numero, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
+                await twilio_wa.enviar(numero, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
                 return Response(TWIML_VACIO, media_type="application/xml")
     if texto:
         asyncio.create_task(agente.mensaje_chofer(texto, canal="whatsapp", numero=numero))

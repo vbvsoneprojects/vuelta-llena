@@ -41,7 +41,18 @@ def _limpiar(texto: str) -> str:
     """Saca emojis y saltos de línea para que la voz suene natural."""
     import re
     texto = re.sub(r"[🀀-🫿☀-➿️]", "", texto or "")
+    texto = re.sub(r"https?://\S+", "", texto)                       # los links no se leen en voz alta
+    texto = re.sub(r"\s*\n+\s*", ". ", texto.strip())               # cada línea, una pausa
+    texto = re.sub(r"([.:!?¿¡])\s*\.", r"\1", texto)
     return re.sub(r"\s+", " ", texto).strip()
+
+
+def _acortar(texto: str, maximo: int = 600) -> str:
+    """Los textos largos se dicen hasta la última frase completa que cabe; el detalle queda por escrito."""
+    if len(texto) <= maximo:
+        return texto
+    corte = max(texto.rfind(". ", 0, maximo), texto.rfind("? ", 0, maximo))
+    return (texto[:corte + 1] if corte > 100 else texto[:maximo]) + " Te dejé el detalle por escrito."
 
 
 def ruta(url: str) -> Path:
@@ -50,8 +61,8 @@ def ruta(url: str) -> Path:
 
 async def sintetizar(texto: str) -> Optional[str]:
     """Devuelve la URL /audio/<archivo>.mp3 o None si no hay voz configurada o falla."""
-    texto = _limpiar(texto)
-    if not disponible() or not texto or len(texto) > 450:   # los formatos largos van solo en texto
+    texto = _acortar(_limpiar(texto))
+    if not disponible() or not texto:
         return None
     CARPETA.mkdir(parents=True, exist_ok=True)
     nombre = hashlib.sha1(f"{settings.ELEVENLABS_VOICE_ID}{texto}".encode()).hexdigest()[:16] + ".mp3"

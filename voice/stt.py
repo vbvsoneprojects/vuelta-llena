@@ -18,14 +18,14 @@ def disponible() -> bool:
     return not settings.MOCK_VOICE and bool(settings.ELEVENLABS_API_KEY)
 
 
-async def transcribir(audio: bytes, nombre: str = "audio.webm") -> Optional[str]:
+async def transcribir(audio: bytes, nombre: str = "audio.webm", tipo: str = "application/octet-stream") -> Optional[str]:
     if not disponible():
         return None
     async with httpx.AsyncClient(timeout=60) as c:
         for modelo in dict.fromkeys([settings.ELEVENLABS_STT_MODEL, "scribe_v2"]):   # respaldo si el modelo no existe
             r = await c.post(URL, headers={"xi-api-key": settings.ELEVENLABS_API_KEY},
                              data={"model_id": modelo, "language_code": "es"},
-                             files={"file": (nombre, audio)})
+                             files={"file": (nombre, audio, tipo)})
             if r.status_code == 200:
                 texto = (r.json().get("text") or "").strip()
                 log.info("Audio transcrito (%s): %s", modelo, texto[:80])

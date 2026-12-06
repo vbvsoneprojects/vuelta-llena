@@ -56,6 +56,17 @@ const man = document.createElement("link"); man.rel = "manifest"; man.href = "/b
 document.head.appendChild(man);
 
 let rec = null, trozos = [], visto = 0, corte = null;
+// Un solo reproductor, "desbloqueado" al primer toque: así el celular deja sonar las respuestas después
+const voz = new Audio(); let cola = [], sonando = false;
+const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+function desbloquear() { if (!voz.src) { voz.src = SILENCIO; voz.play().catch(() => {}); } }
+function tocar(url) { cola.push(url); if (!sonando) siguiente(); }
+function siguiente() {
+  const url = cola.shift(); if (!url) { sonando = false; return; }
+  sonando = true; voz.src = url; voz.onended = siguiente; voz.play().catch(() => { sonando = false; });
+}
+document.addEventListener("touchstart", desbloquear, { once: true });
+document.addEventListener("click", desbloquear, { once: true });
 const ESTADOS = { escuchando: "Entendiendo tu audio…", leyendo: "Revisando los grupos de carga…", buscando_web: "Buscando en la web…",
   matching: "Eligiendo la mejor carga…", esperando_cargas: "Atento a nuevas cargas…", llamando: "Hablando con el cliente…",
   negociando: "Negociando el precio…", esperando_confirmacion: "¿Confirmo la carga?", confirmando_cliente: "Confirmando con el cliente…",
@@ -106,7 +117,7 @@ async function sondear() {
       for (const m of nuevos) {
         visto = Math.max(visto, m.ts);
         $("ultimo").textContent = m.texto;
-        if (m.audio && primera === false) { try { await new Audio(m.audio).play(); } catch (e) {} }
+        if (m.audio && primera === false) tocar(m.audio);
       }
       primera = false;
     }

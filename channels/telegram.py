@@ -83,6 +83,15 @@ async def enviar_voz(chat_id: str, archivo) -> None:
         log.warning("No se pudo enviar la voz a Telegram: %s", e)
 
 
+async def hablar(chat_id: str, texto: str) -> None:
+    """Responde al chofer siempre con nota de voz y además el texto."""
+    from voice import tts
+    url = await tts.sintetizar(texto)
+    if url:
+        await enviar_voz(chat_id, tts.ruta(url))
+    await enviar(chat_id, texto)
+
+
 async def descargar_archivo(c: httpx.AsyncClient, file_id: str) -> bytes:
     r = await c.get(_url("getFile"), params={"file_id": file_id})
     ruta = r.json()["result"]["file_path"]
@@ -134,12 +143,12 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                         continue
                     voz = msg.get("voice") or msg.get("audio")
                     if texto.startswith("/start"):
-                        await enviar(chat_id, BIENVENIDA)
+                        await hablar(chat_id, BIENVENIDA)
                         continue
                     if texto.startswith("/boton"):
                         from channels import boton
                         boton.NOMBRES[chat_id] = nombre
-                        await enviar(chat_id, "🎙️ Este es tu botón para hablarme sin escribir:\n" + boton.link(chat_id) +
+                        await hablar(chat_id, "🎙️ Este es tu botón para hablarme sin escribir:\n" + boton.link(chat_id) +
                                      "\n\n1. Ábrelo.\n2. En el menú del navegador toca \"Agregar a pantalla de inicio\".\n"
                                      "3. Listo: tocas el ícono Vuelta Llena, tocas el botón y hablas.")
                         continue
@@ -150,7 +159,7 @@ async def escuchar(al_recibir: Manejador, transcribir: Optional[Callable[[bytes,
                             except Exception as e:
                                 log.warning("No se pudo transcribir la nota de voz: %s", e)
                         if not texto:
-                            await enviar(chat_id, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
+                            await hablar(chat_id, "Recibí tu audio, pero todavía no puedo escucharlos. Escríbeme hacia dónde vas, por favor.")
                             continue
                     if texto:
                         asyncio.create_task(al_recibir(chat_id, nombre, texto))

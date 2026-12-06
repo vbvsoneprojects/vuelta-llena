@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujo final — Vuelta Llena (BPMN)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Overpass', sans-serif; background: #f0f4f8; color: #1e293b; padding: 16px; line-height: 1.5; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; }
+  header p { color: #64748b; margin-top: 4px; font-size: 0.9rem; }
+  .legend { display: flex; gap: 14px; justify-content: center; margin: 12px 0 20px; flex-wrap: wrap; font-size: 0.8rem; color: #475569; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+  .dot.act { background: #dbeafe; border: 2px solid #3b82f6; }
+  .dot.gate { background: #fef08a; border: 2px solid #eab308; transform: rotate(45deg); border-radius: 3px; }
+  .dot.start { background: #fef3c7; border: 3px solid #f59e0b; border-radius: 50%; }
+  .dot.end { background: #fecaca; border: 3px solid #ef4444; border-radius: 50%; }
+  .dot.search { background: #dcfce7; border: 2px solid #22c55e; border-radius: 4px; }
+  .dot.valid { background: #fee2e2; border: 2px solid #ef4444; border-radius: 4px; }
+
+  .flow { display: flex; flex-direction: column; }
+
+  .step { display: flex; align-items: stretch; }
+  .lane-strip { flex: 0 0 90px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.05em; writing-mode: vertical-rl; transform: rotate(180deg); padding: 12px 4px; border-radius: 0 0 0 8px; }
+  .lane-strip.camionero { background: #64748b; }
+  .lane-strip.bot { background: #3b82f6; }
+  .lane-strip.proveedor { background: #a855f7; }
+
+  .card { flex: 1; background: #fff; border: 1px solid #cbd5e1; border-radius: 0 10px 10px 0; padding: 14px 18px; display: flex; align-items: flex-start; gap: 14px; }
+  .num { flex: 0 0 36px; height: 36px; border-radius: 50%; background: #3b82f6; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.95rem; margin-top: 2px; }
+  .card .info { flex: 1; }
+  .card .info .title { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
+  .card .info .detail { color: #64748b; font-size: 0.82rem; }
+  .card .info .detail code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: #b45309; }
+  .card .info .validations { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .card .info .validations .v { font-size: 0.72rem; padding: 3px 8px; border-radius: 5px; background: rgba(239,68,68,0.1); color: #b91c1c; border: 1px solid rgba(239,68,68,0.2); }
+  .badge { flex: 0 0 auto; font-size: 0.68rem; font-weight: 800; padding: 4px 9px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+  .badge.real { background: rgba(34,197,94,0.15); color: #15803d; border: 1px solid rgba(34,197,94,0.3); }
+  .badge.sim { background: rgba(234,179,8,0.15); color: #a16207; border: 1px solid rgba(234,179,8,0.3); }
+  .badge.pend { background: rgba(100,116,139,0.2); color: #475569; border: 1px solid rgba(100,116,139,0.3); }
+
+  .event-card { display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; margin: 4px 0; }
+  .event-card .circle { flex: 0 0 40px; height: 40px; border-radius: 50%; border: 4px solid #f59e0b; background: #fef3c7; }
+  .event-card.end .circle { border-color: #ef4444; background: #fecaca; }
+  .event-card .label { font-weight: 700; font-size: 0.92rem; }
+
+  .gateway-card { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: rgba(254,240,138,0.3); border: 1px solid rgba(234,179,8,0.4); border-radius: 10px; margin: 4px 0; }
+  .gateway-card .diamond { flex: 0 0 36px; height: 36px; background: #fef08a; border: 2px solid #eab308; transform: rotate(45deg); border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+  .gateway-card .diamond span { transform: rotate(-45deg); font-weight: 900; color: #713f12; font-size: 1rem; }
+  .gateway-card .info { flex: 1; }
+  .gateway-card .info .q { font-weight: 700; font-size: 0.95rem; }
+  .gateway-card .info .opts { color: #64748b; font-size: 0.82rem; margin-top: 2px; }
+  .gateway-card .info .opts b { color: #1e293b; }
+
+  .search-card { display: flex; align-items: stretch; }
+  .search-card .lane-strip { background: #22c55e; }
+  .search-card .card { background: rgba(220,252,231,0.3); border-color: rgba(34,197,94,0.4); }
+  .search-card .num { background: #22c55e; }
+  .search-card .card .info .title { color: #15803d; }
+
+  .arrow { display: flex; align-items: center; gap: 10px; padding: 6px 0 6px 90px; color: #94a3b8; font-size: 0.8rem; }
+  .arrow .line { flex: 1; height: 2px; background: #cbd5e1; position: relative; }
+  .arrow .line::after { content: ""; position: absolute; right: 0; top: -5px; border: 6px solid transparent; border-left-color: #cbd5e1; }
+  .arrow .label { flex: 0 0 auto; font-weight: 700; color: #475569; font-size: 0.75rem; }
+
+  .note { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
+  .note h3 { margin: 0 0 6px; color: #c2410c; font-size: 0.92rem; }
+  .note p { margin: 0; color: #64748b; font-size: 0.85rem; }
+
+  .questions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .questions .q { flex: 1 1 140px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: #475569; text-align: center; }
+  .questions .q b { color: #15803d; display: block; margin-bottom: 4px; font-size: 0.85rem; }
+
+  footer { text-align: center; color: #94a3b8; font-size: 0.78rem; margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+
+  @media (max-width: 640px) {
+    body { padding: 10px; }
+    .lane-strip { flex: 0 0 56px; writing-mode: horizontal-tb; transform: none; font-size: 0.6rem; }
+    .card { padding: 10px 12px; }
+    .card .info .title { font-size: 0.82rem; }
+    .card .info .detail { font-size: 0.75rem; }
+    .num { flex: 0 0 28px; height: 28px; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Flujo final — Vuelta Llena</h1>
+  <p>Modelo BPMN del despachador con IA · Telegram (ahora) → WhatsApp (futuro) · Gremio independiente</p>
+</header>
+
+<div class="legend">
+  <span><span class="dot act"></span> Actividad</span>
+  <span><span class="dot gate"></span> Gateway</span>
+  <span><span class="dot start"></span> Evento inicio</span>
+  <span><span class="dot end"></span> Evento fin</span>
+  <span><span class="dot search"></span> Búsqueda inteligente</span>
+  <span><span class="dot valid"></span> Validación</span>
+</div>
+
+<div class="flow">
+
+  <!-- START -->
+  <div class="event-card">
+    <div class="circle"></div>
+    <div class="label">Inicio — Camionero habla</div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 1: Camionero registra camión -->
+  <div class="step">
+    <div class="lane-strip camionero">Camionero</div>
+    <div class="card">
+      <div class="num">1</div>
+      <div class="info">
+        <div class="title">Registra su camión</div>
+        <div class="detail"><code>"13,6 m · 2,5 m ancho · 2,6 m alto · 28.000 kg"</code></div>
+        <div class="validations">
+          <span class="v">✅ Confirmación de datos</span>
+          <span class="v">✅ Estimación aceptada y marcada</span>
+          <span class="v">✅ Rechazo si peso excede camión</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 2: Camionero dice ruta -->
+  <div class="step">
+    <div class="lane-strip camionero">Camionero</div>
+    <div class="card">
+      <div class="num">2</div>
+      <div class="info">
+        <div class="title">Dice dónde está y adónde va</div>
+        <div class="detail"><code>"Chillán → Santiago"</code></div>
+        <div class="validations">
+          <span class="v">✅ Confirmación de ubicación</span>
+          <span class="v">✅ Lugar conocido o radio</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 3: Bot registra y verifica -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">3</div>
+      <div class="info">
+        <div class="title">Registra camión + ubicación</div>
+        <div class="detail">NLU por reglas + LLM opcional · Si falta algo: pregunta</div>
+        <div class="validations">
+          <span class="v">✅ Verificación de disponibilidad</span>
+          <span class="v">✅ RUT validado (dígito verificador)</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 4: Proveedor publica carga -->
+  <div class="step">
+    <div class="lane-strip proveedor">Proveedor</div>
+    <div class="card">
+      <div class="num">4</div>
+      <div class="info">
+        <div class="title">Publica su carga</div>
+        <div class="detail"><code>"1.000 cajas · 6.000 kg · 4,5 m³ · Rancagua → S.Antonio · $1.000.000"</code></div>
+        <div class="validations">
+          <span class="v">✅ Confirmación de datos</span>
+          <span class="v">✅ Estimación aceptada y marcada</span>
+          <span class="v">✅ Rechazo si ruta no existe</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 5: Búsqueda inteligente -->
+  <div class="search-card">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">5</div>
+      <div class="info">
+        <div class="title">🔍 Búsqueda inteligente</div>
+        <div class="detail">El bot siempre filtra por las medidas del camión. No busca ni encuentra carga que no cabe.</div>
+        <div class="questions">
+          <div class="q"><b>¿Cabe?</b>Peso + m³ + tipo + exclusivo + desvío</div>
+          <div class="q"><b>¿Es conveniente?</b>Tiempo, tag, peajes, otros gastos</div>
+          <div class="q"><b>¿Cuánto gano?</b>Ganancia neta vs costo del viaje</div>
+          <div class="q"><b>¿Cuánto pierdo?</b>Pérdida si no acepta</div>
+        </div>
+        <div class="validations" style="margin-top:8px;">
+          <span class="v">✅ Radio/área inteligente</span>
+          <span class="v">✅ Ambos deben ganar</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- GATEWAY 1: ¿Cabe? -->
+  <div class="gateway-card">
+    <div class="diamond"><span>?</span></div>
+    <div class="info">
+      <div class="q">¿Cabe la carga en el camión?</div>
+      <div class="opts"><b>NO</b> → No le llega la oferta &nbsp;|&nbsp; <b>SÍ</b> → Envía oferta</div>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div><span class="label">SÍ</span></div>
+
+  <!-- STEP 6: Bot envía oferta -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">6</div>
+      <div class="info">
+        <div class="title">Envía oferta al camionero</div>
+        <div class="detail">descripción · volumen · peso · paga · desglose del gasto · origen → destino · fecha/hora · <b>ACEPTA / RECHAZA / NEGOCIA</b></div>
+        <div class="validations">
+          <span class="v">✅ Verificación de disponibilidad</span>
+          <span class="v">✅ Disponibilidad del camionero</span>
+        </div>
+      </div>
+      <span class="badge sim">Parcial</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 7: Camionero responde -->
+  <div class="step">
+    <div class="lane-strip camionero">Camionero</div>
+    <div class="card">
+      <div class="num">7</div>
+      <div class="info">
+        <div class="title">Responde a la oferta</div>
+        <div class="detail"><code>"acepto"</code> · <code>"no"</code> · <code>"$900.000"</code></div>
+        <div class="validations">
+          <span class="v">✅ Timeout y reintento</span>
+          <span class="v">✅ Confirmación de oferta</span>
+          <span class="v">✅ Rechazo si precio menor al mínimo</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- GATEWAY 2: ¿Acepta? -->
+  <div class="gateway-card">
+    <div class="diamond"><span>?</span></div>
+    <div class="info">
+      <div class="q">¿Acepta el camionero?</div>
+      <div class="opts"><b>NO</b> → FIN, sigue en búsqueda &nbsp;|&nbsp; <b>NEGOCIA</b> → bot acepta si es mayor que el mínimo &nbsp;|&nbsp; <b>ACEPTA</b> → Confirmación</div>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div><span class="label">ACEPTA</span></div>
+
+  <!-- STEP 8: Bot notifica proveedor -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">8</div>
+      <div class="info">
+        <div class="title">Notifica al proveedor + chat automático</div>
+        <div class="detail"><code>"🚛 Juan Pérez aceptó tu carga P-XXX"</code> · Hola. Soy el Camionero que le llevará su carga.</div>
+        <div class="validations">
+          <span class="v">✅ Chat automático creado</span>
+          <span class="v">✅ Confirmación de oferta</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 9: Agenda automática -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card" style="background: rgba(220,252,231,0.3); border-color: rgba(34,197,94,0.4);">
+      <div class="num" style="background: #22c55e;">9</div>
+      <div class="info">
+        <div class="title" style="color: #15803d;">📅 Agenda automática</div>
+        <div class="detail">Al aceptar, el bot agrega la carga a la agenda del camionero. Se ordena por cercanía, atraso y urgencia del proveedor.</div>
+        <div class="validations">
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Agrega al aceptar</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Ordena por cercanía</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Prioriza por atraso</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Prioriza por urgencia del proveedor</span>
+          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Cuenta entregas del día</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 10: Proveedor recibe oferta -->
+  <div class="step">
+    <div class="lane-strip proveedor">Proveedor</div>
+    <div class="card">
+      <div class="num">10</div>
+      <div class="info">
+        <div class="title">Recibe oferta + chat automático</div>
+        <div class="detail">"Juan Pérez aceptó tu carga P-XXX"</div>
+        <div class="validations">
+          <span class="v">✅ Verificación de disponibilidad</span>
+          <span class="v">✅ Timeout y reintento</span>
+          <span class="v">✅ Rechazo si oferta ya no disponible</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 10: Bot confirma al camionero -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">11</div>
+      <div class="info">
+        <div class="title">Confirma al camionero</div>
+        <div class="detail"><code>"✅ ¡Confirmado! Juan Pérez aceptó: 1.000 cajas de zapatillas"</code></div>
+        <div class="validations">
+          <span class="v">✅ Confirmación de entrega</span>
+        </div>
+      </div>
+      <span class="badge real">Real</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 11: Camionero saca foto -->
+  <div class="step">
+    <div class="lane-strip camionero">Camionero</div>
+    <div class="card">
+      <div class="num">12</div>
+      <div class="info">
+        <div class="title">Saca foto + fecha real</div>
+        <div class="detail">recepción y entrega</div>
+        <div class="validations">
+          <span class="v">✅ Audio/texto si no tiene cámara</span>
+          <span class="v">✅ Fecha real del sistema</span>
+          <span class="v">✅ Confirmación de evidencia</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 12: Bot guarda evidencia -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">13</div>
+      <div class="info">
+        <div class="title">Guarda evidencia</div>
+        <div class="detail">fecha/hora real · foto · carga · ruta · SQLite + archivo local</div>
+        <div class="validations">
+          <span class="v">✅ Almacenamiento seguro</span>
+          <span class="v">✅ Confirmación de almacenamiento</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 13: Bot envía evidencia -->
+  <div class="step">
+    <div class="lane-strip bot">Bot</div>
+    <div class="card">
+      <div class="num">14</div>
+      <div class="info">
+        <div class="title">Envía al proveedor</div>
+        <div class="detail">fecha · foto · carga · ruta · camionero · proveedor</div>
+        <div class="validations">
+          <span class="v">✅ Reintento si no llega</span>
+          <span class="v">✅ Confirmación de envío</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 14: Proveedor acusa recibo -->
+  <div class="step">
+    <div class="lane-strip proveedor">Proveedor</div>
+    <div class="card">
+      <div class="num">15</div>
+      <div class="info">
+        <div class="title">Acusa recibo</div>
+        <div class="detail"><code>"sí"</code> o <code>"recibo"</code> → bot registra confirmación</div>
+        <div class="validations">
+          <span class="v">✅ Timeout y reintento</span>
+          <span class="v">✅ Confirmación de recibo</span>
+          <span class="v">✅ Rechazo con motivo</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- STEP 15: Proveedor paga -->
+  <div class="step">
+    <div class="lane-strip proveedor">Proveedor</div>
+    <div class="card">
+      <div class="num">16</div>
+      <div class="info">
+        <div class="title">Paga el flete</div>
+        <div class="detail">30 días desde la factura · transferencia bancaria</div>
+        <div class="validations">
+          <span class="v">✅ Registro de retraso</span>
+          <span class="v">✅ Registro de pago parcial</span>
+          <span class="v">✅ Aviso al camionero si no paga</span>
+        </div>
+      </div>
+      <span class="badge pend">Pendiente</span>
+    </div>
+  </div>
+
+  <div class="arrow"><div class="line"></div></div>
+
+  <!-- END -->
+  <div class="event-card end">
+    <div class="circle"></div>
+    <div class="label">Fin — Carga entregada, confirmada y pagada</div>
+  </div>
+
+</div>
+
+<div class="note">
+  <h3>⚠️ Nota importante</h3>
+  <p>El canal actual es <b>Telegram</b> (demo/prueba). El futuro es <b>WhatsApp solamente</b>. Los pasos 8-15 son pendientes de implementación.</p>
+</div>
+
+<footer>
+  Vuelta Llena · Flujo final BPMN · 2026-12-06 · En revisión para decidir entre los integrantes
+</footer>
+
+</div>
+</body>
+</html>

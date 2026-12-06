@@ -114,7 +114,7 @@ class Agente:
         self.chat_chofer.append(item)
         bus.publish("chat_chofer", item)
         if self.chofer_wa:
-            twilio_wa.enviar(self.chofer_wa, texto, audio if audio and audio.startswith("http") else None)
+            await twilio_wa.enviar(self.chofer_wa, texto, audio if audio and audio.startswith("http") else None)
         if self.chofer_tg:
             if audio:
                 await telegram.enviar_voz(self.chofer_tg, tts.ruta(audio))
@@ -234,7 +234,7 @@ class Agente:
             bus.publish("whatsapp", {"numero": self.canal_label})
         ocupado = self.estado not in ("idle", "confirmado", "sin_match")
         if canal == "telegram" and numero and self.chofer_tg and numero != self.chofer_tg and ocupado:
-            await telegram.enviar(numero, "Estoy cerrando un viaje con otro chofer. Escríbeme de nuevo en un minuto y te ayudo.")
+            await telegram.hablar(numero, "Estoy cerrando un viaje con otro chofer. Escríbeme de nuevo en un minuto y te ayudo.")
             return
         if canal == "telegram" and numero and numero != self.chofer_tg:
             self.chofer_tg, self.chofer_wa = numero, None

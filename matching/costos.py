@@ -26,7 +26,7 @@ def cotizar(perfil: PerfilViaje, carga: Carga) -> dict | None:
     km = a_cargar + cargado
     s = settings
     petroleo = km / s.RENDIMIENTO_KM_L * s.DIESEL_CLP_L
-    peajes = cargado * s.PEAJE_CLP_KM
+    peajes = cargado * s.TAG_CLP_KM
     desgaste = km * s.DESGASTE_CLP_KM
     horas = km / VEL_KMH + s.HORAS_CARGA_DESCARGA
     tiempo = horas * s.HORA_CHOFER_CLP
