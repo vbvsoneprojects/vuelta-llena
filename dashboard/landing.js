@@ -71,20 +71,6 @@ $$('[data-count]').forEach(el => {
   counters.observe(el);
 });
 
-// Conversación de ejemplo: se escribe sola cuando la sección está a la vista y se reinicia al salir
-const msgs = $$('#chat .m');
-const TIMES = [300, 1500, 3000, 4500, 5500, 7000, 8500, 9700];
-let timers = [];
-function playChat() {
-  stopChat();
-  if (reduce) { msgs.forEach(m => m.classList.add('show')); return; }
-  msgs.forEach((m, i) => timers.push(setTimeout(() => m.classList.add('show'), TIMES[i] ?? 1000 * i)));
-}
-function stopChat() { timers.forEach(clearTimeout); timers = []; msgs.forEach(m => m.classList.remove('show')); }
-new IntersectionObserver((es) => es.forEach(e => e.isIntersecting ? playChat() : stopChat()), { threshold: 0.45 }).observe($('#phone'));
-
-$('#replay-demo').addEventListener('click', playChat);
-
 // El cronómetro incluye el video y la demostración; el avance es manual.
 let presenting = false, clockPaused = false, elapsed = 0, clockStarted = 0;
 const controls = $('#pitch-controls'), clockEl = $('#pitch-clock');
@@ -146,12 +132,38 @@ video.addEventListener('error', () => { $('#video-error').hidden = false; });
 video.querySelector('source').addEventListener('error', () => { $('#video-error').hidden = false; });
 function openLiveApp() {
   video.pause();
-  if (!$('#live-app').getAttribute('src')) $('#live-app').src = '/';
+  window.speechSynthesis?.cancel();
   dialog.showModal();
 }
 $('#open-demo').addEventListener('click', openLiveApp);
 $('#open-demo-end').addEventListener('click', openLiveApp);
 $('#close-demo').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  $('#live-app').removeAttribute('src');
+  $('#live-app').hidden = true;
+  $('#personal-link').value = '';
+  $('#personal-link-error').textContent = '';
+});
+$('#personal-link-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const error = $('#personal-link-error');
+  const frame = $('#live-app');
+  error.textContent = '';
+  try {
+    const url = new URL($('#personal-link').value.trim(), location.origin);
+    const token = url.searchParams.get('t');
+    if (url.origin !== location.origin || !['/boton', '/asistente'].includes(url.pathname) || !token)
+      throw new Error('Pega un enlace personal /boton o /asistente del mismo servidor que esta landing.');
+    const response = await fetch('/api/boton/estado?t=' + encodeURIComponent(token));
+    if (!response.ok) throw new Error('El enlace no es válido aquí. Solicita tu botón al bot de este servidor.');
+    frame.src = url.pathname + '?t=' + encodeURIComponent(token);
+    frame.hidden = false;
+    $('#personal-link').value = '';
+  } catch (err) {
+    frame.removeAttribute('src'); frame.hidden = true;
+    error.textContent = err instanceof TypeError ? 'No se pudo abrir el enlace. Comprueba su formato y la conexión.' : err.message;
+  }
+});
 
 // Enlace al bot de Telegram si el servidor lo tiene activo
 fetch('/api/config').then(r => r.json()).then(c => {

@@ -235,3 +235,64 @@ dialog > a { display: inline-block; font-size: .8rem; margin-top: .5rem; }
   #pitch-position { display: none; }
   .nav .btn.small { padding-inline: .6rem; font-size: .75rem; }
 }
+
+/* La experiencia del camionero es el centro de la demostración. */
+.market-number { display: grid; gap: .3rem; }
+.market-number b { font-size: clamp(3rem, 6vw, 5rem); line-height: 1; color: var(--orange2); }
+.market-number span { color: #cfdcd6; }
+.onboarding { list-style: none; padding: 0; display: grid; gap: 1.4rem; }
+.onboarding li { display: flex; gap: 1rem; align-items: center; }
+.onboarding b { background: var(--green); border: 1px solid #55c59b; border-radius: 50%; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; flex: none; }
+.onboarding small { display: block; color: var(--mute); font-size: .85rem; }
+.telegram-preview { flex: none; width: min(26rem, 90vw); margin-right: 3vw; padding: 1.3rem; border: 1px solid #4d6c65; border-radius: 25px; background: #10242bf2; box-shadow: 0 20px 70px #0008; }
+.tg-heading { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+.tg-heading span { font-size: .7rem; color: #a3b4ad; }
+.tg-message { padding: 1rem; border-radius: 15px; background: #223943; font-size: 1rem; }
+.tg-message.own { margin-left: 2rem; background: #215e4a; }
+.personal-button { display: grid; text-align: center; gap: .4rem; padding: 1.2rem; border-radius: 18px; background: #0b6e4f; text-decoration: none; border: 1px solid #6cddad; }
+.personal-button > span { font-size: 2rem; }
+.personal-button small { color: #b0f0d7; }
+.voice-device { flex: none; width: min(27rem, 90vw); margin-right: 3vw; border: 7px solid #2b3932; border-radius: 36px; padding: 1.3rem; background: #0b1f17fa; box-shadow: 0 20px 70px #0008; text-align: center; }
+.device-top { display: flex; flex-direction: column; gap: .2rem; }
+.device-top span { color: #a5d7bf; font-size: .73rem; }
+#voice-status { color: #b0f0d7; font-size: .95rem; }
+#voice-orb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; width: 9rem; height: 9rem; margin: 1.3rem auto; background: #0b6e4f; color: white; border: 1px solid #59c299; border-radius: 50%; box-shadow: 0 0 0 9px #0b6e4f33; cursor: pointer; }
+#voice-orb svg { width: 3rem; height: 3rem; }
+#orb-label { font-size: .85rem; font-weight: 700; }
+#voice-orb[data-stage="2"], #voice-orb[data-stage="3"] { background: #145784; }
+#voice-orb[data-stage="4"] { background: #bd420e; }
+#voice-orb:focus-visible { outline: 3px solid var(--orange2); outline-offset: 5px; }
+.voice-line { padding: 1rem; border-radius: 14px; background: #153a2b; font-size: 1.03rem; line-height: 1.45; min-height: 5.7rem; text-align: left; }
+.voice-actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: 1rem; }
+.voice-actions .btn { flex: 1; padding: .65rem; font-size: .9rem; }
+.audio-toggle { display: block; color: #bcdace; font-size: .78rem; margin: 1rem 0 .3rem; }
+.device-note { font-size: .72rem; margin-top: .5rem; }
+#offer-summary { display: grid; gap: .2rem; text-align: left; border-left: 3px solid #46c598; padding: .6rem .8rem; margin-top: .8rem; font-size: .85rem; }
+#offer-summary strong { color: #8ee8be; }
+#offer-summary small { color: var(--mute); font-size: .69rem; }
+#offer-summary[hidden] { display: grid !important; visibility: hidden; }
+.intelligence { display: grid; gap: .5rem; margin: 1.5rem 0; }
+.intelligence span { border-left: 3px solid #3e5149; padding: .6rem 1rem; color: var(--mute); background: #101d18db; transition: border-color .2s, color .2s; }
+.intelligence span.active { border-color: var(--orange); color: white; }
+.intelligence span.done { border-color: #41be91; color: #a9e6ce; }
+.traction { display: grid; gap: .3rem; background: #123529ed; padding: 1rem; border-radius: 12px; margin-bottom: 1rem; }
+.traction span { color: #a9d4c1; font-size: .92rem; }
+#personal-link-form { display: grid; gap: .8rem; max-width: 40rem; margin: 1rem auto; }
+#personal-link { width: 100%; padding: .8rem; font: inherit; background: #07130e; color: white; border: 1px solid #648173; border-radius: 8px; }
+#personal-link-error { color: #ffbe9d; margin: 0; }
+#demo-dialog { width: min(48rem, 96vw); }
+#live-app { width: min(100%, 420px); height: 65vh; margin: auto; border-radius: 20px; }
+@media (max-width: 860px) {
+  .telegram-preview, .voice-device { margin: 0; align-self: center; width: min(100%, 27rem); }
+}
+@media (min-width: 861px) {
+  #demo { padding-top: 5rem; padding-bottom: 5rem; }
+  .voice-device { padding: 1rem; }
+  #voice-orb { width: 6.8rem; height: 6.8rem; margin: .9rem auto; }
+  #voice-orb svg { width: 2.3rem; height: 2.3rem; }
+  #voice-status { margin: .6rem 0; }
+  .voice-line { font-size: .95rem; min-height: 7.2rem; padding: .8rem; }
+  .voice-actions { margin-top: .6rem; }
+  .audio-toggle { margin-top: .6rem; }
+  #demo-caption { min-height: 5.3rem; margin-bottom: .7rem; }
+}
