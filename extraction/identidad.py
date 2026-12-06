@@ -8,10 +8,16 @@ import re
 from typing import Optional
 
 RE_RUT = re.compile(r"\b(\d{1,2}(?:\.?\d{3}){2})\s*-\s*([\dkK])\b")
-_PALABRA = r"[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ&.\-]*"
+RE_RUT_APROX = re.compile(r"\b\d[\d.]{5,11}\s*-\s*[\dkK]\b")      # algo que parece RUT, válido o no
+_L = r"A-Za-zÁÉÍÓÚÑÜáéíóúñü&"
+# Nombre de hasta 4 palabras + tipo de sociedad. "spa" y "ltda" pueden venir pegados ("Constructoraspa").
 RE_EMPRESA = re.compile(
-    rf"((?:{_PALABRA}\s+(?:(?:de|del|la|las|los|y|e)\s+)?){{1,5}}"
-    r"(?:SpA|SPA|Spa|Ltda\.?|LTDA\.?|Limitada|S\.A\.?|SA|EIRL|E\.I\.R\.L\.))(?=$|[\s,.;:)])")
+    rf"((?:[{_L}][{_L}0-9\-]*\s+){{0,4}}[{_L}][{_L}0-9\-]*?)"
+    rf"(?:\s?(spa|ltda\.?)|\s(limitada|s\.\s?a\.?|sa|eirl|e\.i\.r\.l\.))(?=$|[\s,;:)!])", re.I)
+_TIPOS = {"spa": "SpA", "ltda": "Ltda.", "limitada": "Limitada", "sa": "S.A.", "eirl": "EIRL"}
+_NO_NOMBRE = {"hoy", "manana", "mañana", "refrigerado", "refrigerada", "pallets", "pallet", "toneladas", "de", "a",
+              "empresa", "razon", "razón", "social", "la", "el", "mi", "es", "soy", "rut", "y", "con", "para",
+              "nombre", "somos", "desde", "hasta", "seco", "seca", "rampla", "cama", "baja", "la empresa"}
 LICENCIAS = ("A1", "A2", "A3", "A4", "A5")
 
 
@@ -40,17 +46,36 @@ def validar_rut(texto: str) -> Optional[str]:
 
 
 def tiene_rut(texto: str) -> bool:
-    return bool(RE_RUT.search(texto or ""))
+    return bool(RE_RUT_APROX.search(texto or ""))
+
+
+def sin_rut(texto: str) -> str:
+    return re.sub(r"\brut\b\s*:?", " ", RE_RUT_APROX.sub(" ", texto or ""), flags=re.I)
+
+
+def _bonito(nombre: str) -> str:
+    return " ".join(p if any(c.isupper() for c in p) else p.capitalize() for p in nombre.split())
 
 
 def empresa(texto: str) -> Optional[str]:
-    """Razón social escrita en el texto (termina en SpA, Ltda, S.A. o EIRL)."""
-    m = RE_EMPRESA.search(texto or "")
-    if not m:
-        return None
-    nombre = re.sub(r"^(?:empresa|razon social|razón social|de|la)\s+", "", m.group(1).strip(), flags=re.I)
-    nombre = re.split(r"[,;:]|\brut\b", nombre, flags=re.I)[-1].strip()
-    return nombre or None
+    """Razón social escrita en el texto (termina en SpA, Ltda, S.A., Limitada o EIRL), en cualquier formato."""
+    for m in RE_EMPRESA.finditer(sin_rut(texto)):
+        palabras = m.group(1).split()
+        while palabras and palabras[0].lower() in _NO_NOMBRE:
+            palabras.pop(0)
+        if not palabras:
+            continue
+        tipo = (m.group(2) or m.group(3)).lower().replace(" ", "").replace(".", "")
+        return f"{_bonito(' '.join(palabras))} {_TIPOS.get(tipo, tipo.upper())}"
+    return None
+
+
+def empresa_libre(texto: str) -> Optional[str]:
+    """Si el cliente respondió solo un nombre (sin SpA/Ltda), se toma tal cual: mejor que preguntar de nuevo."""
+    t = re.sub(r"\s+", " ", re.sub(r"[^\w&\- ]", " ", sin_rut(texto))).strip()
+    if 3 <= len(t) <= 60 and re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{3}", t) and not re.search(r"\d", t):
+        return _bonito(t)
+    return None
 
 
 def licencia(texto: str) -> Optional[str]:

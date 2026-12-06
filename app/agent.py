@@ -80,6 +80,8 @@ class Agente:
         self._cliente_cerrado: Optional[tuple] = getattr(self, "_cliente_cerrado", None)   # (chat, user, ts) del último cierre        # cargas ya cerradas: nadie más las negocia
         self._borrador_chofer: Optional[str] = None                       # datos del chofer mientras completa el formato
         self._borradores_grupo: dict = getattr(self, "_borradores_grupo", {})   # (chat, user) -> (texto, ts)
+        self._ultimo_grupo: dict = getattr(self, "_ultimo_grupo", {})           # (chat, user) -> último texto
+        self._intentos_grupo: dict = getattr(self, "_intentos_grupo", {})       # (chat, user) -> veces que pedí la empresa
         self.contadores = {"km_evitados": 0.0, "plata": 0, "co2_kg": 0.0, "viajes": 0}
         self.reproductor.reiniciar()
         if publicar:
@@ -141,6 +143,7 @@ class Agente:
                                   " Cualquier cambio, escríbame aquí y se lo paso al chofer.",
                                   responder_a=d.get("message_id"))
             return
+        self._ultimo_grupo[clave] = texto            # lo último que escribió, sin juntar con el borrador
         if clave in self._borradores_grupo:
             previo, ts = self._borradores_grupo.pop(clave)
             if time.time() - ts < 900:
@@ -163,9 +166,11 @@ class Agente:
     async def _pedir_datos_grupo(self, msg: Mensaje, faltan: list[str]) -> None:
         _, chat_id, msg_id, user_id = msg.ref.split(":", 3)
         self._borradores_grupo[(chat_id, user_id)] = (msg.texto, time.time())
+        solo_empresa = all("RUT" in f or "razón social" in f for f in faltan)
+        ejemplo = ("Frutícola Demo SpA, RUT 11.111.111-1" if solo_empresa
+                   else "Buin a San Antonio, 20 pallets, hoy 17:00, Frutícola Demo SpA, RUT 11.111.111-1")
         await telegram.enviar(chat_id, f"{msg.autor}, para conseguirte camión me falta: " + "; ".join(faltan) +
-                              ". Respóndeme con eso (ej: \"Buin a San Antonio, 20 pallets, hoy 17:00\").",
-                              responder_a=int(msg_id))
+                              f". Respóndeme con eso (ej: \"{ejemplo}\").", responder_a=int(msg_id))
 
     def set_modo_real(self, real: bool) -> None:
         self.modo_real = real
@@ -178,10 +183,21 @@ class Agente:
         item["tipo"], item["fuente"] = clasif.tipo, fuente
         carga = clasif.carga
         if msg.ref:
+            _, g_chat, _, g_user = msg.ref.split(":", 3)
+            clave = (g_chat, g_user)
+            intentos = self._intentos_grupo.get(clave, 0)
             if carga:
                 carga.empresa, carga.rut, carga.precio = identidad.empresa(msg.texto), identidad.validar_rut(msg.texto), None
+                if not carga.empresa and (carga.rut or intentos):   # respondió solo el nombre: se toma tal cual
+                    carga.empresa = identidad.empresa_libre(self._ultimo_grupo.get(clave, ""))
             faltan = formatos.faltan_carga(carga, msg.texto) if carga else (
                 ["desde dónde, hasta dónde, qué carga y cuándo"] if formatos.parece_pedido(msg.texto) else None)
+            if faltan and intentos >= 2:    # no insistir más de 2 veces por la empresa: sigue sin verificar
+                faltan = [f for f in faltan if "RUT" not in f and "razón social" not in f]
+            if faltan and any("RUT" in f or "razón social" in f for f in faltan):
+                self._intentos_grupo[clave] = intentos + 1
+            elif not faltan:
+                self._intentos_grupo.pop(clave, None)
             if faltan:
                 await self._pedir_datos_grupo(msg, faltan)
                 item["tipo"] = "incompleta"
