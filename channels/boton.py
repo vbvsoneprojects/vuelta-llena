@@ -20,7 +20,7 @@ from app.config import settings
 NOMBRES: dict[str, str] = {}   # chat_id -> nombre del chofer (para la ficha que ve el cliente)
 
 # La palabra de activación: «Oye Vuelta Llena» (con o sin "oye", con o sin puntuación)
-_WAKE_RE = re.compile(r"^\s*(?:oye|oiga|hey|hola|ehi|ok|bien|genial)?\s*vuelta\s*llena[,.\s:]*", re.I)
+_WAKE_RE = re.compile(r"^\s*(?:oye|oiga|hey|hola|ehi|ok|bien|genial)?\s*vuelta[\s\-]*llena[,.\s:]*", re.I)
 
 
 def quitar_wake(texto: str) -> str:
