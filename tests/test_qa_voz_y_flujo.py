@@ -165,3 +165,50 @@ def test_pipeline_de_voz_no_crashea():
     """El pipeline de voz no crashea aunque STT/TTS sean mock."""
     from channels import telegram
     assert telegram.disponible() is False   # mock: no disponible
+
+
+# ---------- PROVEEDOR: acuse, métricas y reclamos ----------
+def test_proveedor_acusa_recibo():
+    """Proveedor confirma el acuse de recibo de una carga entregada."""
+    from bot.motor import motor
+    p = store.nuevo_pedido(proveedor_tel=PR, descripcion="harina", origen="Chillán", destino="Santiago",
+                           peso_kg=5000, volumen_m3=10, precio=380000)
+    p.estado = "entregado"
+    p.actualizado = time.time()
+    p.acuse_en = None
+    store.persistir()
+    import asyncio
+    asyncio.run(motor.registrar_acuse(p.id))
+    assert p.estado == "acuse_recibido"
+
+
+def test_proveedor_ve_metricas_de_camionero():
+    """El proveedor puede ver el resumen de sus cargas."""
+    r = hablar(PR, "necesito mandar una carga")
+    r = hablar(PR, "5 toneladas de fertilizante de Rancagua a San Antonio hoy, pago 400 lucas")
+    r = hablar(PR, "¿cómo van mis cargas?")
+    assert any("carga" in t.lower() or "p-" in t.lower() for t in r)
+
+
+def test_proveedor_no_acepta_precio_demasiado_bajo():
+    """El proveedor que ofrece un precio muy bajo recibe el aviso con el desglose."""
+    r = hablar(PR, "necesito mandar una carga")
+    r = hablar(PR, "5 toneladas de fertilizante de Rancagua a San Antonio hoy, pago 50 lucas")
+    assert any("costo" in t.lower() or "bajo" in t.lower() or "estimado" in t.lower() for t in r)
+
+
+def test_camionero_entiende_si_despues_de_asignar():
+    """El chofer entiende 'sí' después de que se le asigna una carga (bug corregido)."""
+    r = hablar(CH, "soy camionero", "camión 13,6x2,5x2,6 28 toneladas", "estoy en Chillán y vuelvo a Santiago")
+    r = hablar(CH, "la 1")
+    r = hablar(CH, "sí")
+    assert any("carga" in t.lower() or "buscar" in t.lower() or "encontrar" in t.lower() for t in r)
+
+
+def test_camionero_negocia_precio():
+    """El chofer puede negociar el precio de la carga (flujo del screenshot)."""
+    r = hablar(CH, "soy camionero", "camión 13,6x2,5x2,6 28 toneladas", "estoy en Chillán y vuelvo a Santiago")
+    r = hablar(CH, "la 1")
+    r = hablar(CH, "sí")
+    r = hablar(CH, "2- Quiero negociar a hacerlo por 550.000")
+    assert any("oferta" in t.lower() or "confirmado" in t.lower() or "precio" in t.lower() for t in r)
