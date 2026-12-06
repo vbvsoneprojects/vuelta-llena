@@ -68,6 +68,7 @@ function htmlMensaje(it) {
   let tags = "";
   if (it.tipo === "pendiente") tags = '<span class="tag">leyendo…</span>';
   else if (it.duplicada) tags = '<span class="tag">duplicado</span>';
+  else if (it.tipo === "incompleta") tags = '<span class="tag inc">faltan datos · el agente los pidió</span>';
   else if (it.tipo === "carga") tags = '<span class="tag c">carga detectada</span>' + (c?.requiere_frio ? '<span class="tag f">frío</span>' : "") + (c?.requiere_cama_baja ? '<span class="tag">cama baja</span>' : "");
   else tags = `<span class="tag">${esc(it.tipo)}</span>`;
   if (m.es_audio) tags += '<span class="tag">audio</span>';
@@ -195,6 +196,15 @@ function pintarContadores(c) {
   animar($("k-co2"), c.co2_kg || 0, (v) => Math.round(v) + " kg");
 }
 
+function pintarSupuestos(a) {
+  const el = $("supuestos");
+  if (!a || !el) return;
+  const n = (v) => Math.round(v).toLocaleString("es-CL");
+  el.innerHTML = `<b>Supuestos (estimados, no medidos):</b> diésel $${n(a.diesel_clp_litro)}/L (${a.diesel_fuente}) · ` +
+    `${a.rendimiento_km_l} km/L · ${a.co2_kg_por_km} kg CO₂ por km · ` +
+    `<b>cargas, personas, precios pactados y teléfonos del demo son ficticios</b>`;
+}
+
 function pintarReproductor(r) {
   S.reproductor = r;
   $("b-play").textContent = r.corriendo ? "Pausar grupo" : r.pos >= r.total ? "Grupo leído" : r.pos ? "Seguir grupo" : "Iniciar grupo";
@@ -223,6 +233,7 @@ function snapshot(s) {
   resultadoNeg(s.negociacion?.resultado);
   if (s.comprobante) pintarComprobante(s.comprobante);
   S.wa = s.whatsapp; pintarWa();
+  pintarSupuestos(s.supuestos);
   pintarRanking(); pintarEstado(s.estado); pintarContadores(s.contadores || {}); pintarReproductor(s.reproductor || {});
   const md = s.modos || {};
   $("modos").innerHTML = [["llm", "IA"], ["voz", "Voz"], ["llamadas", "Llamadas"], ["whatsapp", "WhatsApp"], ["telegram", "Telegram"], ["croma", "Croma"], ["web", "Web"]]

@@ -16,11 +16,12 @@
     <div class="modos" id="modos"></div>
   </div>
   <div class="kpis">
-    <div class="kpi"><b id="k-km">0</b><span>km en vacío evitados</span></div>
-    <div class="kpi"><b id="k-plata">$0</b><span>ganados por choferes</span></div>
-    <div class="kpi"><b id="k-co2">0 kg</b><span>CO₂ evitado</span></div>
+    <div class="kpi"><b id="k-km">0</b><span>km en vacío evitados (est.)</span></div>
+    <div class="kpi"><b id="k-plata">$0</b><span>ganados por choferes (demo)</span></div>
+    <div class="kpi"><b id="k-co2">0 kg</b><span>CO₂ evitado (est.)</span></div>
   </div>
   <div class="ctl">
+    <a class="btn" href="/whatsapp" style="text-decoration:none;display:inline-flex;align-items:center">WhatsApp v2 →</a>
     <button id="b-modo" class="btn">Modo: simulado</button>
     <button id="b-play" class="btn">Iniciar grupo</button>
     <select id="s-vel" class="btn" aria-label="Velocidad del grupo">
@@ -29,6 +30,7 @@
     <button id="b-reset" class="btn">Reiniciar demo</button>
   </div>
 </header>
+<div class="supuestos" id="supuestos" role="note"></div>
 
 <ol class="pipe" id="steps">
   <li data-p="0"><b>1</b>El chofer habla</li>

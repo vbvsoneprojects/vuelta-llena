@@ -3,6 +3,46 @@
 Despachador con IA para camioneros independientes: escucha al chofer, lee los grupos de cargas,
 elige la que calza con su vuelta, negocia el precio por teléfono y le confirma por voz.
 
+## v2: el despachador vive en WhatsApp
+
+Las plataformas de carga existen, pero el camionero no las usa. Por eso no hay app: **todo pasa por WhatsApp,
+hablando**. El número de quien escribe ya es su identidad (WhatsApp lo verificó).
+
+- **Camionero:** manda una nota de voz con las medidas y el peso de su camión, dice dónde está y adónde va,
+  y recibe las cargas que **caben en su camión y en su ruta**. Elige con una palabra ("la 1", "todas").
+  Pregunta "¿cuántos pedidos tengo?" y el bot le dice cuánto lleva, cuánto le queda libre (kg y m³) y si
+  sigue buscando para llenarlo.
+- **Proveedor:** describe su carga ("5 toneladas de fertilizante de Rancagua a San Antonio, pago 400 lucas").
+  El bot le dice cuántos camioneros pueden llevarla, les avisa al tiro y le manda las ofertas a medida que
+  llegan. Elige con un número o pide "busca más". También tiene una **plataforma web** para gestionar varias
+  cargas.
+- **Confianza:** el RUT se valida de verdad (dígito verificador) y cada oferta trae un semáforo
+  (consultas a SII y a vehículos con encargo por robo: simuladas en esta versión).
+
+| Página | Para qué |
+|---|---|
+| `http://localhost:8000/landing` | Landing de presentación con escenas 3D (Three.js incluido en `dashboard/vendor`, funciona sin internet) |
+| `http://localhost:8000/whatsapp` | Simulador: dos celulares (camionero y proveedor) + actividad en vivo y camiones |
+| `http://localhost:8000/proveedor` | Plataforma del proveedor: sus cargas, ofertas en vivo, aceptar y buscar más |
+| `http://localhost:8000/` | Dashboard v1 (grupo de WhatsApp + negociación por teléfono) |
+
+### Conectar WhatsApp real (Twilio Sandbox, ~15 min)
+
+1. En Twilio: *Messaging → Try it out → Send a WhatsApp message*. Cada celular del equipo manda el código
+   `join <palabra>` al número del sandbox.
+2. `ngrok http 8000` y copia la URL https en `PUBLIC_BASE_URL` del `.env`.
+3. En el sandbox, *When a message comes in* = `<PUBLIC_BASE_URL>/whatsapp/webhook` (método POST).
+4. En `.env`: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM=whatsapp:+14155238886`.
+5. Para notas de voz (entrada y respuesta hablada): `MOCK_VOICE=false`, `ELEVENLABS_API_KEY` y
+   `ELEVENLABS_VOICE_ID`.
+
+Los mensajes reales aparecen también en el simulador (se eligen en el selector de cada celular). Los
+camioneros y proveedores simulados de la demo (+56 9 0000 xxxx, ficticios) nunca reciben WhatsApp real.
+Limitaciones del sandbox: solo responde a números que hicieron `join`, y fuera de 24 h desde el último
+mensaje del usuario WhatsApp exige plantillas aprobadas.
+
+Estado en memoria: reiniciar el servidor (o el botón *Reiniciar demo*) vuelve a los datos de ejemplo.
+
 ## Correrlo (1 comando)
 
 ```bash

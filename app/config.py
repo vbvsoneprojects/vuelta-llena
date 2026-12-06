@@ -28,7 +28,7 @@ class Settings:
 
     ELEVENLABS_API_KEY = _str("ELEVENLABS_API_KEY")
     ELEVENLABS_VOICE_ID = _str("ELEVENLABS_VOICE_ID")
-    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v1")
+    ELEVENLABS_STT_MODEL = _str("ELEVENLABS_STT_MODEL", "scribe_v3")
     ELEVENLABS_TTS_MODEL = _str("ELEVENLABS_TTS_MODEL", "eleven_multilingual_v2")
     ELEVENLABS_AGENT_ID = _str("ELEVENLABS_AGENT_ID")
     ELEVENLABS_AGENT_PHONE_NUMBER_ID = _str("ELEVENLABS_AGENT_PHONE_NUMBER_ID")
@@ -55,6 +55,7 @@ class Settings:
     FIRECRAWL_API_KEY = _str("FIRECRAWL_API_KEY")
     FIRECRAWL_BASE_URL = _str("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev")
     MOCK_SCRAPING = _bool("MOCK_SCRAPING")
+    WEB_TIMEOUT_S = float(_str("WEB_TIMEOUT_S", "12"))   # tope de la búsqueda web dentro del flujo
     TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
     TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
     PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")
@@ -65,6 +66,23 @@ class Settings:
     NEGOTIATION_STEP_S = float(_str("NEGOTIATION_STEP_S", "2.2"))
     MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
     CO2_KG_POR_KM = float(_str("CO2_KG_POR_KM", "0.8"))
+    # Precio del diésel: ESTIMADO, no hay API verificada. Referencia nov-2026 de la investigación del equipo
+    # (ChileTransportistas); no refleja las rebajas posteriores. Verificar en ENAP/CNE y ajustar en el .env.
+    DIESEL_CLP_LITRO = int(_str("DIESEL_CLP_LITRO", "1559"))
+    DIESEL_FUENTE = _str("DIESEL_FUENTE", "estimado, ref. nov-2026 (ChileTransportistas); verificar en ENAP/CNE")
+    PEAJE_CLP_KM = int(_str("PEAJE_CLP_KM", "45"))             # peajes promedio de camión por km cargado
+    OPERACION_CLP_KM = int(_str("OPERACION_CLP_KM", "650"))    # neumáticos, mantención, seguro, sueldo y depreciación por km
+    SIM_RESPUESTA_S = float(_str("SIM_RESPUESTA_S", "4"))   # cuánto tardan en responder los personajes simulados
+    TWILIO_VALIDAR = _bool("TWILIO_VALIDAR", True)          # validar la firma de Twilio en el webhook
+    # Costos del chofer para cotizar (estimaciones; ajustables por camión)
+    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", _str("DIESEL_CLP_LITRO", "1559")))   # mismo precio; solo se separa si se define a propósito
+    RENDIMIENTO_KM_L = float(_str("RENDIMIENTO_KM_L", "2.6"))   # km por litro de un camión cargado
+    PEAJE_TAG_CLP_KM = float(_str("PEAJE_TAG_CLP_KM", "140"))  # TAG/peajes de camión por km de autopista (cotización del dashboard; el bot v2 usa PEAJE_CLP_KM)
+    DESGASTE_CLP_KM = float(_str("DESGASTE_CLP_KM", "380"))    # neumáticos, mantención, depreciación
+    HORA_CHOFER_CLP = float(_str("HORA_CHOFER_CLP", "18000"))   # valor de la hora del chofer
+    HORAS_CARGA_DESCARGA = float(_str("HORAS_CARGA_DESCARGA", "3"))
+    FACTOR_FRIO = float(_str("FACTOR_FRIO", "1.2"))
+    MARGEN = float(_str("MARGEN", "0.25"))
     DB_PATH = ROOT / _str("DB_PATH", "data/vuelta_llena.db")
 
 
