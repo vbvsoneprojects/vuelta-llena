@@ -254,17 +254,29 @@ class Agente:
         self._flujo = asyncio.create_task(coro)
 
     # ---------- chofer ----------
+    def _cambiar_chofer(self) -> None:
+        """Otro chofer toma el agente: se olvida el viaje del anterior, pero no las cargas del grupo."""
+        if getattr(self, "_flujo", None) and not self._flujo.done():
+            self._flujo.cancel()
+        self.estado, self.perfil, self.ranking, self.intentadas = "idle", None, [], set()
+        self.negociacion, self.propuesta, self.comprobante = {}, None, None
+        self.chat_chofer, self.ficha, self._borrador_chofer = [], None, None
+        self.chofer_nombre = self.chofer_patente = None
+
     async def mensaje_chofer(self, texto: str, audio: Optional[str] = None, canal: str = "dashboard",
                              numero: Optional[str] = None, nombre: Optional[str] = None) -> None:
         if canal == "whatsapp" and numero and numero != self.chofer_wa:
             self.chofer_wa, self.chofer_tg = numero, None
             self.canal_label = "WhatsApp conectado: " + twilio_wa.enmascarar(numero)
             bus.publish("whatsapp", {"numero": self.canal_label})
-        ocupado = self.estado not in ("idle", "confirmado", "sin_match")
+        # Solo bloquea mientras negocia o espera un "sí": si el otro chofer solo espera cargas, se le cede el agente
+        ocupado = self.estado not in ("idle", "confirmado", "sin_match", "esperando_cargas", "error")
         if canal == "telegram" and numero and self.chofer_tg and numero != self.chofer_tg and ocupado:
             await telegram.hablar(numero, "Estoy cerrando un viaje con otro chofer. Escríbeme de nuevo en un minuto y te ayudo.")
             return
         if canal == "telegram" and numero and numero != self.chofer_tg:
+            if self.chofer_tg:
+                self._cambiar_chofer()
             self.chofer_tg, self.chofer_wa = numero, None
             self.canal_label = f"Telegram conectado: {nombre or 'chofer'}"
         if nombre:

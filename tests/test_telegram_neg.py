@@ -84,3 +84,12 @@ def _correr_con(carga, respuestas):
         return _correr(respuestas)
     finally:
         CARGA = orig
+
+
+def test_otro_chofer_toma_el_agente_si_el_anterior_solo_espera():
+    from app.agent import Agente
+    a = Agente()
+    a.chofer_tg, a.estado, a.chofer_nombre = "111", "esperando_cargas", "Maxi"
+    a.cargas = {"x": CARGA}
+    a._cambiar_chofer()
+    assert a.estado == "idle" and a.perfil is None and a.chofer_nombre is None and "x" in a.cargas
