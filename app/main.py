@@ -2,7 +2,7 @@
 import asyncio
 import logging
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -25,10 +25,34 @@ app.mount("/static", StaticFiles(directory=DASH), name="static")
 app.mount("/audio", StaticFiles(directory=AUDIO), name="audio")
 
 
+def admin(x_admin_token: str = Header("")):
+    """Controles de la demo: abiertos en local, protegidos con ADMIN_TOKEN cuando está publicado."""
+    if settings.ADMIN_TOKEN and x_admin_token != settings.ADMIN_TOKEN:
+        raise HTTPException(401, "Solo el equipo puede controlar la demo")
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "estado": agente.estado}
+
+
+@app.get("/qr.svg")
+def qr():
+    """QR al bot de Telegram para que el jurado haga de chofer desde su propio celular."""
+    import io
+    import qrcode
+    import qrcode.image.svg
+    buf = io.BytesIO()
+    qrcode.make(f"https://t.me/{settings.TELEGRAM_BOT_USER}", image_factory=qrcode.image.svg.SvgPathFillImage, box_size=12, border=1).save(buf)
+    return Response(buf.getvalue(), media_type="image/svg+xml")
+
+
 @app.on_event("startup")
 async def _arrancar_canales():
     async def al_recibir(chat_id: str, nombre: str, texto: str):
         await agente.mensaje_chofer(texto, canal="telegram", numero=chat_id, nombre=nombre)
+    if settings.AUTOPLAY:
+        agente.reproductor.iniciar()
     app.state.telegram = asyncio.create_task(
         telegram.escuchar(al_recibir, stt.transcribir if stt.disponible() else None))
 
@@ -73,7 +97,7 @@ class TextoChofer(BaseModel):
     texto: str
 
 
-@app.post("/api/chofer/texto")
+@app.post("/api/chofer/texto", dependencies=[Depends(admin)])
 async def chofer_texto(body: TextoChofer):
     if not body.texto.strip():
         raise HTTPException(400, "Texto vacío")
@@ -81,7 +105,7 @@ async def chofer_texto(body: TextoChofer):
     return {"ok": True}
 
 
-@app.post("/api/chofer/audio")
+@app.post("/api/chofer/audio", dependencies=[Depends(admin)])
 async def chofer_audio(audio: UploadFile = File(...)):
     if not stt.disponible():
         raise HTTPException(503, "Voz en modo mock: usa el texto de ejemplo")
@@ -98,7 +122,7 @@ class MensajeGrupo(BaseModel):
     texto: str
 
 
-@app.post("/api/grupo/mensaje")
+@app.post("/api/grupo/mensaje", dependencies=[Depends(admin)])
 async def grupo_mensaje(body: MensajeGrupo):
     """Inyecta un mensaje al grupo (para que el jurado escriba una carga en vivo)."""
     nuevo_id = 10_000 + len(agente.mensajes)
@@ -110,7 +134,7 @@ class Velocidad(BaseModel):
     intervalo: float
 
 
-@app.post("/api/simulador/{accion}")
+@app.post("/api/simulador/{accion}", dependencies=[Depends(admin)])
 async def simulador(accion: str, body: Velocidad | None = None):
     r = agente.reproductor
     if accion == "iniciar":
@@ -130,7 +154,8 @@ async def simulador(accion: str, body: Velocidad | None = None):
 def config():
     return {"mock_llm": settings.MOCK_LLM, "mock_voice": settings.MOCK_VOICE, "mock_calls": settings.MOCK_CALLS,
             "llm_activo": not settings.MOCK_LLM and bool(settings.LLM_API_KEY),
-            "stt_activo": stt.disponible()}
+            "stt_activo": stt.disponible(), "admin_requerido": bool(settings.ADMIN_TOKEN),
+            "bot": settings.TELEGRAM_BOT_USER if telegram.disponible() else None}
 
 
 # ---------- WhatsApp del chofer (Twilio) ----------

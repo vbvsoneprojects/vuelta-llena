@@ -42,6 +42,10 @@ class Settings:
 
     TELEGRAM_BOT_TOKEN = _str("TELEGRAM_BOT_TOKEN")
     MOCK_TELEGRAM = _bool("MOCK_TELEGRAM")
+    TELEGRAM_BOT_USER = _str("TELEGRAM_BOT_USER", "Vueltallena_demo_bot")
+
+    AUTOPLAY = _bool("AUTOPLAY", False)   # publicado: el grupo simulado arranca solo al iniciar
+    ADMIN_TOKEN = _str("ADMIN_TOKEN")   # si está definido, los controles de la demo lo exigen (header X-Admin-Token)
 
     CROMA_API_KEY = _str("CROMA_API_KEY")
     CROMA_BASE_URL = _str("CROMA_BASE_URL", "https://api.croma.run")

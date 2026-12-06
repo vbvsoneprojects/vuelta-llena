@@ -168,6 +168,10 @@ class Agente:
             self.chofer_wa, self.chofer_tg = numero, None
             self.canal_label = "WhatsApp conectado: " + twilio_wa.enmascarar(numero)
             bus.publish("whatsapp", {"numero": self.canal_label})
+        ocupado = self.estado not in ("idle", "confirmado", "sin_match")
+        if canal == "telegram" and numero and self.chofer_tg and numero != self.chofer_tg and ocupado:
+            await telegram.enviar(numero, "Estoy cerrando un viaje con otro chofer. Escríbeme de nuevo en un minuto y te ayudo.")
+            return
         if canal == "telegram" and numero and numero != self.chofer_tg:
             self.chofer_tg, self.chofer_wa = numero, None
             self.canal_label = f"Telegram conectado: {nombre or 'chofer'}"

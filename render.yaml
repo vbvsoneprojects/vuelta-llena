@@ -1,0 +1,49 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Un solo servicio web Python. Las claves se cargan a mano en el panel (sync: false), nunca en el repo.
+services:
+  - type: web
+    name: vuelta-llena
+    runtime: python
+    plan: starter            # el plan free se duerme tras 15 min sin tráfico y el bot de Telegram deja de escuchar
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: MOCK_LLM
+        value: "false"
+      - key: MOCK_VOICE
+        value: "true"
+      - key: MOCK_CALLS
+        value: "true"
+      - key: MOCK_WHATSAPP
+        value: "true"
+      - key: MOCK_CROMA
+        value: "false"
+      - key: MOCK_SCRAPING
+        value: "false"
+      - key: MOCK_TELEGRAM
+        value: "false"
+      - key: LLM_BASE_URL
+        value: https://inkling.velum.sh/v1
+      - key: LLM_MODEL
+        value: inkling-2-mini
+      - key: TELEGRAM_BOT_USER
+        value: Vueltallena_demo_bot
+      - key: AUTOPLAY
+        value: "true"
+      - key: DEMO_HORA
+        value: "15:00"
+      - key: LLM_API_KEY
+        sync: false
+      - key: CROMA_API_KEY
+        sync: false
+      - key: FIRECRAWL_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false

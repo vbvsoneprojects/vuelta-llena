@@ -3,7 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clp = (n) => "$" + Math.round(n || 0).toLocaleString("es-CL");
-const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+// ?admin=CLAVE en la URL habilita los controles de la demo en este navegador (se guarda en localStorage)
+const _q = new URLSearchParams(location.search).get("admin");
+if (_q) { localStorage.setItem("vl_admin", _q); history.replaceState(null, "", location.pathname); }
+const ADMIN = localStorage.getItem("vl_admin") || "";
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Token": ADMIN }, body: body ? JSON.stringify(body) : undefined });
 
 const S = { mensajes: new Map(), cargas: new Map(), coords: {}, perfil: null, ranking: [], negCargaId: null, reproductor: {}, contadores: {} };
 
@@ -290,11 +294,21 @@ $("b-rec").addEventListener("click", async () => {
       stream.getTracks().forEach((t) => t.stop());
       btn.classList.remove("on"); label.textContent = "Transcribiendo…";
       const fd = new FormData(); fd.append("audio", new Blob(trozos, { type: rec.mimeType }), "chofer.webm");
-      const r = await fetch("/api/chofer/audio", { method: "POST", body: fd });
+      const r = await fetch("/api/chofer/audio", { method: "POST", body: fd, headers: { "X-Admin-Token": ADMIN } });
       label.textContent = r.ok ? "Toca el micrófono para hablar" : "No se pudo transcribir";
       setTimeout(() => (label.textContent = "Toca el micrófono para hablar"), 2500);
     };
     rec.start(); btn.classList.add("on"); label.textContent = "Grabando… toca para terminar";
   } catch (e) { label.textContent = "Sin acceso al micrófono"; }
 });
+
+// Vista pública: sin clave se ocultan los controles; si hay bot, se muestra el QR para hablarle desde el celular
+fetch("/api/config").then((r) => r.json()).then((cfg) => {
+  if (cfg.admin_requerido && !ADMIN) document.body.classList.add("publico");
+  if (cfg.bot) {
+    $("qr").hidden = false;
+    $("qr-link").href = "https://t.me/" + cfg.bot;
+    $("qr-link").textContent = "t.me/" + cfg.bot;
+  }
+}).catch(() => {});
 }

@@ -159,3 +159,13 @@ details.desc summary { cursor: pointer; color: var(--mute); padding: .4rem 0; fo
 .msg.web { background: #1d2633; }
 .msg.web .a { color: #7fb3ff; }
 .tag.w { background: #3b82c4; color: #fff; font-style: normal; }
+
+/* QR para que el jurado sea el chofer */
+.qrbox { display: flex; gap: .6rem; align-items: center; margin: 0 .8rem .4rem; padding: .4rem .5rem; border-radius: 8px; background: #fff; color: #111; }
+.qrbox[hidden] { display: none; }
+.qrbox img { flex: none; }
+.qrbox b { display: block; font-size: .9rem; }
+.qrbox span { display: block; font-size: .74rem; color: #444; }
+.qrbox a { font-size: .74rem; color: #0b6bcb; font-weight: 700; }
+/* vista pública: solo mirar */
+body.publico .ctl, body.publico .inject, body.publico .chofer-in, body.publico .yn, body.publico #b-rec { display: none !important; }
