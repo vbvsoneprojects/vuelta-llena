@@ -7,6 +7,7 @@ import re
 
 from app.geo import buscar_lugares, normalizar
 from app.models import Carga
+from extraction import identidad
 from extraction.mock_parser import CAMA_BAJA, FRIO_PALABRAS, _RE_PALLETS, _RE_TON, _precio
 
 FORMATO_CHOFER = (
@@ -28,9 +29,10 @@ FORMATO_CLIENTE = (
     "🏁 Hasta: comuna de destino\n"
     "📦 Qué y cuánto: producto + pallets o toneladas\n"
     "🚛 Camión: refrigerado, rampla seca o cama baja\n"
-    "🕒 Cuándo: hoy/mañana + hora de carga\n\n"
+    "🕒 Cuándo: hoy/mañana + hora de carga\n"
+    "🏢 Empresa y RUT: para verificarla antes de mandarte un chofer\n\n"
     "No pongas precio: Vuelta Llena te cotiza según la ruta.\n"
-    "Ejemplo: \"Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00\""
+    "Ejemplo: \"Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00, Frutícola Demo SpA, RUT 11.111.111-1\""
 )
 
 _CAMION_PALABRAS = FRIO_PALABRAS + CAMA_BAJA + ("seco", "seca", "rampla", "plano", "plana", "furgon", "sider", "tolva", "batea")
@@ -51,7 +53,7 @@ def faltan_chofer(texto: str) -> list[str]:
     return faltan
 
 
-def faltan_carga(c: Carga) -> list[str]:
+def faltan_carga(c: Carga, texto: str = "") -> list[str]:
     """Qué le falta a un aviso de carga para poder ofrecérselo a un chofer."""
     faltan = []
     if not c.origen or not c.destino:
@@ -60,6 +62,11 @@ def faltan_carga(c: Carga) -> list[str]:
         faltan.append("cuánto es (pallets o toneladas)")
     if not (c.hora or c.fecha):
         faltan.append("cuándo se carga (hoy/mañana y hora)")
+    if not c.rut:
+        faltan.append("el RUT de la empresa no es válido, revisa el dígito verificador" if identidad.tiene_rut(texto)
+                      else "nombre de la empresa y su RUT (para verificarla)")
+    elif not c.empresa:
+        faltan.append("la razón social de la empresa (ej: Frutícola Demo SpA)")
     return faltan
 
 

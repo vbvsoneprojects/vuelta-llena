@@ -25,6 +25,7 @@ class PerfilViaje(BaseModel):
     capacidad_pallets: Optional[int] = None
     capacidad_ton: Optional[float] = None
     precio_minimo: int = 0              # CLP
+    rendimiento_km_l: Optional[float] = None   # del registro del chofer
     texto_original: str = ""
 
 
@@ -42,6 +43,8 @@ class Carga(BaseModel):
     requiere_cama_baja: bool = False
     precio: Optional[int] = None        # CLP
     contacto: str = ""
+    empresa: Optional[str] = None       # razón social declarada por el cliente
+    rut: Optional[str] = None           # RUT de la empresa, validado
     texto_original: str = ""
     confianza: float = Field(0.5, ge=0, le=1)
     duplicada_de: Optional[str] = None

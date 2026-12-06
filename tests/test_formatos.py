@@ -17,11 +17,11 @@ def test_chofer_completa_en_dos_mensajes():
 
 def test_carga_incompleta():
     c = Carga(origen="Buin", destino="San Antonio")
-    assert len(formatos.faltan_carga(c)) == 2   # sin precio: el agente cotiza
+    assert len(formatos.faltan_carga(c)) == 3   # volumen, cuándo y empresa+RUT (sin precio: el agente cotiza)
 
 
 def test_carga_completa():
-    c = Carga(origen="Buin", destino="San Antonio", pallets=20, hora="17:00", precio=400000)
+    c = Carga(origen="Buin", destino="San Antonio", pallets=20, hora="17:00", empresa="Frutícola Demo SpA", rut="11.111.111-1")
     assert formatos.faltan_carga(c) == []
 
 
@@ -48,3 +48,41 @@ def test_minimo_del_chofer_manda_si_es_mayor():
     p = extraer_perfil("Quedo libre en Santiago a las 15:00, vuelvo a San Antonio, refrigerado 24 pallets, minimo 500 lucas")
     c = Carga(origen="Buin", destino="San Antonio", pallets=20, hora="17:00")
     assert limites(p, c).minimo == 500_000 and limites(p, c).objetivo >= 500_000
+
+
+def test_rut_invalido_se_avisa():
+    c = Carga(origen="Buin", destino="San Antonio", pallets=20, hora="17:00")
+    assert any("dígito verificador" in f for f in formatos.faltan_carga(c, "Frutícola Demo SpA rut 11.111.111-2"))
+
+
+def test_registro_completo_y_licencia():
+    from channels import registro
+    from app import db
+    chat = "test-registro-1"
+    registro.iniciar(chat, pendiente="Quedo libre en Santiago a las 15:00, vuelvo a San Antonio")
+    for r in ["Juan Pérez", "11.111.111-1", "A5", "HJKL-23", "rampla refrigerada", "24 pallets, 26 toneladas"]:
+        msg, ficha, pend = registro.responder(chat, r)
+        assert ficha is None, msg
+    msg, ficha, pend = registro.responder(chat, "2,8")
+    assert ficha["licencia_ok"] and ficha["rendimiento"] == 2.8 and pend.startswith("Quedo libre")
+    assert db.chofer(chat)["patente"] == "HJKL-23"
+    texto = registro.completar(pend, ficha)
+    assert formatos.faltan_chofer(texto) == []
+
+
+def test_rampla_con_licencia_a4_no_habilita():
+    from channels import registro
+    chat = "test-registro-2"
+    registro.iniciar(chat)
+    for r in ["Ana Soto", "22.222.222-2", "A4", "ABCD-12", "rampla seca", "26 toneladas", "no sé"]:
+        msg, ficha, _ = registro.responder(chat, r)
+    assert ficha and not ficha["licencia_ok"] and "A5" in msg
+
+
+def test_rut_mal_escrito_se_vuelve_a_pedir():
+    from channels import registro
+    chat = "test-registro-3"
+    registro.iniciar(chat)
+    registro.responder(chat, "Ana Soto")
+    msg, _, _ = registro.responder(chat, "11.111.111-2")
+    assert "dígito verificador" in msg

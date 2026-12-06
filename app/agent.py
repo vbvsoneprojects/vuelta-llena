@@ -14,7 +14,7 @@ from app.config import settings
 from app.events import bus
 from app.geo import buscar_lugares, coords, km_ruta, normalizar
 from app.models import Carga, Match, Mensaje, PerfilViaje, ResultadoNegociacion
-from extraction import cargas as ext_cargas
+from extraction import identidad, cargas as ext_cargas
 from extraction import perfil as ext_perfil
 from matching.engine import rankear
 from negotiation import mock as neg_mock
@@ -24,7 +24,7 @@ from sources import web
 from verification import croma
 from voice import tts
 from whatsapp import twilio_wa
-from channels import telegram
+from channels import registro, telegram
 from negotiation import telegram_neg
 from extraction import formatos
 from collections import Counter
@@ -76,6 +76,7 @@ class Agente:
         self.tomadas: set[str] = getattr(self, "tomadas", set())
         self.chofer_nombre: Optional[str] = getattr(self, "chofer_nombre", None)
         self.chofer_patente: Optional[str] = getattr(self, "chofer_patente", None)
+        self.ficha: Optional[dict] = getattr(self, "ficha", None)   # registro del chofer actual
         self._cliente_cerrado: Optional[tuple] = getattr(self, "_cliente_cerrado", None)   # (chat, user, ts) del último cierre        # cargas ya cerradas: nadie más las negocia
         self._borrador_chofer: Optional[str] = None                       # datos del chofer mientras completa el formato
         self._borradores_grupo: dict = getattr(self, "_borradores_grupo", {})   # (chat, user) -> (texto, ts)
@@ -155,6 +156,8 @@ class Agente:
         partes = [f"🚛 Chofer: {self.chofer_nombre or 'chofer de Vuelta Llena'}", f"{camion}{cap}"]
         if self.chofer_patente:
             partes.append(f"patente {self.chofer_patente}")
+        if self.ficha:
+            partes.append(f"RUT {self.ficha['rut']}, licencia {self.ficha['licencia']} (registrado en Vuelta Llena)")
         return " · ".join(partes) + "."
 
     async def _pedir_datos_grupo(self, msg: Mensaje, faltan: list[str]) -> None:
@@ -169,11 +172,15 @@ class Agente:
         self.reset()
 
     async def _clasificar(self, item: dict, msg: Mensaje) -> None:
-        clasif, fuente = await ext_cargas.extraer(msg)
+        # El RUT se saca antes de leer el aviso: "11.111.111-1" no debe confundirse con una hora o un precio
+        sin_rut = identidad.RE_RUT.sub(" ", msg.texto)
+        clasif, fuente = await ext_cargas.extraer(msg.model_copy(update={"texto": sin_rut}) if sin_rut != msg.texto else msg)
         item["tipo"], item["fuente"] = clasif.tipo, fuente
         carga = clasif.carga
         if msg.ref:
-            faltan = formatos.faltan_carga(carga) if carga else (
+            if carga:
+                carga.empresa, carga.rut, carga.precio = identidad.empresa(msg.texto), identidad.validar_rut(msg.texto), None
+            faltan = formatos.faltan_carga(carga, msg.texto) if carga else (
                 ["desde dónde, hasta dónde, qué carga y cuándo"] if formatos.parece_pedido(msg.texto) else None)
             if faltan:
                 await self._pedir_datos_grupo(msg, faltan)
@@ -204,7 +211,7 @@ class Agente:
         validas = [m for m in ranking if not m.descartada]
         # Verifica a los dueños de las 5 mejores cargas (Croma / Poder Judicial) y castiga antecedentes de cobro
         top = validas[:5]
-        for m, v in zip(top, await asyncio.gather(*(croma.verificar(m.carga.contacto) for m in top))):
+        for m, v in zip(top, await asyncio.gather(*(croma.verificar(m.carga.empresa or m.carga.contacto, m.carga.rut) for m in top))):
             m.verificacion = v
             if v["estado"] == "con_antecedentes":
                 m.puntaje = max(0, m.puntaje - 15)
@@ -246,6 +253,27 @@ class Agente:
         self.chat_chofer.append(item)
         bus.publish("chat_chofer", item)
 
+        # ---- registro del camionero (una sola vez) ----
+        if canal == "telegram" and numero:
+            if texto.strip().lower().startswith("/registro"):
+                await self._decir_al_chofer(registro.iniciar(numero))
+                return
+            if registro.en_curso(numero):
+                respuesta, ficha, pendiente = registro.responder(numero, texto)
+                await self._decir_al_chofer(respuesta)
+                if not (pendiente and ficha and ficha.get("licencia_ok")):
+                    return
+                texto = pendiente
+            elif not registro.registrado(numero):
+                await self._decir_al_chofer(registro.iniciar(numero, pendiente=texto if buscar_lugares(texto) else None))
+                return
+            self.ficha = registro.registrado(numero)
+            if not self.ficha.get("licencia_ok"):
+                await self._decir_al_chofer("Tu licencia registrada no habilita para tu camión, así que no puedo "
+                                            "ofrecerte a clientes. Escribe /registro para corregir tus datos.")
+                return
+            self.chofer_nombre, self.chofer_patente = self.ficha["nombre"], self.ficha["patente"]
+
         if self.estado == "esperando_confirmacion":
             resp = _es_si(texto)
             if resp is True:
@@ -266,6 +294,8 @@ class Agente:
             await self._decir_al_chofer("Estoy negociando una carga para ti; te aviso en un momento.")
             return
         completo = f"{self._borrador_chofer}. {texto}" if self._borrador_chofer else texto
+        if canal == "telegram" and self.ficha:
+            completo = registro.completar(completo, self.ficha)
         faltan = formatos.faltan_chofer(completo)
         if faltan:
             if not buscar_lugares(completo) and not self._borrador_chofer:
@@ -283,6 +313,11 @@ class Agente:
         try:
             self._set_estado("escuchando", "Entendiendo al chofer")
             self.perfil, fuente = await ext_perfil.extraer(texto)
+            if self.ficha and self.chofer_tg == self.ficha.get("chat_id"):   # el registro manda sobre lo dicho
+                self.perfil.tipo_camion = self.ficha["tipo_camion"]
+                self.perfil.capacidad_pallets = self.ficha.get("capacidad_pallets") or self.perfil.capacidad_pallets
+                self.perfil.capacidad_ton = self.ficha.get("capacidad_ton") or self.perfil.capacidad_ton
+                self.perfil.rendimiento_km_l = self.ficha.get("rendimiento")
             self.intentadas, self.propuesta, self.negociacion, self.comprobante = set(), None, {}, None
             bus.publish("perfil", {"perfil": self.perfil, "fuente": fuente, "coords": self._coords()})
             p = self.perfil
