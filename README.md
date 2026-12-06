@@ -21,6 +21,7 @@ hablando**. El número de quien escribe ya es su identidad (WhatsApp lo verific�
 
 | Página | Para qué |
 |---|---|
+| `http://localhost:8000/landing` | Landing de presentación con escenas 3D (Three.js incluido en `dashboard/vendor`, funciona sin internet) |
 | `http://localhost:8000/whatsapp` | Simulador: dos celulares (camionero y proveedor) + actividad en vivo y camiones |
 | `http://localhost:8000/proveedor` | Plataforma del proveedor: sus cargas, ofertas en vivo, aceptar y buscar más |
 | `http://localhost:8000/` | Dashboard v1 (grupo de WhatsApp + negociación por teléfono) |
