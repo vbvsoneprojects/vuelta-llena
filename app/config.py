@@ -67,11 +67,14 @@ class Settings:
     MAX_DESVIO_KM = float(_str("MAX_DESVIO_KM", "60"))
     CO2_KG_POR_KM = float(_str("CO2_KG_POR_KM", "0.8"))
     # Costos del chofer para cotizar (estimaciones; ajustables por camión)
-    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", "1050"))          # precio del petróleo por litro
-    RENDIMIENTO_KM_L = float(_str("RENDIMIENTO_KM_L", "2.6"))   # km por litro de un camión cargado
-    TAG_CLP_KM = float(_str("TAG_CLP_KM", "140"))             # TAG/peajes de camión por km de autopista
-    DESGASTE_CLP_KM = float(_str("DESGASTE_CLP_KM", "380"))    # neumáticos, mantención, depreciación
-    HORA_CHOFER_CLP = float(_str("HORA_CHOFER_CLP", "18000"))   # valor de la hora del chofer
+    # Fuente oficial: CNE, Bencina en Línea (bencinaenlinea.cl), promedio nacional del diésel, diciembre 2026
+    DIESEL_CLP_L = float(_str("DIESEL_CLP_L", "1500"))          # precio del petróleo por litro
+    RENDIMIENTO_KM_L = float(_str("RENDIMIENTO_KM_L", "2.6"))   # estimación: km por litro de un camión cargado
+    # Fuente oficial: tarifas Ruta 78 (autopistaruta78.cl/tarifas), camiones de más de dos ejes, horario normal:
+    # suma de los 8 pórticos Santiago–San Antonio = $13.422 / ~111 km ≈ $121 por km
+    TAG_CLP_KM = float(_str("TAG_CLP_KM", "121"))             # TAG de camión por km cargado
+    DESGASTE_CLP_KM = float(_str("DESGASTE_CLP_KM", "380"))    # estimación: neumáticos, mantención, depreciación
+    HORA_CHOFER_CLP = float(_str("HORA_CHOFER_CLP", "18000"))   # estimación: valor de la hora del chofer
     HORAS_CARGA_DESCARGA = float(_str("HORAS_CARGA_DESCARGA", "3"))
     FACTOR_FRIO = float(_str("FACTOR_FRIO", "1.2"))
     MARGEN = float(_str("MARGEN", "0.25"))

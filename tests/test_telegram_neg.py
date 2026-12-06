@@ -63,8 +63,13 @@ def test_regatea_si_pide_mas_barato():
 
 
 def test_sin_margen_dice_que_es_lo_minimo():
-    res, enviados = _correr_con(CARGA.model_copy(update={"precio": None}), ["muy caro", "ok", "Bodega 5"])
-    assert "lo más bajo que puedo" in enviados[1] and res.acuerdo
+    global PERFIL
+    orig, PERFIL = PERFIL, extraer_perfil("Quedo libre en Santiago a las 15:00, vuelvo a San Antonio, refrigerado 24 pallets, minimo 500 lucas")
+    try:
+        res, enviados = _correr_con(CARGA.model_copy(update={"precio": None}), ["muy caro", "ok", "Bodega 5"])
+    finally:
+        PERFIL = orig
+    assert "lo más bajo que puedo" in enviados[1] and res.acuerdo and res.precio_final == 500_000
 
 
 def test_rechazo_bajo_minimo_ofrece_minimo_y_cierra_si_acepta():

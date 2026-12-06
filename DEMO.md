@@ -19,7 +19,7 @@ La idea: Alvaro vive el problema como camionero, Cristóbal muestra el "cerebro"
 - **Maximiliano**, 1er mensaje (incompleto a propósito): `necesito camión quilicura a rancagua`
 - **Maximiliano**, cuando el bot le pida datos: `18 pallets de vino, hoy 16:30`
 - **Felipe**, su carga: `Buin a San Antonio, 20 pallets de cerezas, refrigerado, hoy 17:00`
-- **Felipe**, cuando el bot le cotice: `le llego a 320`
+- **Felipe**, cuando el bot le cotice: `puede ser más barato`, luego `más barato?` y luego `ok`
 - **Felipe**, cuando le pida la dirección: `Bodega 5, Buin`
 - **Alvaro**, con el **botón de voz** de su pantalla de inicio: *"Quedo libre en Santiago a las tres, vuelvo a San Antonio, refrigerado de 24 pallets, patente HJKL 23"*
 - **Alvaro**, cuando le pregunte si confirma: *"sí"*
@@ -45,8 +45,8 @@ Nadie pone precio: el agente cotiza con los km, el petróleo y los peajes del vi
 **0:45–1:50 · La demo**
 1. Alvaro: "Yo no leo ni escribo nada. Toco este botón y hablo." → *muestra el ícono Vuelta Llena en su pantalla de inicio, lo toca y habla, en vivo.*
 2. Cristóbal: "El agente entendió el audio, revisó el grupo y la web, y verificó a los clientes en el Poder Judicial. Descartó la carga de Maximiliano porque va en dirección contraria, y eligió la de Felipe. Además cotizó el flete solo: km, petróleo, peajes y tiempo del chofer." → *señalar mapa y ranking con la cotización.*
-3. Cristóbal: "Ahora negocia solo, en el grupo real: le cotiza 350 lucas." → *Felipe responde `le llego a 320` y luego `Bodega 5, Buin`.*
-4. Cristóbal: "320 cubre los costos del chofer con margen, así que acepta. Nunca baja de lo que le cuesta el viaje."
+3. Cristóbal: "Ahora negocia solo, en el grupo real: le cotiza 385 lucas." → *Felipe responde `puede ser más barato`, luego `más barato?` y luego `ok` y luego `Bodega 5, Buin`.*
+4. Cristóbal: "325 es el costo del viaje más 5%: petróleo al precio oficial de la CNE y peajes de la Ruta 78. Nunca baja de ahí."
 5. En el botón de Alvaro suena "¿Confirmo?" → Alvaro toca **SÍ** (o lo dice).
 6. Cristóbal: "Cierra con el cliente, le dice quién llega y con qué patente, y deja un comprobante de tarifa pactada con pago a 30 días." → *señalar el comprobante y los contadores.*
 
