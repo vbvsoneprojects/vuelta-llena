@@ -1,513 +1,231 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flujo final — Vuelta Llena (BPMN)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Overpass', sans-serif; background: #f0f4f8; color: #1e293b; padding: 16px; line-height: 1.5; }
-  .wrap { max-width: 900px; margin: 0 auto; }
-  header { text-align: center; margin-bottom: 20px; }
-  header h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; }
-  header p { color: #64748b; margin-top: 4px; font-size: 0.9rem; }
-  .legend { display: flex; gap: 14px; justify-content: center; margin: 12px 0 20px; flex-wrap: wrap; font-size: 0.8rem; color: #475569; }
-  .legend span { display: flex; align-items: center; gap: 6px; }
-  .dot { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
-  .dot.act { background: #dbeafe; border: 2px solid #3b82f6; }
-  .dot.gate { background: #fef08a; border: 2px solid #eab308; transform: rotate(45deg); border-radius: 3px; }
-  .dot.start { background: #fef3c7; border: 3px solid #f59e0b; border-radius: 50%; }
-  .dot.end { background: #fecaca; border: 3px solid #ef4444; border-radius: 50%; }
-  .dot.search { background: #dcfce7; border: 2px solid #22c55e; border-radius: 4px; }
-  .dot.valid { background: #fee2e2; border: 2px solid #ef4444; border-radius: 4px; }
-
-  .flow { display: flex; flex-direction: column; }
-
-  .step { display: flex; align-items: stretch; }
-  .lane-strip { flex: 0 0 90px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.05em; writing-mode: vertical-rl; transform: rotate(180deg); padding: 12px 4px; border-radius: 0 0 0 8px; }
-  .lane-strip.camionero { background: #64748b; }
-  .lane-strip.bot { background: #3b82f6; }
-  .lane-strip.proveedor { background: #a855f7; }
-  .lane-strip.operador { background: #0f766e; }
-
-  .card { flex: 1; background: #fff; border: 1px solid #cbd5e1; border-radius: 0 10px 10px 0; padding: 14px 18px; display: flex; align-items: flex-start; gap: 14px; }
-  .num { flex: 0 0 36px; height: 36px; border-radius: 50%; background: #3b82f6; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.95rem; margin-top: 2px; }
-  .card .info { flex: 1; }
-  .card .info .title { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
-  .card .info .detail { color: #64748b; font-size: 0.82rem; }
-  .card .info .detail code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: #b45309; }
-  .card .info .validations { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-  .card .info .validations .v { font-size: 0.72rem; padding: 3px 8px; border-radius: 5px; background: rgba(239,68,68,0.1); color: #b91c1c; border: 1px solid rgba(239,68,68,0.2); }
-  .badge { flex: 0 0 auto; font-size: 0.68rem; font-weight: 800; padding: 4px 9px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
-  .badge.real { background: rgba(34,197,94,0.15); color: #15803d; border: 1px solid rgba(34,197,94,0.3); }
-  .badge.sim { background: rgba(234,179,8,0.15); color: #a16207; border: 1px solid rgba(234,179,8,0.3); }
-  .badge.pend { background: rgba(100,116,139,0.2); color: #475569; border: 1px solid rgba(100,116,139,0.3); }
-
-  .event-card { display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; margin: 4px 0; }
-  .event-card .circle { flex: 0 0 40px; height: 40px; border-radius: 50%; border: 4px solid #f59e0b; background: #fef3c7; }
-  .event-card.end .circle { border-color: #ef4444; background: #fecaca; }
-  .event-card .label { font-weight: 700; font-size: 0.92rem; }
-
-  .gateway-card { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: rgba(254,240,138,0.3); border: 1px solid rgba(234,179,8,0.4); border-radius: 10px; margin: 4px 0; }
-  .gateway-card .diamond { flex: 0 0 36px; height: 36px; background: #fef08a; border: 2px solid #eab308; transform: rotate(45deg); border-radius: 5px; display: flex; align-items: center; justify-content: center; }
-  .gateway-card .diamond span { transform: rotate(-45deg); font-weight: 900; color: #713f12; font-size: 1rem; }
-  .gateway-card .info { flex: 1; }
-  .gateway-card .info .q { font-weight: 700; font-size: 0.95rem; }
-  .gateway-card .info .opts { color: #64748b; font-size: 0.82rem; margin-top: 2px; }
-  .gateway-card .info .opts b { color: #1e293b; }
-
-  .search-card { display: flex; align-items: stretch; }
-  .search-card .lane-strip { background: #22c55e; }
-  .search-card .card { background: rgba(220,252,231,0.3); border-color: rgba(34,197,94,0.4); }
-  .search-card .num { background: #22c55e; }
-  .search-card .card .info .title { color: #15803d; }
-
-  .arrow { display: flex; align-items: center; gap: 10px; padding: 6px 0 6px 90px; color: #94a3b8; font-size: 0.8rem; }
-  .arrow .line { flex: 1; height: 2px; background: #cbd5e1; position: relative; }
-  .arrow .line::after { content: ""; position: absolute; right: 0; top: -5px; border: 6px solid transparent; border-left-color: #cbd5e1; }
-  .arrow .label { flex: 0 0 auto; font-weight: 700; color: #475569; font-size: 0.75rem; }
-
-  .note { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
-  .note h3 { margin: 0 0 6px; color: #c2410c; font-size: 0.92rem; }
-  .note p { margin: 0; color: #64748b; font-size: 0.85rem; }
-
-  .scope-card { background: #ecfeff; border: 1px solid #67e8f9; border-radius: 10px; padding: 14px 18px; margin: 0 0 16px; }
-  .scope-card h2 { color: #155e75; font-size: 1rem; margin-bottom: 6px; }
-  .scope-card p { color: #164e63; font-size: 0.84rem; margin: 0; }
-  .scope-card b { color: #0e7490; }
-
-  .questions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-  .questions .q { flex: 1 1 140px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: #475569; text-align: center; }
-  .questions .q b { color: #15803d; display: block; margin-bottom: 4px; font-size: 0.85rem; }
-
-  footer { text-align: center; color: #94a3b8; font-size: 0.78rem; margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
-
-  @media (max-width: 640px) {
-    body { padding: 10px; }
-    .lane-strip { flex: 0 0 56px; writing-mode: horizontal-tb; transform: none; font-size: 0.6rem; }
-    .card { padding: 10px 12px; }
-    .card .info .title { font-size: 0.82rem; }
-    .card .info .detail { font-size: 0.75rem; }
-    .num { flex: 0 0 28px; height: 28px; font-size: 0.8rem; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BPMN piloto — Vuelta Llena</title>
+  <style>
+    :root {
+      --ink:#172033; --muted:#64748b; --line:#64748b; --blue:#dbeafe;
+      --blue-border:#2563eb; --yellow:#fef3c7; --yellow-border:#d97706;
+      --green:#dcfce7; --green-border:#16a34a; --red:#fee2e2; --red-border:#dc2626;
+      --teal:#ccfbf1; --teal-border:#0f766e; --purple:#f3e8ff; --purple-border:#9333ea;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px; background:#f8fafc; color:var(--ink); font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; }
+    .wrap { max-width:1200px; margin:auto; }
+    header { margin-bottom:18px; }
+    h1 { margin:0; font-size:clamp(1.35rem,3vw,2rem); }
+    header p { margin:5px 0 0; color:var(--muted); }
+    .scope { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0; }
+    .scope span { padding:7px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#fff; border:1px solid #cbd5e1; }
+    .scope .pilot { background:var(--teal); border-color:#5eead4; color:#115e59; }
+    .board { overflow:auto; padding:14px 4px 8px; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 8px 24px #0f172a0b; }
+    svg { display:block; width:1180px; height:auto; min-width:900px; }
+    .node { stroke-width:2; }
+    .task { fill:var(--blue); stroke:var(--blue-border); }
+    .operator { fill:var(--teal); stroke:var(--teal-border); }
+    .provider { fill:var(--purple); stroke:var(--purple-border); }
+    .decision { fill:var(--yellow); stroke:var(--yellow-border); stroke-width:2; }
+    .success { fill:var(--green); stroke:var(--green-border); stroke-width:2; }
+    .failure { fill:var(--red); stroke:var(--red-border); stroke-width:2; }
+    .start { fill:#fff7ed; stroke:#ea580c; stroke-width:4; }
+    .end { fill:#fef2f2; stroke:#dc2626; stroke-width:4; }
+    .title { font-weight:800; fill:var(--ink); font-size:15px; }
+    .small { fill:#334155; font-size:12px; }
+    .tiny { fill:var(--muted); font-size:11px; }
+    .branch { font-weight:800; font-size:12px; }
+    .arrow { fill:none; stroke:var(--line); stroke-width:2.2; marker-end:url(#arrow); }
+    .dashed { stroke-dasharray:7 6; }
+    .legend { display:flex; gap:14px; flex-wrap:wrap; margin:14px 2px 0; color:#475569; font-size:12px; }
+    .legend span { display:flex; align-items:center; gap:6px; }
+    .dot { width:13px; height:13px; display:inline-block; border:2px solid; border-radius:3px; }
+    .dot.bot { background:var(--blue); border-color:var(--blue-border); }
+    .dot.op { background:var(--teal); border-color:var(--teal-border); }
+    .dot.prov { background:var(--purple); border-color:var(--purple-border); }
+    .dot.gate { background:var(--yellow); border-color:var(--yellow-border); transform:rotate(45deg); border-radius:2px; }
+    .notes { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px; }
+    .note { padding:13px 15px; border-radius:12px; background:#fff; border:1px solid #cbd5e1; }
+    .note h2 { margin:0 0 5px; font-size:14px; }
+    .note p { margin:0; color:var(--muted); font-size:12px; }
+    footer { margin-top:18px; color:#94a3b8; font-size:12px; text-align:center; }
+    @media (max-width:700px) { body { padding:12px; } .notes { grid-template-columns:1fr; } }
+  </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
+  <header>
+    <h1>Flujo piloto de Vuelta Llena</h1>
+    <p>Formato operativo: cada rectángulo es una tarea, cada rombo es una decisión y cada flecha muestra el siguiente paso.</p>
+  </header>
 
-<header>
-  <h1>Flujo piloto — Vuelta Llena</h1>
-  <p>BPMN aterrizado para un gremio, una o dos rutas y carga general · internacionalización posterior</p>
-</header>
-
-<div class="scope-card">
-  <h2>Alcance operativo del primer piloto</h2>
-  <p><b>20–50 camioneros · 5–10 proveedores · 1 gremio · 1–2 corredores · carga general y retornos.</b>
-  Telegram sirve para validar el flujo; WhatsApp se habilita después con consentimiento y configuración oficial.
-  Un operador humano revisa excepciones, documentos, conflictos y cargas fuera de alcance.</p>
-</div>
-
-<div class="legend">
-  <span><span class="dot act"></span> Actividad</span>
-  <span><span class="dot gate"></span> Gateway</span>
-  <span><span class="dot start"></span> Evento inicio</span>
-  <span><span class="dot end"></span> Evento fin</span>
-  <span><span class="dot search"></span> Búsqueda inteligente</span>
-  <span><span class="dot valid"></span> Validación</span>
-</div>
-
-<div class="flow">
-
-  <!-- STEP 0: Operador configura el piloto -->
-  <div class="step">
-    <div class="lane-strip operador">Operador</div>
-    <div class="card">
-      <div class="num" style="background:#0f766e;">0</div>
-      <div class="info">
-        <div class="title">Configura el piloto y sus límites</div>
-        <div class="detail">Gremio autorizado · corredor · carga general · reglas de precio · documentos requeridos · canal activo</div>
-        <div class="validations">
-          <span class="v">✓ Solo usuarios incorporados al piloto</span>
-          <span class="v">✓ Fuera de alcance → revisión humana</span>
-          <span class="v">✓ País y reglas configurables</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
+  <div class="scope" aria-label="Alcance del piloto">
+    <span class="pilot">1 gremio</span>
+    <span class="pilot">20–50 camioneros</span>
+    <span class="pilot">5–10 proveedores</span>
+    <span class="pilot">1–2 corredores</span>
+    <span class="pilot">Carga general y retornos</span>
+    <span>Telegram primero · WhatsApp después</span>
   </div>
 
-  <div class="arrow"><div class="line"></div></div>
+  <section class="board" aria-label="Diagrama BPMN del piloto">
+    <svg viewBox="0 0 1180 900" role="img" aria-labelledby="diagram-title diagram-desc">
+      <title id="diagram-title">Flujo piloto de Vuelta Llena</title>
+      <desc id="diagram-desc">El camionero registra su vehículo y ruta, el proveedor publica una carga, el bot evalúa cabida y rentabilidad, y las decisiones conducen a oferta, confirmación, entrega o búsqueda de otra carga.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"></path>
+        </marker>
+      </defs>
 
-  <!-- START -->
-  <div class="event-card">
-    <div class="circle"></div>
-    <div class="label">Inicio — Camionero habla</div>
+      <!-- Inicio y configuración -->
+      <circle class="start" cx="70" cy="85" r="22"></circle>
+      <text class="small" x="70" y="126" text-anchor="middle">Piloto activo</text>
+      <path class="arrow" d="M92 85 H145"></path>
+
+      <rect class="node operator" x="145" y="45" width="190" height="80" rx="12"></rect>
+      <text class="title" x="240" y="72" text-anchor="middle">Operador configura</text>
+      <text class="small" x="240" y="92" text-anchor="middle">gremio, corredor, reglas</text>
+      <text class="tiny" x="240" y="110" text-anchor="middle">Pendiente · control humano</text>
+      <path class="arrow" d="M335 85 H390"></path>
+
+      <rect class="node task" x="390" y="45" width="190" height="80" rx="12"></rect>
+      <text class="title" x="485" y="72" text-anchor="middle">Camionero registra</text>
+      <text class="small" x="485" y="92" text-anchor="middle">vehículo, capacidad y ruta</text>
+      <text class="tiny" x="485" y="110" text-anchor="middle">Texto o audio</text>
+      <path class="arrow" d="M580 85 H635"></path>
+
+      <rect class="node provider" x="635" y="45" width="190" height="80" rx="12"></rect>
+      <text class="title" x="730" y="72" text-anchor="middle">Proveedor publica</text>
+      <text class="small" x="730" y="92" text-anchor="middle">origen, destino, peso, pago</text>
+      <text class="tiny" x="730" y="110" text-anchor="middle">Datos confirmados</text>
+      <path class="arrow" d="M825 85 H880"></path>
+
+      <rect class="node task" x="880" y="45" width="220" height="80" rx="12"></rect>
+      <text class="title" x="990" y="72" text-anchor="middle">Bot calcula</text>
+      <text class="small" x="990" y="92" text-anchor="middle">cabida, ruta, costo y ganancia</text>
+      <text class="tiny" x="990" y="110" text-anchor="middle">Filtro duro antes de ofrecer</text>
+
+      <!-- Gateway de alcance -->
+      <path class="arrow" d="M990 125 V185"></path>
+      <polygon class="decision" points="990,185 1055,240 990,295 925,240"></polygon>
+      <text class="title" x="990" y="236" text-anchor="middle">¿Está dentro</text>
+      <text class="title" x="990" y="255" text-anchor="middle">del piloto?</text>
+
+      <path class="arrow" d="M925 240 H800 V350"></path>
+      <text class="branch" x="854" y="230" text-anchor="middle" fill="#b45309">NO</text>
+      <rect class="node operator" x="700" y="350" width="200" height="78" rx="12"></rect>
+      <text class="title" x="800" y="377" text-anchor="middle">Revisión humana</text>
+      <text class="small" x="800" y="397" text-anchor="middle">rechazar, derivar o ampliar</text>
+      <text class="tiny" x="800" y="415" text-anchor="middle">No automatizar fuera de alcance</text>
+      <path class="arrow" d="M700 389 H610 V85"></path>
+      <text class="tiny" x="624" y="270" text-anchor="middle">corregir datos</text>
+
+      <path class="arrow" d="M990 295 V345"></path>
+      <text class="branch" x="1010" y="325" fill="#15803d">SÍ</text>
+      <polygon class="decision" points="990,345 1055,400 990,455 925,400"></polygon>
+      <text class="title" x="990" y="396" text-anchor="middle">¿Cabe y</text>
+      <text class="title" x="990" y="415" text-anchor="middle">conviene?</text>
+
+      <path class="arrow" d="M925 400 H815 V525"></path>
+      <text class="branch" x="865" y="390" text-anchor="middle" fill="#b45309">NO</text>
+      <rect class="node failure" x="700" y="525" width="230" height="78" rx="12"></rect>
+      <text class="title" x="815" y="552" text-anchor="middle">No enviar oferta</text>
+      <text class="small" x="815" y="572" text-anchor="middle">registra motivo y sigue buscando</text>
+      <text class="tiny" x="815" y="590" text-anchor="middle">No cabe · bajo mínimo · ruta inviable</text>
+      <path class="arrow" d="M700 564 H610 V85"></path>
+      <text class="tiny" x="624" y="470" text-anchor="middle">volver a buscar</text>
+
+      <path class="arrow" d="M990 455 V505"></path>
+      <text class="branch" x="1010" y="485" fill="#15803d">SÍ</text>
+      <rect class="node task" x="880" y="505" width="220" height="78" rx="12"></rect>
+      <text class="title" x="990" y="532" text-anchor="middle">Enviar oferta</text>
+      <text class="small" x="990" y="552" text-anchor="middle">paga, gastos, ganancia y ruta</text>
+      <text class="tiny" x="990" y="570" text-anchor="middle">ACEPTA · RECHAZA · NEGOCIA</text>
+      <path class="arrow" d="M990 583 V635"></path>
+
+      <polygon class="decision" points="990,635 1055,690 990,745 925,690"></polygon>
+      <text class="title" x="990" y="686" text-anchor="middle">¿Acepta el</text>
+      <text class="title" x="990" y="705" text-anchor="middle">camionero?</text>
+
+      <path class="arrow" d="M925 690 H815 V790"></path>
+      <text class="branch" x="865" y="680" text-anchor="middle" fill="#b45309">NO</text>
+      <rect class="node failure" x="700" y="790" width="230" height="76" rx="12"></rect>
+      <text class="title" x="815" y="817" text-anchor="middle">Sigue buscando</text>
+      <text class="small" x="815" y="837" text-anchor="middle">timeout, rechazo o dato incompleto</text>
+      <path class="arrow" d="M700 828 H610 V85"></path>
+
+      <path class="arrow" d="M1055 690 H1135 V505"></path>
+      <text class="branch" x="1082" y="680" fill="#d97706">NEGOCIA</text>
+      <text class="tiny" x="1135" y="600" text-anchor="middle">contraoferta</text>
+      <path class="arrow dashed" d="M1135 505 H1100"></path>
+
+      <path class="arrow" d="M990 745 V790 H515"></path>
+      <text class="branch" x="1010" y="775" fill="#15803d">SÍ</text>
+      <rect class="node success" x="305" y="790" width="210" height="76" rx="12"></rect>
+      <text class="title" x="410" y="817" text-anchor="middle">Confirmar viaje</text>
+      <text class="small" x="410" y="837" text-anchor="middle">proveedor + transportista</text>
+      <text class="tiny" x="410" y="855" text-anchor="middle">precio y condiciones congelados</text>
+      <path class="arrow" d="M305 828 H205 V690"></path>
+
+      <rect class="node operator" x="85" y="610" width="240" height="78" rx="12"></rect>
+      <text class="title" x="205" y="637" text-anchor="middle">Agenda + excepciones</text>
+      <text class="small" x="205" y="657" text-anchor="middle">operador confirma prioridad</text>
+      <text class="tiny" x="205" y="675" text-anchor="middle">cercanía · ventana · atraso · urgencia</text>
+      <path class="arrow" d="M205 610 V520 H370"></path>
+
+      <rect class="node task" x="370" y="480" width="220" height="78" rx="12"></rect>
+      <text class="title" x="480" y="507" text-anchor="middle">Retiro y entrega</text>
+      <text class="small" x="480" y="527" text-anchor="middle">foto, fecha y estado del viaje</text>
+      <text class="tiny" x="480" y="545" text-anchor="middle">Pendiente del piloto</text>
+      <path class="arrow" d="M480 480 V405 H570"></path>
+
+      <polygon class="decision" points="635,350 700,405 635,460 570,405"></polygon>
+      <text class="title" x="635" y="401" text-anchor="middle">¿Entrega</text>
+      <text class="title" x="635" y="420" text-anchor="middle">confirmada?</text>
+      <path class="arrow" d="M570 405 H480 V350"></path>
+      <text class="branch" x="520" y="395" fill="#b45309">NO</text>
+      <rect class="node failure" x="370" y="275" width="220" height="75" rx="12"></rect>
+      <text class="title" x="480" y="302" text-anchor="middle">Incidencia</text>
+      <text class="small" x="480" y="322" text-anchor="middle">avisar, registrar y reprogramar</text>
+      <text class="tiny" x="480" y="340" text-anchor="middle">operador decide</text>
+      <path class="arrow" d="M590 312 H635 V350"></path>
+      <path class="arrow" d="M700 405 H770"></path>
+      <text class="branch" x="735" y="395" fill="#15803d">SÍ</text>
+
+      <rect class="node success" x="770" y="367" width="225" height="76" rx="12"></rect>
+      <text class="title" x="882" y="394" text-anchor="middle">Cierre del viaje</text>
+      <text class="small" x="882" y="414" text-anchor="middle">acuse, factura y pago</text>
+      <text class="tiny" x="882" y="432" text-anchor="middle">métrica del piloto registrada</text>
+      <path class="arrow" d="M995 405 H1050"></path>
+      <circle class="end" cx="1080" cy="405" r="22"></circle>
+      <text class="small" x="1080" y="447" text-anchor="middle">Fin</text>
+    </svg>
+  </section>
+
+  <div class="legend">
+    <span><i class="dot bot"></i> Bot / automatización</span>
+    <span><i class="dot op"></i> Operador humano</span>
+    <span><i class="dot prov"></i> Proveedor</span>
+    <span><i class="dot gate"></i> Decisión</span>
   </div>
 
-  <div class="arrow"><div class="line"></div></div>
+  <section class="notes">
+    <article class="note">
+      <h2>Automático en el piloto</h2>
+      <p>Registro conversacional, extracción de datos, filtro de cabida, cálculo de costos, oferta, precio mínimo y registro de eventos.</p>
+    </article>
+    <article class="note">
+      <h2>Humano en el piloto</h2>
+      <p>Ingreso de gremio y corredores, excepciones, documentación dudosa, atrasos, conflictos y cargas fuera del alcance.</p>
+    </article>
+    <article class="note">
+      <h2>Después del piloto</h2>
+      <p>Agenda totalmente automática, pagos integrados, adaptadores por país, cargas especiales y expansión internacional.</p>
+    </article>
+  </section>
 
-  <!-- STEP 1: Camionero registra camión -->
-  <div class="step">
-    <div class="lane-strip camionero">Camionero</div>
-    <div class="card">
-      <div class="num">1</div>
-      <div class="info">
-        <div class="title">Registra su camión</div>
-        <div class="detail"><code>"13,6 m · 2,5 m ancho · 2,6 m alto · 28.000 kg"</code></div>
-        <div class="validations">
-          <span class="v">✅ Confirmación de datos</span>
-          <span class="v">✅ Estimación aceptada y marcada</span>
-          <span class="v">✅ Rechazo si peso excede camión</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 2: Camionero dice ruta -->
-  <div class="step">
-    <div class="lane-strip camionero">Camionero</div>
-    <div class="card">
-      <div class="num">2</div>
-      <div class="info">
-        <div class="title">Dice dónde está y adónde va</div>
-        <div class="detail"><code>"Chillán → Santiago"</code></div>
-        <div class="validations">
-          <span class="v">✅ Confirmación de ubicación</span>
-          <span class="v">✅ Lugar conocido o radio</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 3: Bot registra y verifica -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">3</div>
-      <div class="info">
-        <div class="title">Registra camión + ubicación</div>
-        <div class="detail">NLU por reglas + LLM opcional · Si falta algo: pregunta</div>
-        <div class="validations">
-          <span class="v">✅ Verificación de disponibilidad</span>
-          <span class="v">✅ RUT validado (dígito verificador)</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 4: Proveedor publica carga -->
-  <div class="step">
-    <div class="lane-strip proveedor">Proveedor</div>
-    <div class="card">
-      <div class="num">4</div>
-      <div class="info">
-        <div class="title">Publica su carga</div>
-        <div class="detail"><code>"1.000 cajas · 6.000 kg · 4,5 m³ · Rancagua → S.Antonio · $1.000.000"</code></div>
-        <div class="validations">
-          <span class="v">✅ Confirmación de datos</span>
-          <span class="v">✅ Estimación aceptada y marcada</span>
-          <span class="v">✅ Rechazo si ruta no existe</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 5: Búsqueda inteligente -->
-  <div class="search-card">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">5</div>
-      <div class="info">
-        <div class="title">🔍 Búsqueda inteligente</div>
-        <div class="detail">El bot siempre filtra por las medidas del camión. No busca ni encuentra carga que no cabe.</div>
-        <div class="questions">
-          <div class="q"><b>¿Cabe?</b>Peso + m³ + tipo + exclusivo + desvío</div>
-          <div class="q"><b>¿Es conveniente?</b>Tiempo, tag, peajes, otros gastos</div>
-          <div class="q"><b>¿Cuánto gano?</b>Ganancia neta vs costo del viaje</div>
-          <div class="q"><b>¿Cuánto pierdo?</b>Pérdida si no acepta</div>
-        </div>
-        <div class="validations" style="margin-top:8px;">
-          <span class="v">✅ Radio/área inteligente</span>
-          <span class="v">✅ Ambos deben ganar</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- GATEWAY 1: ¿Cabe? -->
-  <div class="gateway-card">
-    <div class="diamond"><span>?</span></div>
-    <div class="info">
-      <div class="q">¿Cabe la carga en el camión?</div>
-      <div class="opts"><b>NO</b> → No le llega la oferta; registra motivo &nbsp;|&nbsp; <b>SÍ</b> → Envía oferta</div>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div><span class="label">SÍ</span></div>
-
-  <!-- STEP 6: Bot envía oferta -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">6</div>
-      <div class="info">
-        <div class="title">Envía oferta al camionero</div>
-        <div class="detail">descripción · volumen · peso · paga · desglose del gasto · origen → destino · fecha/hora · <b>ACEPTA / RECHAZA / NEGOCIA</b></div>
-        <div class="validations">
-          <span class="v">✅ Verificación de disponibilidad</span>
-          <span class="v">✅ Disponibilidad del camionero</span>
-        </div>
-      </div>
-      <span class="badge sim">Parcial</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 7: Camionero responde -->
-  <div class="step">
-    <div class="lane-strip camionero">Camionero</div>
-    <div class="card">
-      <div class="num">7</div>
-      <div class="info">
-        <div class="title">Responde a la oferta</div>
-        <div class="detail"><code>"acepto"</code> · <code>"no"</code> · <code>"$900.000"</code></div>
-        <div class="validations">
-          <span class="v">✅ Timeout y reintento</span>
-          <span class="v">✅ Confirmación de oferta</span>
-          <span class="v">✅ Rechazo si precio menor al mínimo</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- GATEWAY 2: ¿Acepta? -->
-  <div class="gateway-card">
-    <div class="diamond"><span>?</span></div>
-    <div class="info">
-      <div class="q">¿Acepta el camionero?</div>
-      <div class="opts"><b>NO</b> → FIN, sigue en búsqueda &nbsp;|&nbsp; <b>NEGOCIA</b> → bot acepta si es mayor que el mínimo &nbsp;|&nbsp; <b>ACEPTA</b> → Confirmación</div>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div><span class="label">ACEPTA</span></div>
-
-  <!-- STEP 8: Bot notifica proveedor -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">8</div>
-      <div class="info">
-        <div class="title">Notifica al proveedor + abre coordinación</div>
-        <div class="detail"><code>"🚛 Juan Pérez aceptó tu carga P-XXX"</code> · Hola. Soy el Camionero que le llevará su carga.</div>
-        <div class="validations">
-          <span class="v">⚠ Requiere canal autorizado y consentimiento</span>
-          <span class="v">✅ Confirmación de oferta</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 9: Agenda automática -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card" style="background: rgba(220,252,231,0.3); border-color: rgba(34,197,94,0.4);">
-      <div class="num" style="background: #22c55e;">9</div>
-      <div class="info">
-        <div class="title" style="color: #15803d;">📅 Agenda operativa del piloto</div>
-        <div class="detail">Al aceptar, registra la carga. En el piloto el operador puede confirmar el orden por cercanía, ventana de entrega, atraso y urgencia.</div>
-        <div class="validations">
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✅ Agrega al aceptar</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">⚠ Orden automático pendiente</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✓ Operador puede corregir</span>
-          <span class="v" style="background: rgba(34,197,94,0.15); color: #15803d; border-color: rgba(34,197,94,0.3);">✓ Estado visible para ambos</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 10: Proveedor recibe oferta -->
-  <div class="step">
-    <div class="lane-strip proveedor">Proveedor</div>
-    <div class="card">
-      <div class="num">10</div>
-      <div class="info">
-        <div class="title">Recibe oferta + chat automático</div>
-        <div class="detail">"Juan Pérez aceptó tu carga P-XXX"</div>
-        <div class="validations">
-          <span class="v">✅ Verificación de disponibilidad</span>
-          <span class="v">✅ Timeout y reintento</span>
-          <span class="v">✅ Rechazo si oferta ya no disponible</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 10: Bot confirma al camionero -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">11</div>
-      <div class="info">
-        <div class="title">Confirma al camionero</div>
-        <div class="detail"><code>"✅ ¡Confirmado! Juan Pérez aceptó: 1.000 cajas de zapatillas"</code></div>
-        <div class="validations">
-          <span class="v">✅ Confirmación de entrega</span>
-        </div>
-      </div>
-      <span class="badge real">Real</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 11: Camionero saca foto -->
-  <div class="step">
-    <div class="lane-strip camionero">Camionero</div>
-    <div class="card">
-      <div class="num">12</div>
-      <div class="info">
-        <div class="title">Saca foto + fecha real</div>
-        <div class="detail">recepción y entrega</div>
-        <div class="validations">
-          <span class="v">✅ Audio/texto si no tiene cámara</span>
-          <span class="v">✅ Fecha real del sistema</span>
-          <span class="v">✅ Confirmación de evidencia</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 12: Bot guarda evidencia -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">13</div>
-      <div class="info">
-        <div class="title">Guarda evidencia</div>
-        <div class="detail">fecha/hora real · foto · carga · ruta · SQLite + archivo local</div>
-        <div class="validations">
-          <span class="v">✅ Almacenamiento seguro</span>
-          <span class="v">✅ Confirmación de almacenamiento</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 13: Bot envía evidencia -->
-  <div class="step">
-    <div class="lane-strip bot">Bot</div>
-    <div class="card">
-      <div class="num">14</div>
-      <div class="info">
-        <div class="title">Envía al proveedor</div>
-        <div class="detail">fecha · foto · carga · ruta · camionero · proveedor</div>
-        <div class="validations">
-          <span class="v">✅ Reintento si no llega</span>
-          <span class="v">✅ Confirmación de envío</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 14: Proveedor acusa recibo -->
-  <div class="step">
-    <div class="lane-strip proveedor">Proveedor</div>
-    <div class="card">
-      <div class="num">15</div>
-      <div class="info">
-        <div class="title">Acusa recibo</div>
-        <div class="detail"><code>"sí"</code> o <code>"recibo"</code> → bot registra confirmación</div>
-        <div class="validations">
-          <span class="v">✅ Timeout y reintento</span>
-          <span class="v">✅ Confirmación de recibo</span>
-          <span class="v">✅ Rechazo con motivo</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- STEP 15: Proveedor paga -->
-  <div class="step">
-    <div class="lane-strip proveedor">Proveedor</div>
-    <div class="card">
-      <div class="num">16</div>
-      <div class="info">
-        <div class="title">Paga el flete</div>
-        <div class="detail">30 días desde la factura · transferencia bancaria</div>
-        <div class="validations">
-          <span class="v">✅ Registro de retraso</span>
-          <span class="v">✅ Registro de pago parcial</span>
-          <span class="v">✅ Aviso al camionero si no paga</span>
-        </div>
-      </div>
-      <span class="badge pend">Pendiente</span>
-    </div>
-  </div>
-
-  <div class="arrow"><div class="line"></div></div>
-
-  <!-- END -->
-  <div class="event-card end">
-    <div class="circle"></div>
-    <div class="label">Fin — Carga entregada, confirmada y pagada</div>
-  </div>
-
-</div>
-
-<div class="note">
-  <h3>⚠️ Qué significa este BPMN</h3>
-  <p>Este diagrama describe el <b>piloto controlado</b>, no un producto mundial ya terminado. El bot automatiza
-  registro, cabida, costos, oferta y decisión; el operador humano controla excepciones. Evidencia, agenda completa,
-  pagos, documentos y chat bilateral siguen siendo entregables del piloto. La expansión internacional agrega un
-  adaptador por país, corredor, moneda, documentos y validaciones; no cambia el núcleo del flujo.</p>
-</div>
-
-<footer>
-  Vuelta Llena · Flujo piloto BPMN · Maxi · 2026-12-06 · En revisión antes de implementar
-</footer>
-
-</div>
+  <footer>Vuelta Llena · BPMN piloto · Maxi · 2026-12-06</footer>
+</main>
 </body>
 </html>
