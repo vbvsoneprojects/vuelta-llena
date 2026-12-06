@@ -16,3 +16,12 @@ def test_ejemplo_de_registro():
     c = TestClient(app)
     r = c.get("/ejemplo")
     assert r.status_code == 200 and "factura" in r.text
+
+
+def test_peajes_por_ruta():
+    from matching import peajes
+    assert peajes.calcular("Santiago", "Valparaíso")["total"] == 17200          # Lo Prado + Zapata (Ruta 68)
+    assert peajes.calcular("Santiago", "Rancagua")["total"] == 12200            # Angostura (Ruta 5 Sur)
+    assert peajes.calcular("Santiago", "Los Andes")["total"] == 10600           # Chacabuco (Ruta 57)
+    assert peajes.calcular("Quilicura", "Pudahuel")["total"] == 0               # solo ciudad
+    assert "Ruta 78" in peajes.calcular("Santiago", "Buin", "San Antonio")["detalle"][0]

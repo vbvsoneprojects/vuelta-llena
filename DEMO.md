@@ -51,8 +51,8 @@ Nadie pone precio: el agente cotiza con los km, el petróleo y los peajes del vi
 **0:45–1:50 · La demo**
 1. Alvaro: "Yo no leo ni escribo nada. Toco este botón y hablo." → *muestra el ícono Vuelta Llena en su pantalla de inicio, lo toca y habla, en vivo.*
 2. Cristóbal: "El agente entendió el audio, revisó el grupo y la web, y verificó a los clientes en el Poder Judicial. Descartó la carga de Maximiliano porque va en dirección contraria, y eligió la de Felipe. Además cotizó el flete solo: km, petróleo, peajes y tiempo del chofer." → *señalar mapa y ranking con la cotización.*
-3. Cristóbal: "Ahora negocia solo, en el grupo real: le cotiza 385 lucas." → *Felipe responde `puede ser más barato`, luego `más barato?` y luego `ok` y luego `Bodega 5, Buin`.*
-4. Cristóbal: "325 es el costo del viaje más 5%: petróleo al precio oficial de la CNE y peajes de la Ruta 78. Nunca baja de ahí."
+3. Cristóbal: "Ahora negocia solo, en el grupo real: le cotiza 380 lucas." → *Felipe responde `puede ser más barato`, luego `más barato?` y luego `ok` y luego `Bodega 5, Buin`.*
+4. Cristóbal: "320 es el costo del viaje más 5%: petróleo al precio de referencia de la CNE y los peajes de cada plaza que cruza la ruta. Nunca baja de ahí."
 5. En el botón de Alvaro suena "¿Confirmo?" → Alvaro toca **SÍ** (o lo dice).
 6. Cristóbal: "Cierra con el cliente, le dice quién llega y con qué patente, y deja un comprobante de tarifa pactada con pago a 30 días." → *señalar el comprobante y los contadores.*
 
