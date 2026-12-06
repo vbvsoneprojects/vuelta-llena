@@ -457,7 +457,6 @@ class Agente:
         self.contadores["plata"] += r.precio_final or 0
         self.contadores["co2_kg"] = round(self.contadores["co2_kg"] + co2, 1)
         self.contadores["viajes"] += 1
-        db.guardar_viaje(p, carga, r, km, co2)
         self.tomadas.add(carga.id)                       # nadie más la negocia; el agente deja de buscar
         # Paso 7: el agente le confirma al dueño de la carga y deja la tarifa pactada por escrito
         self._set_estado("confirmando_cliente", f"Confirmando con {carga.contacto}")
@@ -500,6 +499,10 @@ class Agente:
         cli = registro.cliente(user_id) if real else None
         tel_cliente = (cli or {}).get("telefono")
         tel_chofer = (self.ficha or {}).get("telefono")
+        db.guardar_viaje(p, carga, r, km, co2, chofer=self.chofer_tg or self.chofer_wa, detalle={
+            "folio": c["folio"], "emitido": c["emitido"], "ruta": c["ruta"], "retiro": c["retiro"], "carga_txt": c["carga"],
+            "cliente": carga.contacto, "empresa": carga.empresa, "tel_cliente": tel_cliente,
+            "link_cliente": link_cliente or None})
         link_chofer = telegram.contacto(self.chofer_tg) if self.chofer_tg else ""
         mail_chofer, mail_cliente = await self._correo_confirmacion(c, carga, cli, tel_cliente, tel_chofer)
         if real:

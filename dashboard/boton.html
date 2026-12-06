@@ -46,9 +46,11 @@
   </div>
   <div id="ultimo">Ejemplo: "Quedo libre en Santiago a las tres, vuelvo a San Antonio, refrigerado de 24 pallets"</div>
   <div id="error"></div>
+  <a id="mis" href="/mis-viajes" style="color:#9fe5c8;font-weight:700;text-decoration:none;font-size:1.05rem">📒 Mis viajes y plata ganada</a>
 <script>
 const T = new URLSearchParams(location.search).get("t") || "";
 const $ = (id) => document.getElementById(id);
+$("mis").href = "/mis-viajes?t=" + encodeURIComponent(T);
 if (!T) { $("estado").textContent = "Pídele tu botón al bot escribiendo /boton"; $("mic").disabled = true; }
 
 // manifest con el link personal, para "Agregar a pantalla de inicio"

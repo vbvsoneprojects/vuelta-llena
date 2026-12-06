@@ -21,6 +21,11 @@ def conn() -> sqlite3.Connection:
             CREATE TABLE IF NOT EXISTS choferes (chat_id TEXT PRIMARY KEY, ts REAL, json TEXT);
             CREATE TABLE IF NOT EXISTS clientes (user_id TEXT PRIMARY KEY, ts REAL, json TEXT);
         """)
+        cols = {f[1] for f in _conn.execute("PRAGMA table_info(viajes)").fetchall()}
+        for col in ("chofer", "detalle"):            # bases creadas antes de "Mis viajes"
+            if col not in cols:
+                _conn.execute(f"ALTER TABLE viajes ADD COLUMN {col} TEXT")
+        _conn.commit()
     return _conn
 
 
@@ -71,11 +76,21 @@ def guardar_carga(carga) -> None:
     conn().commit()
 
 
-def guardar_viaje(perfil, carga, resultado, km: float, co2: float) -> None:
-    conn().execute("INSERT INTO viajes VALUES (?,?,?,?,?,?,?)", (
-        time.time(), perfil.model_dump_json(), carga.model_dump_json(), resultado.model_dump_json(),
-        resultado.precio_final, km, co2))
+def guardar_viaje(perfil, carga, resultado, km: float, co2: float, chofer: str | None = None,
+                  detalle: dict | None = None) -> None:
+    conn().execute("INSERT INTO viajes (ts, perfil, carga, resultado, precio_final, km_evitados, co2_kg, chofer, detalle) "
+                   "VALUES (?,?,?,?,?,?,?,?,?)", (
+                       time.time(), perfil.model_dump_json(), carga.model_dump_json(), resultado.model_dump_json(),
+                       resultado.precio_final, km, co2, str(chofer) if chofer else None, json.dumps(detalle or {})))
     conn().commit()
+
+
+def viajes_de(chofer: str) -> list[dict]:
+    """Viajes cerrados por un chofer, del más nuevo al más antiguo."""
+    filas = conn().execute("SELECT ts, carga, precio_final, km_evitados, co2_kg, detalle FROM viajes WHERE chofer = ? "
+                           "ORDER BY ts DESC", (str(chofer),)).fetchall()
+    return [{"ts": f[0], "carga": json.loads(f[1]), "precio_final": f[2], "km_evitados": f[3], "co2_kg": f[4],
+             **json.loads(f[5] or "{}")} for f in filas]
 
 
 def viajes() -> list[dict]:

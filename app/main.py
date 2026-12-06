@@ -1,6 +1,7 @@
 """FastAPI: API, SSE y archivos del dashboard."""
 import asyncio
 import logging
+import time
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
@@ -95,6 +96,28 @@ def boton_estado(t: str = ""):
         return {"estado": None, "mensajes": []}
     msgs = [{"texto": m["texto"], "audio": m.get("audio"), "ts": m["ts"]} for m in agente.chat_chofer if m["rol"] == "agente"]
     return {"estado": agente.estado, "mensajes": msgs[-5:]}
+
+
+@app.get("/mis-viajes")
+def mis_viajes_pagina():
+    return FileResponse(DASH / "viajes.html")
+
+
+@app.get("/api/boton/viajes")
+def mis_viajes(t: str = ""):
+    """Viajes del chofer dueño del link: plata ganada, km que no hizo vacío y CO₂ evitado."""
+    from app import db
+    chat_id = _chofer(t)
+    vs = db.viajes_de(chat_id)
+    mes = time.strftime("%Y-%m")
+    ficha = db.chofer(chat_id) or {}
+    return {
+        "nombre": ficha.get("nombre") or boton.NOMBRES.get(chat_id), "patente": ficha.get("patente"),
+        "total": sum(v["precio_final"] or 0 for v in vs),
+        "mes": sum(v["precio_final"] or 0 for v in vs if time.strftime("%Y-%m", time.localtime(v["ts"])) == mes),
+        "viajes": len(vs), "km": round(sum(v["km_evitados"] or 0 for v in vs)), "co2": round(sum(v["co2_kg"] or 0 for v in vs)),
+        "lista": vs[:50],
+    }
 
 
 @app.get("/ejemplo")
