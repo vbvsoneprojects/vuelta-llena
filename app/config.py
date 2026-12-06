@@ -55,6 +55,7 @@ class Settings:
     FIRECRAWL_API_KEY = _str("FIRECRAWL_API_KEY")
     FIRECRAWL_BASE_URL = _str("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev")
     MOCK_SCRAPING = _bool("MOCK_SCRAPING")
+    WEB_TIMEOUT_S = float(_str("WEB_TIMEOUT_S", "12"))   # tope de la búsqueda web dentro del flujo
     TEAM_PHONE_DUENO_CARGA = _str("TEAM_PHONE_DUENO_CARGA")
     TEAM_PHONE_CHOFER = _str("TEAM_PHONE_CHOFER")
     PUBLIC_BASE_URL = _str("PUBLIC_BASE_URL")

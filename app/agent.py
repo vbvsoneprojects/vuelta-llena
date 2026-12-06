@@ -302,8 +302,12 @@ class Agente:
 
             # Fuente 2: avisos públicos en la web (Firecrawl), por el mismo extractor
             self._set_estado("buscando_web", "Buscando avisos de carga en la web")
-            try:
-                avisos = await web.buscar(self.perfil, desde_id=20_000 + len(self.mensajes))
+            try:   # tope de tiempo: el chofer no puede esperar a que internet responda
+                avisos = await asyncio.wait_for(web.buscar(self.perfil, desde_id=20_000 + len(self.mensajes)),
+                                                timeout=settings.WEB_TIMEOUT_S)
+            except asyncio.TimeoutError:
+                log.info("Búsqueda web cortada a los %ss", settings.WEB_TIMEOUT_S)
+                avisos = []
             except Exception:
                 log.exception("Búsqueda web falló")
                 avisos = []
